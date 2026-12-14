@@ -1,0 +1,73 @@
+const fs = require('fs');
+const path = require('path');
+const { DatabaseSync, backup } = require('node:sqlite');
+
+const ROOT = path.join(__dirname, '..', '..');
+const DATA_DIR = path.join(ROOT, 'data');
+const BACKUP_DIR = path.join(ROOT, 'backups');
+const DB_PATH = path.join(DATA_DIR, 'mamalupos.db');
+
+for (const dir of [DATA_DIR, BACKUP_DIR]) {
+  fs.mkdirSync(dir, { recursive: true });
+}
+
+const db = new DatabaseSync(DB_PATH);
+db.exec('PRAGMA journal_mode = WAL');
+db.exec('PRAGMA foreign_keys = ON');
+
+const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
+db.exec(schema);
+
+// While the app runs, new changes are written to mamalupos.db-wal first.
+// saveToMainFile() copies them into mamalupos.db and empties the -wal file,
+// so mamalupos.db on its own always holds everything once it has run.
+function saveToMainFile() {
+  try {
+    db.exec('PRAGMA wal_checkpoint(TRUNCATE)');
+  } catch (err) {
+    console.error('Could not save data into mamalupos.db:', err.message);
+  }
+}
+
+// Fold in anything left over from a previous run that didn't shut down cleanly.
+saveToMainFile();
+
+// Also save every few minutes, in case the computer loses power.
+const SAVE_INTERVAL_MS = 5 * 60 * 1000;
+setInterval(saveToMainFile, SAVE_INTERVAL_MS).unref();
+
+let closed = false;
+function closeDb() {
+  if (closed) return;
+  closed = true;
+  saveToMainFile();
+  db.close();
+}
+
+const MAX_BACKUPS = 30;
+
+async function backupToday() {
+  const stamp = new Date().toISOString().slice(0, 10);
+  const dest = path.join(BACKUP_DIR, `mamalupos-${stamp}.db`);
+  if (fs.existsSync(dest)) return;
+
+  try {
+    await backup(db, dest);
+    pruneOldBackups();
+  } catch (err) {
+    console.error('Backup failed:', err.message);
+  }
+}
+
+function pruneOldBackups() {
+  const files = fs
+    .readdirSync(BACKUP_DIR)
+    .filter((f) => f.endsWith('.db'))
+    .sort();
+  const excess = files.length - MAX_BACKUPS;
+  for (let i = 0; i < excess; i++) {
+    fs.unlinkSync(path.join(BACKUP_DIR, files[i]));
+  }
+}
+
+module.exports = { db, backupToday, closeDb };
