@@ -53,7 +53,7 @@ function renderSidebar(user) {
     .join('');
 
   mount.innerHTML = `
-    <div class="brand"><span class="brand-mark">M</span>Mamalu POS</div>
+    <div class="brand"><span class="brand-mark">M</span>Mamalu Ventures</div>
     <div class="nav-group-label">Operations</div>
     ${links}
     <div class="sidebar-footer">

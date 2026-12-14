@@ -1270,3 +1270,138 @@ td .btn + .btn {
   margin-bottom: 12px;
   word-break: break-all;
 }
+
+/* Till receipt (receipt-print.html): a narrow slip like a shop till prints */
+.receipt-body {
+  background: #e9ebef;
+}
+.receipt-toolbar {
+  max-width: 340px;
+}
+.till-receipt {
+  width: 320px;
+  margin: 18px auto 40px;
+  background: #fff;
+  color: #222;
+  padding: 26px 20px 22px;
+  font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+  box-shadow: 0 6px 18px rgba(20, 30, 50, 0.14);
+  /* torn paper edges, top and bottom */
+  --tooth: 8px;
+  -webkit-mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
+  mask:
+    conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / var(--tooth) 51% repeat-x,
+    conic-gradient(from 135deg at top, #0000, #000 1deg 89deg, #0000 90deg) top / var(--tooth) 51% repeat-x;
+}
+.tr-head {
+  text-align: center;
+}
+.tr-shop {
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 2px;
+}
+.tr-divider {
+  height: 1em;
+  margin: 8px 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-align: center;
+  letter-spacing: 0.35em;
+  color: #555;
+}
+.tr-divider::before {
+  content: "**************************************************";
+}
+.tr-title {
+  text-align: center;
+  font-size: 15px;
+  letter-spacing: 0.1em;
+}
+.tr-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tr-row > span:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+.tr-colhead {
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+.tr-item {
+  margin-bottom: 3px;
+}
+.tr-name {
+  overflow-wrap: anywhere;
+}
+.tr-sub {
+  color: #555;
+  font-size: 12px;
+  padding-left: 10px;
+}
+.tr-total {
+  font-size: 20px;
+  font-weight: 700;
+  margin: 2px 0 4px;
+}
+.tr-strong {
+  font-weight: 700;
+}
+.tr-thanks {
+  text-align: center;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  margin: 4px 0 12px;
+}
+.tr-barcode {
+  display: block;
+  width: 78%;
+  height: 46px;
+  margin: 0 auto;
+  fill: #111;
+}
+.tr-center {
+  text-align: center;
+}
+.tr-small {
+  font-size: 11px;
+  letter-spacing: 0.3em;
+  margin-top: 2px;
+}
+
+@media print {
+  @page {
+    margin: 4mm;
+  }
+  .receipt-body {
+    background: #fff;
+  }
+  .till-receipt {
+    width: 72mm;
+    margin: 0 auto;
+    padding: 0;
+    box-shadow: none;
+    -webkit-mask: none;
+    mask: none;
+    color: #000;
+  }
+  .tr-sub,
+  .tr-divider {
+    color: #000;
+  }
+}
+
+.receipt-print-btn {
+  margin-top: 12px;
+  width: 100%;
+}

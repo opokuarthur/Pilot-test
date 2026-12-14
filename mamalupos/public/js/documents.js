@@ -30,7 +30,7 @@ async function loadReceipts(query = '') {
           <td>${s.customerName ? escapeHtml(s.customerName) : '–'}</td>
           <td><span class="tag${s.paymentStatus === 'paid' ? '' : ' low-stock'}">${escapeHtml(s.paymentStatus)}</span></td>
           <td>${formatMoney(s.total)}</td>
-          <td><a class="btn btn-secondary btn-small" href="/receipt-print.html?saleId=${s.id}" target="_blank" rel="noopener">Print Receipt</a></td>
+          <td><a class="btn btn-secondary btn-small" href="/receipt-print.html?saleId=${s.id}&from=documents" target="_blank" rel="noopener">Print Receipt</a></td>
         </tr>
       `
     )

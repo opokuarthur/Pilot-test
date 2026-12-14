@@ -33,6 +33,21 @@ ensureColumn('products', 'pack_size', 'REAL');
 // sales.channel: 'shop' or 'fridge', so reports can split the two.
 ensureColumn('sales', 'channel', "TEXT NOT NULL DEFAULT 'shop'");
 
+// Who recorded each sale ("Served by" on the receipt).
+ensureColumn('sales', 'user_id', 'INTEGER');
+if (ensureColumn('sales', 'user_name', 'TEXT')) {
+  // Sales made before this was saved: take the name from the activity log.
+  db.exec(`
+    UPDATE sales SET
+      user_name = (SELECT a.user_name FROM activity_log a
+                   WHERE a.action = 'sale_recorded' AND json_extract(a.details, '$.saleId') = sales.id
+                   ORDER BY a.id LIMIT 1),
+      user_id = (SELECT a.user_id FROM activity_log a
+                 WHERE a.action = 'sale_recorded' AND json_extract(a.details, '$.saleId') = sales.id
+                 ORDER BY a.id LIMIT 1)
+  `);
+}
+
 // Logins: each account uses a PIN or a password (pin_hash/pin_salt hold either).
 ensureColumn('users', 'credential_type', "TEXT NOT NULL DEFAULT 'pin'");
 ensureColumn('users', 'failed_attempts', 'INTEGER NOT NULL DEFAULT 0');

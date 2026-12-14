@@ -406,6 +406,7 @@ function renderReceipt(sale) {
       <div class="row"><span>Discount</span><span>${formatMoney(sale.discountTotal)}</span></div>
       <div class="row grand"><span>Total</span><span>${formatMoney(sale.total)}</span></div>
     </div>
+    <a class="btn btn-secondary receipt-print-btn" href="/receipt-print.html?saleId=${sale.id}&from=sales&print=1" target="_blank" rel="noopener">Print Receipt</a>
   `;
   receiptCard.hidden = false;
 }

@@ -92,6 +92,7 @@ function toSaleDetail(sale, items) {
     outstanding: round2(sale.total - sale.amount_paid),
     customerName: sale.customer_name,
     channel: sale.channel,
+    servedBy: sale.user_name,
     createdAt: sale.created_at,
     items: items.map((i) => ({
       productId: i.product_id,
@@ -343,8 +344,8 @@ router.post('/', (req, res) => {
   try {
     const saleResult = db
       .prepare(
-        `INSERT INTO sales (subtotal, discount_total, total, payment_method, payment_status, amount_paid, customer_name, channel)
-         VALUES (@subtotal, @discountTotal, @total, @paymentMethod, @paymentStatus, @amountPaid, @customerName, @channel)`
+        `INSERT INTO sales (subtotal, discount_total, total, payment_method, payment_status, amount_paid, customer_name, channel, user_id, user_name)
+         VALUES (@subtotal, @discountTotal, @total, @paymentMethod, @paymentStatus, @amountPaid, @customerName, @channel, @userId, @userName)`
       )
       .run({
         subtotal,
@@ -355,6 +356,8 @@ router.post('/', (req, res) => {
         amountPaid: payment.amountPaid,
         customerName: payment.customerName,
         channel,
+        userId: req.user.id,
+        userName: req.user.name,
       });
 
     const saleId = saleResult.lastInsertRowid;
@@ -406,6 +409,7 @@ router.post('/', (req, res) => {
       outstanding: round2(sale.total - sale.amount_paid),
       customerName: sale.customer_name,
       channel: sale.channel,
+      servedBy: sale.user_name,
       createdAt: sale.created_at,
       items: savedItems.map((i) => ({
         productId: i.productId,

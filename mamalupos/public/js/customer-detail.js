@@ -14,7 +14,7 @@ function escapeHtml(str) {
   try {
     const customer = await api.get(`/api/customers/${id}`);
 
-    document.title = `${customer.name} | Mamalu POS`;
+    document.title = `${customer.name} | Mamalu Ventures`;
     document.getElementById('customer-name').textContent = customer.name;
     document.getElementById('customer-meta').textContent = customer.phone
       ? `${customer.phone}${customer.notes ? ' · ' + customer.notes : ''}`
