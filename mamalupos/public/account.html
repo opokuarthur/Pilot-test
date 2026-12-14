@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Account | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .recovery-code {
+      font-family: monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 16px 8px;
+      margin: 12px 0;
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      word-break: break-all;
+    }
+    .required-banner {
+      background: var(--warning-bg);
+      color: var(--warning);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+    }
+  </style>
+</head>
+<body data-page="account">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>
+        </div>
+        <div>
+          <h1>My Account</h1>
+          <p id="account-subtitle">Your login and the devices you're logged in on.</p>
+        </div>
+      </div>
+
+      <div class="required-banner" id="required-banner" hidden>
+        <strong>Choose your own PIN or password to continue.</strong>
+        <span id="required-reason"></span>
+      </div>
+
+      <div class="card" id="code-card" hidden>
+        <h2>Your recovery code</h2>
+        <p class="helper-text">If you ever forget your PIN or password, this code lets you set a new one from the login screen. Write it down and keep it somewhere safe, away from the shop computer. It will not be shown again.</p>
+        <div class="recovery-code" id="code-value"></div>
+        <label style="display:flex; gap:8px; align-items:center; font-size:14px; margin-bottom:12px">
+          <input type="checkbox" id="code-confirm" /> I have written it down
+        </label>
+        <button type="button" class="btn btn-primary" id="code-continue" disabled>Continue</button>
+      </div>
+
+      <div class="card" id="change-card">
+        <h2 id="change-title">Change your PIN or password</h2>
+        <form id="change-form" novalidate>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="current-secret" id="current-label">Current PIN</label>
+              <input id="current-secret" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="field full">
+              <label id="type-label">Log in with</label>
+              <div class="choice-row" role="radiogroup" aria-labelledby="type-label" id="type-choice">
+                <button type="button" class="choice on" data-type="pin" role="radio" aria-checked="true">PIN</button>
+                <button type="button" class="choice" data-type="password" role="radio" aria-checked="false">Password</button>
+              </div>
+            </div>
+            <div class="field">
+              <label for="new-secret" id="new-label">New PIN (6 to 12 digits)</label>
+              <input id="new-secret" type="password" autocomplete="new-password" required />
+            </div>
+            <div class="field">
+              <label for="confirm-secret" id="confirm-label">Type the new PIN again</label>
+              <input id="confirm-secret" type="password" autocomplete="new-password" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="change-submit">Save</button>
+            </div>
+          </div>
+          <p class="error-text" id="change-error" hidden></p>
+          <p class="helper-text">Changing it logs you out on your other devices.</p>
+        </form>
+      </div>
+
+      <div class="card" id="recovery-card" hidden>
+        <h2>Recovery code</h2>
+        <p class="helper-text" id="recovery-status"></p>
+        <form id="recovery-form" novalidate>
+          <div class="form-grid">
+            <div class="field">
+              <label for="recovery-current" id="recovery-current-label">Current PIN</label>
+              <input id="recovery-current" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-secondary" id="recovery-submit">Make a New Recovery Code</button>
+            </div>
+          </div>
+          <p class="error-text" id="recovery-error" hidden></p>
+          <p class="helper-text">Making a new code stops the old one from working.</p>
+        </form>
+      </div>
+
+      <div class="card" id="devices-card">
+        <div class="card-header-row">
+          <h2>Where you're logged in</h2>
+          <button type="button" class="btn btn-secondary btn-small" id="logout-others">Log Out All Other Devices</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Device</th><th>Logged in</th><th>Last used</th><th></th></tr>
+            </thead>
+            <tbody id="device-rows"></tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/credential-form.js"></script>
+  <script src="/js/account.js"></script>
+</body>
+</html>

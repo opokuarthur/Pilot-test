@@ -1,9 +1,10 @@
 const path = require('path');
 const express = require('express');
 const { backupToday, closeDb } = require('./db');
-const { attachUser, requireAuth, requireOwner } = require('./lib/auth');
+const { attachUser, requireLogin, requireAuth, requireOwner, cleanupSessions } = require('./lib/auth');
 const authRouter = require('./routes/auth');
 const accountsRouter = require('./routes/accounts');
+const accountRouter = require('./routes/account');
 const activityLogRouter = require('./routes/activity-log');
 const inventoryRouter = require('./routes/inventory');
 const salesRouter = require('./routes/sales');
@@ -17,12 +18,25 @@ const fridgeRouter = require('./routes/fridge');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
+// Only accept connections from this computer. Other devices (like a phone) reach the app
+// through Tailscale ("tailscale serve --bg 3000"), which forwards to this address.
+// Set HOST=0.0.0.0 to allow every device on the local network instead (not recommended).
+const HOST = process.env.HOST || '127.0.0.1';
 
-app.use(express.json());
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  if (req.path.startsWith('/api/')) res.setHeader('Cache-Control', 'no-store');
+  next();
+});
+app.use(express.json({ limit: '200kb' }));
 app.use(express.static(path.join(__dirname, '..', 'public')));
 app.use(attachUser);
 
 app.use('/api/auth', authRouter);
+app.use('/api/account', requireLogin, accountRouter);
 app.use('/api/accounts', requireOwner, accountsRouter);
 app.use('/api/activity-log', requireOwner, activityLogRouter);
 
@@ -37,8 +51,10 @@ app.use('/api/customers', requireAuth, customersRouter);
 app.use('/api/fridge', requireAuth, fridgeRouter);
 
 backupToday();
+cleanupSessions();
+setInterval(cleanupSessions, 15 * 60 * 1000).unref();
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, HOST, () => {
   console.log(`Mamalu POS running at http://localhost:${PORT}`);
 });
 

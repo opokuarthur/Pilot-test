@@ -13,6 +13,8 @@ const ICONS = {
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 13h6M9 17h6"/></svg>',
   customers:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 13.2A5.4 5.4 0 0121.5 18.4"/></svg>',
+  account:
+    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 018 0v4"/></svg>',
   accounts:
     '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>',
 };
@@ -26,6 +28,7 @@ const MODULES = [
   { key: 'documents', label: 'Documents', href: '/documents.html', enabled: true },
   { key: 'customers', label: 'Customers', href: '/customers.html', enabled: true },
   { key: 'accounts', label: 'Accounts', href: '/accounts.html', enabled: true, ownerOnly: true },
+  { key: 'account', label: 'My Account', href: '/account.html', enabled: true },
 ];
 
 function escapeHtmlNav(str) {
@@ -68,6 +71,43 @@ function renderSidebar(user) {
   });
 }
 
+// ---- Auto-lock ------------------------------------------------------------------
+// After 10 minutes with nobody using the page, go back to the login screen.
+// While someone is using it, tell the server now and then so their login stays open.
+const IDLE_LOCK_MS = 10 * 60 * 1000;
+const PING_EVERY_MS = 60 * 1000;
+
+function startIdleLock() {
+  let lastActivity = Date.now();
+  let lastPing = Date.now();
+  window.mamaluIdleMs = () => Date.now() - lastActivity;
+
+  const onActivity = () => {
+    lastActivity = Date.now();
+    if (Date.now() - lastPing > PING_EVERY_MS) {
+      lastPing = Date.now();
+      api.post('/api/auth/ping').catch(() => {});
+    }
+  };
+  for (const evt of ['pointerdown', 'keydown', 'touchstart', 'wheel', 'scroll']) {
+    window.addEventListener(evt, onActivity, { passive: true, capture: true });
+  }
+  let lastMove = 0;
+  window.addEventListener('mousemove', () => {
+    if (Date.now() - lastMove > 5000) {
+      lastMove = Date.now();
+      onActivity();
+    }
+  }, { passive: true });
+
+  setInterval(async () => {
+    if (window.mamaluLocking || Date.now() - lastActivity < IDLE_LOCK_MS) return;
+    window.mamaluLocking = true;
+    await api.post('/api/auth/logout', { reason: 'idle' }).catch(() => {});
+    window.location.href = '/login.html?locked=1';
+  }, 15 * 1000);
+}
+
 function setupMobileSidebar() {
   const appShell = document.querySelector('.app-shell');
   const sidebar = document.getElementById('sidebar');
@@ -108,7 +148,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     window.location.href = '/login.html';
     return;
   }
+  if (user.mustChange && window.location.pathname !== '/account.html') {
+    window.location.href = '/account.html?required=1';
+    return;
+  }
   window.currentUser = user;
   renderSidebar(user);
   setupMobileSidebar();
+  startIdleLock();
 });

@@ -17,7 +17,7 @@
         </div>
         <div>
           <h1>Dashboard</h1>
-          <p>An overview of today's business performance.</p>
+          <p>An overview of today's business performance. <span id="refreshed-at" class="helper-text"></span></p>
         </div>
       </div>
 
@@ -41,6 +41,15 @@
           <div class="label">Monthly Profit</div>
           <div class="value" id="stat-monthly-profit">&ndash;</div>
           <div class="hint">Revenue minus cost of goods</div>
+        </div>
+      </div>
+
+      <div class="card" id="security-alert-card" hidden>
+        <h2>Login Warnings</h2>
+        <div class="toolbar" style="margin-bottom:0">
+          <span class="tag tag-warning" id="failed-logins-tag" hidden></span>
+          <span class="tag tag-danger" id="locked-accounts-tag" hidden></span>
+          <a class="btn btn-secondary btn-small" href="/accounts.html">See Activity Log</a>
         </div>
       </div>
 

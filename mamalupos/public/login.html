@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/css/style.css" />
   <style>
     .login-wrap {
-      max-width: 380px;
+      max-width: 400px;
       margin: 60px auto;
       padding: 0 16px;
     }
@@ -23,6 +23,8 @@
       gap: 10px;
     }
     .user-tile {
+      font: inherit;
+      color: var(--text);
       border: 1px solid var(--border);
       background: var(--surface);
       border-radius: var(--radius);
@@ -32,8 +34,11 @@
       font-weight: 600;
       font-size: 14px;
     }
-    .user-tile:hover {
+    .user-tile:hover,
+    .user-tile:focus-visible {
       background: var(--bg);
+      outline: none;
+      box-shadow: 0 0 0 3px var(--focus-ring);
     }
     .user-tile .role {
       display: block;
@@ -43,11 +48,13 @@
       margin-top: 2px;
     }
     .pin-display {
+      width: 100%;
       text-align: center;
       font-size: 28px;
-      letter-spacing: 10px;
+      letter-spacing: 8px;
       padding: 14px 0;
       font-family: monospace;
+      margin-bottom: 12px;
     }
     .keypad {
       display: grid;
@@ -57,48 +64,146 @@
     .keypad button {
       padding: 16px 0;
       font-size: 18px;
+      justify-content: center;
     }
+    .notice {
+      background: var(--info-bg);
+      color: var(--info);
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 13.5px;
+      margin-bottom: 16px;
+    }
+    .recovery-code {
+      font-family: monospace;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      text-align: center;
+      padding: 16px 8px;
+      margin: 12px 0;
+      border: 2px dashed var(--border-strong);
+      border-radius: 10px;
+      background: var(--surface-alt);
+      word-break: break-all;
+    }
+    .link-button {
+      font: inherit;
+      font-size: 13px;
+      background: none;
+      border: none;
+      color: var(--info);
+      cursor: pointer;
+      padding: 8px 0 0;
+      text-decoration: underline;
+    }
+    .stack { display: flex; flex-direction: column; gap: 12px; }
   </style>
 </head>
 <body>
   <div class="login-wrap">
     <div class="login-brand">Mamalu POS</div>
 
+    <div class="notice" id="notice" hidden></div>
+
+    <!-- First run: create the owner account -->
     <div class="card" id="setup-card" hidden>
       <h2>Set Up Owner Account</h2>
       <p class="helper-text">No accounts exist yet. Create the owner account to get started.</p>
-      <form id="setup-form">
-        <div class="field" style="margin-bottom:12px">
+      <form id="setup-form" class="stack" novalidate>
+        <div class="field">
           <label for="setup-name">Your Name</label>
-          <input id="setup-name" required />
+          <input id="setup-name" autocomplete="name" required />
         </div>
-        <div class="field" style="margin-bottom:12px">
-          <label for="setup-pin">PIN (4&ndash;6 digits)</label>
-          <input id="setup-pin" type="password" inputmode="numeric" pattern="\d*" maxlength="6" required />
+        <div class="field">
+          <label id="setup-type-label">Log in with</label>
+          <div class="choice-row" role="radiogroup" aria-labelledby="setup-type-label" data-choice-for="setup">
+            <button type="button" class="choice on" data-type="pin" role="radio" aria-checked="true">PIN</button>
+            <button type="button" class="choice" data-type="password" role="radio" aria-checked="false">Password</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="setup-secret" id="setup-secret-label">PIN (6 to 12 digits)</label>
+          <input id="setup-secret" type="password" inputmode="numeric" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="setup-confirm" id="setup-confirm-label">Type the PIN again</label>
+          <input id="setup-confirm" type="password" inputmode="numeric" autocomplete="new-password" required />
         </div>
         <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center">Create Owner Account</button>
+        <p class="error-text" id="setup-error" hidden></p>
       </form>
-      <p class="error-text" id="setup-error" hidden></p>
     </div>
 
+    <!-- Who's logging in -->
     <div class="card" id="picker-card" hidden>
       <h2>Who's using this?</h2>
       <div class="user-grid" id="user-grid"></div>
     </div>
 
-    <div class="card" id="pin-card" hidden>
-      <h2 id="pin-heading">Enter PIN</h2>
-      <input id="pin-input" type="password" inputmode="numeric" pattern="\d*" maxlength="6" class="pin-display" autocomplete="off" />
-      <div class="keypad" id="keypad"></div>
-      <div class="form-actions" style="margin-top:12px">
-        <button type="button" class="btn btn-secondary" id="pin-back">Back</button>
-        <button type="button" class="btn btn-primary" id="pin-submit" style="flex:1; justify-content:center">Log In</button>
-      </div>
-      <p class="error-text" id="pin-error" hidden></p>
+    <!-- PIN or password -->
+    <div class="card" id="secret-card" hidden>
+      <h2 id="secret-heading">Enter PIN</h2>
+      <form id="secret-form" novalidate>
+        <label for="secret-input" class="visually-hidden" id="secret-label">PIN</label>
+        <input id="secret-input" type="password" class="pin-display" autocomplete="current-password" />
+        <div class="keypad" id="keypad"></div>
+        <div class="form-actions" style="margin-top:12px">
+          <button type="button" class="btn btn-secondary" id="secret-back">Back</button>
+          <button type="submit" class="btn btn-primary" id="secret-submit" style="flex:1; justify-content:center">Log In</button>
+        </div>
+        <p class="error-text" id="secret-error" hidden></p>
+      </form>
+      <button type="button" class="link-button" id="forgot-link" hidden>Forgot your PIN or password?</button>
+    </div>
+
+    <!-- Owner forgot: use the recovery code -->
+    <div class="card" id="recover-card" hidden>
+      <h2>Reset with your recovery code</h2>
+      <p class="helper-text">Enter the recovery code you wrote down, then choose a new PIN or password.</p>
+      <form id="recover-form" class="stack" novalidate>
+        <div class="field">
+          <label for="recover-code">Recovery code</label>
+          <input id="recover-code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX" required />
+        </div>
+        <div class="field">
+          <label id="recover-type-label">New login</label>
+          <div class="choice-row" role="radiogroup" aria-labelledby="recover-type-label" data-choice-for="recover">
+            <button type="button" class="choice on" data-type="pin" role="radio" aria-checked="true">PIN</button>
+            <button type="button" class="choice" data-type="password" role="radio" aria-checked="false">Password</button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="recover-secret" id="recover-secret-label">New PIN (6 to 12 digits)</label>
+          <input id="recover-secret" type="password" inputmode="numeric" autocomplete="new-password" required />
+        </div>
+        <div class="field">
+          <label for="recover-confirm" id="recover-confirm-label">Type the new PIN again</label>
+          <input id="recover-confirm" type="password" inputmode="numeric" autocomplete="new-password" required />
+        </div>
+        <div class="form-actions">
+          <button type="button" class="btn btn-secondary" id="recover-back">Back</button>
+          <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center">Reset and Log In</button>
+        </div>
+        <p class="error-text" id="recover-error" hidden></p>
+      </form>
+      <p class="helper-text" style="margin-top:12px">Lost the recovery code too? On the shop computer, open the app folder in Command Prompt and run <code>npm run reset-owner</code>.</p>
+    </div>
+
+    <!-- Show a new recovery code once -->
+    <div class="card" id="code-card" hidden>
+      <h2>Your recovery code</h2>
+      <p class="helper-text">If you ever forget your PIN or password, this code lets you set a new one. Write it down and keep it somewhere safe, away from the shop computer. It will not be shown again.</p>
+      <div class="recovery-code" id="code-value"></div>
+      <label style="display:flex; gap:8px; align-items:center; font-size:14px; margin-bottom:12px">
+        <input type="checkbox" id="code-confirm" /> I have written it down
+      </label>
+      <button type="button" class="btn btn-primary" id="code-continue" style="width:100%; justify-content:center" disabled>Continue</button>
     </div>
   </div>
 
   <script src="/js/api.js"></script>
+  <script src="/js/credential-form.js"></script>
   <script src="/js/login.js"></script>
 </body>
 </html>

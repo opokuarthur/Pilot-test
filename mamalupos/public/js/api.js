@@ -1,14 +1,34 @@
 const api = {
-  async request(method, url, body) {
+  async request(method, url, body, { background = false } = {}) {
+    const headers = {};
+    if (body) headers['Content-Type'] = 'application/json';
+    // Background refreshes don't count as someone using the app (so idle screens still lock).
+    if (background) headers['X-Background'] = '1';
     const res = await fetch(url, {
       method,
-      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      headers,
       body: body ? JSON.stringify(body) : undefined,
     });
 
     if (res.status === 204) return null;
 
     const data = await res.json().catch(() => null);
+    const onLoginPage = window.location.pathname === '/login.html';
+    // Login ended (idle, expired, or logged out elsewhere): back to the login screen.
+    if (res.status === 401 && !onLoginPage && !url.startsWith('/api/auth/')) {
+      if (!window.mamaluLocking) {
+        window.mamaluLocking = true;
+        // Nobody has touched the page for a while: it's the idle lock, say so.
+        const idle = typeof window.mamaluIdleMs === 'function' && window.mamaluIdleMs() > 9 * 60 * 1000;
+        window.location.href = idle ? '/login.html?locked=1' : '/login.html?expired=1';
+      }
+      return new Promise(() => {});
+    }
+    // Still has to choose their own PIN/password.
+    if (res.status === 403 && data && data.mustChange && window.location.pathname !== '/account.html') {
+      window.location.href = '/account.html?required=1';
+      return new Promise(() => {});
+    }
     if (!res.ok) {
       const message = data && (data.errors ? data.errors.join(' ') : data.error);
       throw new Error(message || `Request failed (${res.status})`);
@@ -17,6 +37,9 @@ const api = {
   },
   get(url) {
     return this.request('GET', url);
+  },
+  getBackground(url) {
+    return this.request('GET', url, undefined, { background: true });
   },
   post(url, body) {
     return this.request('POST', url, body);

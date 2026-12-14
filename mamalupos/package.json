@@ -6,7 +6,8 @@
   "main": "server/index.js",
   "scripts": {
     "start": "node server/index.js",
-    "dev": "node --watch server/index.js"
+    "dev": "node --watch server/index.js",
+    "reset-owner": "node scripts/reset-owner.js"
   },
   "engines": {
     "node": ">=22.5.0"

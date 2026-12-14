@@ -24,7 +24,7 @@
       <div id="owner-only-content" hidden>
         <div class="card">
           <h2 id="form-title">Add Employee</h2>
-          <form id="employee-form">
+          <form id="employee-form" novalidate>
             <input type="hidden" id="employee-id" />
             <div class="form-grid">
               <div class="field">
@@ -32,8 +32,16 @@
                 <input id="emp-name" required />
               </div>
               <div class="field">
-                <label for="emp-pin">PIN (4&ndash;6 digits) <span class="optional" id="pin-optional-note" hidden>(leave blank to keep current)</span></label>
-                <input id="emp-pin" type="password" inputmode="numeric" pattern="\d*" maxlength="6" />
+                <label id="emp-type-label">Log in with</label>
+                <div class="choice-row" role="radiogroup" aria-labelledby="emp-type-label" id="emp-type">
+                  <button type="button" class="choice on" data-type="pin" role="radio" aria-checked="true">PIN</button>
+                  <button type="button" class="choice" data-type="password" role="radio" aria-checked="false">Password</button>
+                </div>
+              </div>
+              <div class="field">
+                <label for="emp-pin" id="emp-secret-label">Temporary PIN (6 to 12 digits)</label>
+                <input id="emp-pin" type="text" autocomplete="off" spellcheck="false" />
+                <div class="helper-text" id="emp-secret-help">Tell them this once. They choose their own the first time they log in.</div>
               </div>
               <div class="form-actions">
                 <button type="submit" class="btn btn-primary" id="submit-btn">Add Employee</button>
@@ -49,7 +57,7 @@
           <div class="table-wrap">
             <table>
               <thead>
-                <tr><th>Name</th><th>Added</th><th></th></tr>
+                <tr><th>Name</th><th>Logs in with</th><th>Status</th><th>Added</th><th></th></tr>
               </thead>
               <tbody id="employee-rows"></tbody>
             </table>
@@ -81,6 +89,7 @@
   <script src="/js/nav.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/modal.js"></script>
+  <script src="/js/credential-form.js"></script>
   <script src="/js/accounts.js"></script>
 </body>
 </html>

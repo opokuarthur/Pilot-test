@@ -421,6 +421,10 @@ input.invalid:focus, select.invalid:focus, textarea.invalid:focus {
   margin-top: -4px;
 }
 
+.btn + .helper-text {
+  margin-top: 8px;
+}
+
 /* Buttons */
 .btn {
   display: inline-flex;
@@ -1201,4 +1205,16 @@ td .btn + .btn {
 @media (max-width: 720px) {
   .preview-box { grid-template-columns: 1fr; }
   .preview-box .arrow { transform: rotate(90deg); justify-self: start; }
+}
+
+.visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }

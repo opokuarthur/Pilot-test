@@ -64,6 +64,19 @@ router.get('/', (req, res) => {
       )
       .get().value;
 
+    const failedLogins = db
+      .prepare(
+        `SELECT COUNT(*) AS value FROM activity_log
+         WHERE action IN ('login_failed', 'recovery_failed') AND created_at >= datetime('now', '-1 day')`
+      )
+      .get().value;
+    const lockedAccounts = db
+      .prepare('SELECT name, locked_until FROM users WHERE locked_until IS NOT NULL')
+      .all()
+      .filter((u) => new Date(u.locked_until) > new Date())
+      .map((u) => u.name);
+    response.security = { failedLogins24h: failedLogins, lockedAccounts };
+
     response.stockValue = stockValue;
     response.monthlyProfit = goodsTradedMonth - cogsMonth;
   }

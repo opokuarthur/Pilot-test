@@ -31,10 +31,21 @@ function describeAction(entry) {
   const d = entry.details || {};
   switch (entry.action) {
     case 'login': return 'Logged in';
+    case 'login_failed': return `<span class="tag tag-warning">Wrong ${escapeHtml(d.via || 'PIN/password')}</span> entered for this account (${d.attempts} in a row)`;
+    case 'recovery_failed': return `<span class="tag tag-warning">Wrong recovery code</span> (${d.attempts} in a row)`;
+    case 'account_locked': return `<span class="tag tag-danger">Locked for ${d.minutes} min</span> after ${d.attempts} wrong tries`;
+    case 'auto_locked': return 'Screen locked after 10 minutes without use';
+    case 'credential_changed': return `Changed their own ${d.credentialType === 'password' ? 'password' : 'PIN'}${d.otherDevicesLoggedOut ? ` (logged out ${d.otherDevicesLoggedOut} other device${d.otherDevicesLoggedOut === 1 ? '' : 's'})` : ''}`;
+    case 'password_recovered': return 'Reset their login with the recovery code';
+    case 'recovery_code_created': return 'Made a new recovery code';
+    case 'logged_out_other_devices': return `Logged out ${d.count} other device${d.count === 1 ? '' : 's'}`;
+    case 'owner_reset_from_computer': return 'Owner login reset from the shop computer';
+    case 'employee_credential_reset': return `Set a temporary ${d.credentialType === 'password' ? 'password' : 'PIN'} for "${escapeHtml(d.employeeName)}"`;
+    case 'employee_unlocked': return `Unlocked "${escapeHtml(d.employeeName)}"`;
     case 'logout': return 'Logged out';
     case 'account_setup': return 'Created the owner account';
     case 'employee_added': return `Added employee "${escapeHtml(d.employeeName)}"`;
-    case 'employee_updated': return `Updated employee "${escapeHtml(d.employeeName)}"`;
+    case 'employee_updated': return d.previousName ? `Renamed employee "${escapeHtml(d.previousName)}" to "${escapeHtml(d.employeeName)}"` : `Updated employee "${escapeHtml(d.employeeName)}"`;
     case 'employee_removed': return `Removed employee "${escapeHtml(d.employeeName)}"`;
     case 'product_created': return `Created product "${escapeHtml(d.productName)}"`;
     case 'product_edited': return `Edited product "${escapeHtml(d.productName)}"${describeChanges(d.changes)}`;
@@ -52,6 +63,14 @@ function describeAction(entry) {
   }
 }
 
+function employeeStatus(e) {
+  if (e.lockedForMs > 0) {
+    return `<span class="tag tag-danger">Locked · ${Math.ceil(e.lockedForMs / 60000)} min</span>`;
+  }
+  if (e.mustChange) return '<span class="tag tag-warning">Must choose own login</span>';
+  return '<span class="tag tag-success">Active</span>';
+}
+
 async function loadEmployees() {
   employees = await api.get('/api/accounts');
   const rowsEl = document.getElementById('employee-rows');
@@ -65,9 +84,12 @@ async function loadEmployees() {
       (e) => `
         <tr>
           <td>${escapeHtml(e.name)}</td>
+          <td>${e.credentialType === 'password' ? 'Password' : 'PIN'}</td>
+          <td>${employeeStatus(e)}</td>
           <td>${escapeHtml(e.createdAt)}</td>
-          <td>
-            <button class="btn btn-secondary btn-small" data-edit="${e.id}">Reset PIN</button>
+          <td style="white-space:nowrap">
+            ${e.lockedForMs > 0 ? `<button class="btn btn-secondary btn-small" data-unlock="${e.id}">Unlock</button>` : ''}
+            <button class="btn btn-secondary btn-small" data-edit="${e.id}">Reset Login</button>
             <button class="btn btn-danger btn-small" data-delete="${e.id}">Remove</button>
           </td>
         </tr>
@@ -103,16 +125,25 @@ const formError = document.getElementById('form-error');
 const submitBtn = document.getElementById('submit-btn');
 const cancelBtn = document.getElementById('cancel-edit');
 const formTitle = document.getElementById('form-title');
-const pinOptionalNote = document.getElementById('pin-optional-note');
+const empChoice = setupCredentialChoice({
+  group: document.getElementById('emp-type'),
+  secret: document.getElementById('emp-pin'),
+  secretLabel: document.getElementById('emp-secret-label'),
+  words: {
+    pin: 'Temporary PIN (6 to 12 digits)',
+    password: 'Temporary password (at least 8 characters)',
+  },
+});
+const secretHelp = document.getElementById('emp-secret-help');
 
 function startEdit(id) {
   const emp = employees.find((e) => e.id === id);
   if (!emp) return;
   editingId = id;
   document.getElementById('emp-name').value = emp.name;
-  document.getElementById('emp-pin').value = '';
-  pinOptionalNote.hidden = false;
-  formTitle.textContent = `Reset PIN for ${emp.name}`;
+  empChoice.set(emp.credentialType);
+  secretHelp.textContent = 'Leave blank to only rename. A new one is temporary: they choose their own at next login, and they are logged out now.';
+  formTitle.textContent = `Reset login for ${emp.name}`;
   submitBtn.textContent = 'Save Changes';
   cancelBtn.hidden = false;
 }
@@ -120,7 +151,8 @@ function startEdit(id) {
 function resetForm() {
   editingId = null;
   form.reset();
-  pinOptionalNote.hidden = true;
+  empChoice.set('pin');
+  secretHelp.textContent = 'Tell them this once. They choose their own the first time they log in.';
   formTitle.textContent = 'Add Employee';
   submitBtn.textContent = 'Add Employee';
   cancelBtn.hidden = true;
@@ -131,23 +163,32 @@ form.addEventListener('submit', async (e) => {
   e.preventDefault();
   formError.hidden = true;
 
+  const secret = document.getElementById('emp-pin').value;
   const payload = {
     name: document.getElementById('emp-name').value,
-    pin: document.getElementById('emp-pin').value,
+    credentialType: empChoice.type,
+    secret,
   };
+  const problem = !payload.name.trim()
+    ? 'Enter a name.'
+    : !secret && editingId
+      ? null
+      : !secret
+        ? `Enter a temporary ${empChoice.type === 'password' ? 'password' : 'PIN'}.`
+        : empChoice.problem();
+  if (problem) {
+    formError.textContent = problem;
+    formError.hidden = false;
+    return;
+  }
 
   setButtonLoading(submitBtn, true);
   try {
     if (editingId) {
-      if (!payload.pin) delete payload.pin;
+      if (!payload.secret) delete payload.secret;
       await api.put(`/api/accounts/${editingId}`, payload);
       showToast('Employee updated.');
     } else {
-      if (!payload.pin) {
-        formError.textContent = 'PIN is required for a new employee.';
-        formError.hidden = false;
-        return;
-      }
       await api.post('/api/accounts', payload);
       showToast('Employee added.');
     }
@@ -168,6 +209,17 @@ document.getElementById('employee-rows').addEventListener('click', async (e) => 
   const deleteId = e.target.dataset.delete;
 
   if (editId) startEdit(Number(editId));
+
+  const unlockId = e.target.dataset.unlock;
+  if (unlockId) {
+    try {
+      await api.post(`/api/accounts/${unlockId}/unlock`);
+      showToast('Account unlocked.');
+      await loadEmployees();
+    } catch (err) {
+      showToast(err.message, true);
+    }
+  }
 
   if (deleteId) {
     const emp = employees.find((x) => x.id === Number(deleteId));
@@ -196,7 +248,7 @@ document.getElementById('employee-rows').addEventListener('click', async (e) => 
     return;
   }
   document.getElementById('owner-only-content').hidden = false;
-  document.getElementById('employee-rows').innerHTML = skeletonRows(3, 2);
+  document.getElementById('employee-rows').innerHTML = skeletonRows(5, 2);
   document.getElementById('activity-rows').innerHTML = skeletonRows(4, 4);
   try {
     await Promise.all([loadEmployees(), loadActivity()]);

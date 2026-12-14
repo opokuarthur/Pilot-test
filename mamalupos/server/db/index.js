@@ -22,6 +22,7 @@ db.exec(schema);
 function ensureColumn(table, column, definition) {
   const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
   if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+  return !exists;
 }
 
 // products.location: 'shop' (normal stock) or 'fridge' (cold singles and snacks sold from the fridge).
@@ -31,6 +32,21 @@ ensureColumn('products', 'source_product_id', 'INTEGER');
 ensureColumn('products', 'pack_size', 'REAL');
 // sales.channel: 'shop' or 'fridge', so reports can split the two.
 ensureColumn('sales', 'channel', "TEXT NOT NULL DEFAULT 'shop'");
+
+// Logins: each account uses a PIN or a password (pin_hash/pin_salt hold either).
+ensureColumn('users', 'credential_type', "TEXT NOT NULL DEFAULT 'pin'");
+ensureColumn('users', 'failed_attempts', 'INTEGER NOT NULL DEFAULT 0');
+ensureColumn('users', 'locked_until', 'TEXT');
+ensureColumn('users', 'recovery_hash', 'TEXT');
+ensureColumn('users', 'recovery_salt', 'TEXT');
+ensureColumn('sessions', 'last_seen_at', 'TEXT');
+ensureColumn('sessions', 'user_agent', 'TEXT');
+if (ensureColumn('users', 'must_change_credential', 'INTEGER NOT NULL DEFAULT 0')) {
+  // First start after the security update: old PINs could be as short as 4 digits,
+  // so everyone chooses a new PIN or password at their next login.
+  db.exec('UPDATE users SET must_change_credential = 1');
+  db.exec('DELETE FROM sessions');
+}
 
 // While the app runs, new changes are written to mamalupos.db-wal first.
 // saveToMainFile() copies them into mamalupos.db and empties the -wal file,

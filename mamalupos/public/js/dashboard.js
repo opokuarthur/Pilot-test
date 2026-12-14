@@ -4,11 +4,27 @@ function escapeHtml(str) {
   ));
 }
 
-(async function init() {
-  document.getElementById('recent-sales-rows').innerHTML = skeletonRows(5, 3);
+const REFRESH_EVERY_MS = 30 * 1000;
 
+async function loadDashboard({ background = false } = {}) {
   try {
-    const stats = await api.get('/api/dashboard');
+    const stats = background ? await api.getBackground('/api/dashboard') : await api.get('/api/dashboard');
+    document.getElementById('refreshed-at').textContent =
+      `Updated ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}.`;
+
+    const security = stats.security;
+    const securityCard = document.getElementById('security-alert-card');
+    if (security && (security.failedLogins24h > 0 || security.lockedAccounts.length > 0)) {
+      securityCard.hidden = false;
+      const failedTag = document.getElementById('failed-logins-tag');
+      failedTag.hidden = security.failedLogins24h === 0;
+      failedTag.textContent = `${security.failedLogins24h} wrong PIN/password ${security.failedLogins24h === 1 ? 'try' : 'tries'} in the last 24 hours`;
+      const lockedTag = document.getElementById('locked-accounts-tag');
+      lockedTag.hidden = security.lockedAccounts.length === 0;
+      lockedTag.textContent = `Locked right now: ${security.lockedAccounts.join(', ')}`;
+    } else {
+      securityCard.hidden = true;
+    }
     document.getElementById('stat-today-sales').textContent = formatMoney(stats.todaySales);
     document.getElementById('stat-transactions-today').textContent =
       `${stats.transactionsToday} transaction${stats.transactionsToday === 1 ? '' : 's'} today`;
@@ -23,19 +39,13 @@ function escapeHtml(str) {
       document.getElementById('stat-monthly-profit').textContent = formatMoney(stats.monthlyProfit);
     }
 
-    if (stats.lowStockCount > 0 || stats.outOfStockCount > 0) {
-      document.getElementById('stock-alert-card').hidden = false;
-      if (stats.lowStockCount > 0) {
-        const tag = document.getElementById('low-stock-tag');
-        tag.hidden = false;
-        tag.textContent = `${stats.lowStockCount} product${stats.lowStockCount === 1 ? '' : 's'} low on stock`;
-      }
-      if (stats.outOfStockCount > 0) {
-        const tag = document.getElementById('out-of-stock-tag');
-        tag.hidden = false;
-        tag.textContent = `${stats.outOfStockCount} product${stats.outOfStockCount === 1 ? '' : 's'} out of stock`;
-      }
-    }
+    document.getElementById('stock-alert-card').hidden = !(stats.lowStockCount > 0 || stats.outOfStockCount > 0);
+    const lowTag = document.getElementById('low-stock-tag');
+    lowTag.hidden = !(stats.lowStockCount > 0);
+    lowTag.textContent = `${stats.lowStockCount} product${stats.lowStockCount === 1 ? '' : 's'} low on stock`;
+    const outTag = document.getElementById('out-of-stock-tag');
+    outTag.hidden = !(stats.outOfStockCount > 0);
+    outTag.textContent = `${stats.outOfStockCount} product${stats.outOfStockCount === 1 ? '' : 's'} out of stock`;
 
     const rowsEl = document.getElementById('recent-sales-rows');
     const emptyEl = document.getElementById('recent-sales-empty');
@@ -58,6 +68,18 @@ function escapeHtml(str) {
       )
       .join('');
   } catch (err) {
-    showToast(err.message, true);
+    if (!background) showToast(err.message, true);
   }
+}
+
+(async function init() {
+  document.getElementById('recent-sales-rows').innerHTML = skeletonRows(5, 3);
+  await loadDashboard();
+  // Refresh in the background so the numbers stay current (e.g. on the owner's phone).
+  setInterval(() => {
+    if (document.visibilityState === 'visible') loadDashboard({ background: true });
+  }, REFRESH_EVERY_MS);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') loadDashboard({ background: true });
+  });
 })();

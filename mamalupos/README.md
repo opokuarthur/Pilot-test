@@ -9,8 +9,9 @@ dependency and no monthly hosting cost.
 
 ## Features
 
-- **Accounts & Permissions** — Owner and Employee roles with short PIN
-  login. Employees can add and edit products, prices and stock (shop and
+- **Accounts & Permissions** — Owner and Employee roles. Everyone logs in
+  with a PIN (6–12 digits) or a password (8+ characters), and can change it
+  on the My Account page. Employees can add and edit products, prices and stock (shop and
   fridge). Owner-only: deleting products and sales, financial reports,
   the daily summary, and the activity log. Every sale, edit,
   and deletion is logged with who did it and when.
@@ -31,6 +32,11 @@ dependency and no monthly hosting cost.
   counted and costed per piece), add snacks directly, record quick fridge
   sales, and see shop vs fridge revenue in the daily summary.
 
+- **Login security** — 5 wrong tries locks an account for a minute (longer
+  each time after that). Screens lock after 10 minutes without use. Owner
+  logins end after 4 hours. The owner gets a recovery code for a forgotten
+  password, and wrong tries show on the dashboard.
+
 ## Tech stack
 
 - Node.js + Express
@@ -45,7 +51,12 @@ npm start
 ```
 
 The app runs at `http://localhost:3000` by default (set `PORT` to
-override). The SQLite database and daily backups are written to `data/`
+override). It only listens on this computer (`127.0.0.1`). To open it from
+a phone, use `tailscale serve --bg 3000`, or set `HOST=0.0.0.0` to listen on
+the local network.
+
+If the owner forgets their password and has lost the recovery code, run
+`npm run reset-owner` on the shop computer. It prints a temporary password. The SQLite database and daily backups are written to `data/`
 and `backups/`, which are not tracked in git.
 
 ## Project structure
