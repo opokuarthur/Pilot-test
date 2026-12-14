@@ -1,6 +1,6 @@
 // "My Account": things every logged-in person can do for their own login.
 const express = require('express');
-const { db } = require('../db');
+const { db, backupBeforeReset, saveToMainFile } = require('../db');
 const {
   createCredentials,
   verifySecret,
@@ -129,6 +129,92 @@ router.post('/sessions/logout-others', (req, res) => {
   const count = destroyUserSessions(req.user.id, { exceptToken: req.sessionToken });
   logActivity(req.user, 'logged_out_other_devices', { count });
   res.json({ loggedOut: count });
+});
+
+// ---- Start Fresh (owner only) ----------------------------------------------------------
+// Everything the shop has entered. Logins (users, sessions) are kept.
+// Ordered so rows that point at other rows are deleted first.
+const BUSINESS_TABLES = [
+  'sale_items',
+  'invoice_items',
+  'sales',
+  'invoices',
+  'fridge_movements',
+  'day_closures',
+  'expenses',
+  'products',
+  'customers',
+  'activity_log',
+];
+const RESET_WORD = 'RESET';
+
+function countData() {
+  const count = (sql) => db.prepare(sql).get().n;
+  return {
+    products: count("SELECT COUNT(*) AS n FROM products WHERE location = 'shop'"),
+    fridgeItems: count("SELECT COUNT(*) AS n FROM products WHERE location = 'fridge'"),
+    sales: count('SELECT COUNT(*) AS n FROM sales'),
+    expenses: count('SELECT COUNT(*) AS n FROM expenses'),
+    customers: count('SELECT COUNT(*) AS n FROM customers'),
+    invoices: count('SELECT COUNT(*) AS n FROM invoices'),
+    activity: count('SELECT COUNT(*) AS n FROM activity_log'),
+    employees: count("SELECT COUNT(*) AS n FROM users WHERE role = 'employee'"),
+  };
+}
+
+function ownerOnly(req, res) {
+  if (req.user.role !== 'owner') {
+    res.status(403).json({ error: 'Only the owner can reset the data.' });
+    return false;
+  }
+  if (req.user.mustChange) {
+    res.status(403).json({ error: 'Choose your own PIN or password first.', mustChange: true });
+    return false;
+  }
+  return true;
+}
+
+router.get('/data-counts', (req, res) => {
+  if (!ownerOnly(req, res)) return;
+  res.json(countData());
+});
+
+router.post('/reset-data', async (req, res) => {
+  if (!ownerOnly(req, res)) return;
+  if (String(req.body.confirmWord ?? '').trim().toUpperCase() !== RESET_WORD) {
+    return res.status(400).json({ errors: [`Type ${RESET_WORD} in the box to confirm.`] });
+  }
+  const user = loadUser(req.user.id);
+  if (!checkCurrentSecret(req, res, user)) return;
+  const removeEmployees = req.body.removeEmployees === true;
+  const before = countData();
+
+  // Keep a full copy first, so the reset can be undone.
+  let backupFile;
+  try {
+    backupFile = await backupBeforeReset();
+  } catch (err) {
+    console.error('Backup before reset failed:', err.message);
+    return res.status(500).json({ error: 'Could not make a backup copy first, so nothing was deleted.' });
+  }
+
+  try {
+    db.exec('BEGIN');
+    for (const table of BUSINESS_TABLES) db.exec(`DELETE FROM ${table}`);
+    if (removeEmployees) db.exec("DELETE FROM users WHERE role = 'employee'");
+    // Start numbering again from 1 (sale #1, invoice #1, ...).
+    const names = BUSINESS_TABLES.map((t) => `'${t}'`).join(', ');
+    db.exec(`DELETE FROM sqlite_sequence WHERE name IN (${names})`);
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    console.error('Reset failed:', err.message);
+    return res.status(500).json({ error: 'The reset failed, so nothing was deleted.' });
+  }
+  saveToMainFile();
+
+  logActivity(req.user, 'data_reset', { backupFile, removedEmployees: removeEmployees, before });
+  res.json({ backupFile, removedEmployees: removeEmployees });
 });
 
 module.exports = router;

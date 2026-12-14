@@ -100,4 +100,16 @@ function pruneOldBackups() {
   }
 }
 
-module.exports = { db, backupToday, closeDb };
+// A copy made right before "Start Fresh" wipes the data. These are kept in their own
+// folder and never pruned, so a reset can always be undone by restoring the copy.
+const RESET_BACKUP_DIR = path.join(BACKUP_DIR, 'before-reset');
+
+async function backupBeforeReset() {
+  fs.mkdirSync(RESET_BACKUP_DIR, { recursive: true });
+  const stamp = new Date().toISOString().slice(0, 19).replace('T', '_').replace(/:/g, '-');
+  const fileName = `mamalupos-before-reset-${stamp}.db`;
+  await backup(db, path.join(RESET_BACKUP_DIR, fileName));
+  return `backups/before-reset/${fileName}`;
+}
+
+module.exports = { db, backupToday, backupBeforeReset, saveToMainFile, closeDb };

@@ -39,6 +39,7 @@ function describeAction(entry) {
     case 'password_recovered': return 'Reset their login with the recovery code';
     case 'recovery_code_created': return 'Made a new recovery code';
     case 'logged_out_other_devices': return `Logged out ${d.count} other device${d.count === 1 ? '' : 's'}`;
+    case 'data_reset': return `Deleted all data to start fresh${d.removedEmployees ? ' (and removed employee accounts)' : ''}. Copy saved as ${escapeHtml(d.backupFile)}`;
     case 'owner_reset_from_computer': return 'Owner login reset from the shop computer';
     case 'employee_credential_reset': return `Set a temporary ${d.credentialType === 'password' ? 'password' : 'PIN'} for "${escapeHtml(d.employeeName)}"`;
     case 'employee_unlocked': return `Unlocked "${escapeHtml(d.employeeName)}"`;

@@ -36,6 +36,11 @@ dependency and no monthly hosting cost.
   each time after that). Screens lock after 10 minutes without use. Owner
   logins end after 4 hours. The owner gets a recovery code for a forgotten
   password, and wrong tries show on the dashboard.
+- **Start fresh** — on My Account, the owner can delete all entered data
+  (products, sales, expenses, customers, invoices, fridge, activity log)
+  while keeping logins. A full copy is saved first in
+  `backups/before-reset/`; to undo, stop the app and put that copy in
+  `data/` as `mamalupos.db`.
 
 ## Tech stack
 

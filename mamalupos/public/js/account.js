@@ -56,6 +56,8 @@ function render() {
     ? 'You have a recovery code. If you lost it, or someone else may have seen it, make a new one.'
     : "You don't have a recovery code yet. Make one so you can get back in if you forget your login.";
   document.getElementById('devices-card').hidden = mustChange;
+  document.getElementById('reset-card').hidden = !isOwner || mustChange;
+  document.getElementById('reset-current-label').textContent = `Current ${word}`;
   if (!mustChange) choice.set(account.credentialType);
 }
 
@@ -132,6 +134,7 @@ function showRecoveryCode(code, thenDashboard) {
   document.getElementById('change-card').hidden = true;
   document.getElementById('recovery-card').hidden = true;
   document.getElementById('devices-card').hidden = true;
+  document.getElementById('reset-card').hidden = true;
   document.getElementById('required-banner').hidden = true;
   window.scrollTo({ top: 0 });
 }
@@ -148,7 +151,7 @@ document.getElementById('code-continue').addEventListener('click', async () => {
   document.getElementById('code-card').hidden = true;
   document.getElementById('change-card').hidden = false;
   render();
-  await loadDevices();
+  await Promise.all([loadDevices(), loadDataCounts()]);
 });
 
 document.getElementById('recovery-form').addEventListener('submit', async (e) => {
@@ -193,10 +196,92 @@ document.getElementById('logout-others').addEventListener('click', async () => {
   }
 });
 
+// ---- Start fresh (owner) -------------------------------------------------------------
+let dataCounts = null;
+
+function plural(n, one, many) {
+  return `${n} ${n === 1 ? one : many}`;
+}
+
+function renderResetLists() {
+  if (!dataCounts) return;
+  const c = dataCounts;
+  document.getElementById('reset-counts').innerHTML = [
+    plural(c.products, 'product', 'products') + ' and their stock',
+    plural(c.fridgeItems, 'fridge item', 'fridge items'),
+    plural(c.sales, 'sale', 'sales') + ' (and credit owed)',
+    plural(c.expenses, 'expense', 'expenses'),
+    plural(c.customers, 'customer', 'customers'),
+    plural(c.invoices, 'invoice', 'invoices'),
+    'Day closings and the activity log',
+  ].map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+
+  const removeEmployees = document.getElementById('reset-employees').checked;
+  const kept = ['Your own login, PIN/password and recovery code'];
+  if (c.employees > 0 && !removeEmployees) kept.push(plural(c.employees, 'employee account', 'employee accounts'));
+  kept.push('Earlier daily backups');
+  document.getElementById('reset-kept').innerHTML = kept.map((t) => `<li>${escapeHtml(t)}</li>`).join('');
+  document.getElementById('reset-employees-row').hidden = c.employees === 0;
+}
+
+async function loadDataCounts() {
+  if (account.role !== 'owner' || account.mustChange) return;
+  dataCounts = await api.get('/api/account/data-counts');
+  renderResetLists();
+}
+
+document.getElementById('reset-employees').addEventListener('change', renderResetLists);
+
+document.getElementById('reset-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const errorEl = document.getElementById('reset-error');
+  errorEl.hidden = true;
+  const current = document.getElementById('reset-current').value;
+  const word = document.getElementById('reset-word').value.trim().toUpperCase();
+  let problem = null;
+  if (!current) problem = `Enter your current ${currentWord()}.`;
+  else if (word !== 'RESET') problem = 'Type RESET in the box to confirm.';
+  if (problem) {
+    errorEl.textContent = problem;
+    errorEl.hidden = false;
+    return;
+  }
+  const removeEmployees = document.getElementById('reset-employees').checked;
+  const ok = await confirmDialog({
+    title: 'Delete all data?',
+    message: `This deletes every product, sale, expense, customer, invoice and fridge item${removeEmployees ? ', and all employee accounts' : ''}. The app will be empty. A copy is saved on this computer first.`,
+    confirmLabel: 'Delete Everything',
+    danger: true,
+  });
+  if (!ok) return;
+
+  const btn = document.getElementById('reset-submit');
+  setButtonLoading(btn, true);
+  try {
+    const result = await api.post('/api/account/reset-data', {
+      currentSecret: current,
+      confirmWord: word,
+      removeEmployees,
+    });
+    e.target.reset();
+    document.getElementById('reset-file').textContent = result.backupFile;
+    for (const id of ['change-card', 'recovery-card', 'devices-card', 'reset-card']) {
+      document.getElementById(id).hidden = true;
+    }
+    document.getElementById('reset-done-card').hidden = false;
+    window.scrollTo({ top: 0 });
+  } catch (err) {
+    errorEl.textContent = err.message;
+    errorEl.hidden = false;
+  } finally {
+    setButtonLoading(btn, false);
+  }
+});
+
 (async function init() {
   try {
     await loadAccount();
-    if (!account.mustChange) await loadDevices();
+    if (!account.mustChange) await Promise.all([loadDevices(), loadDataCounts()]);
     document.getElementById('current-secret').focus();
   } catch (err) {
     showToast(err.message, true);

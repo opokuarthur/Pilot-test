@@ -123,6 +123,48 @@
           </table>
         </div>
       </div>
+
+      <div class="card card-danger" id="reset-card" hidden>
+        <h2>Start fresh</h2>
+        <p class="helper-text reset-intro">Deletes everything entered in the app so you can start over. A full copy is saved on this computer first, in case you need it back.</p>
+        <div class="reset-columns">
+          <div>
+            <div class="reset-list-title">Will be deleted</div>
+            <ul class="reset-list" id="reset-counts"></ul>
+          </div>
+          <div>
+            <div class="reset-list-title">Will be kept</div>
+            <ul class="reset-list" id="reset-kept"></ul>
+          </div>
+        </div>
+        <form id="reset-form" novalidate>
+          <label class="check-row" id="reset-employees-row">
+            <input type="checkbox" id="reset-employees" /> Also remove all employee accounts
+          </label>
+          <div class="form-grid">
+            <div class="field">
+              <label for="reset-current" id="reset-current-label">Current PIN</label>
+              <input id="reset-current" type="password" autocomplete="current-password" required />
+            </div>
+            <div class="field">
+              <label for="reset-word">Type RESET to confirm</label>
+              <input id="reset-word" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-danger btn-solid" id="reset-submit">Delete All Data</button>
+            </div>
+          </div>
+          <p class="error-text" id="reset-error" hidden></p>
+        </form>
+      </div>
+
+      <div class="card" id="reset-done-card" hidden>
+        <h2>All data deleted</h2>
+        <p class="helper-text reset-intro">The app is empty and ready to start fresh. A copy of everything from before the reset was saved on this computer as:</p>
+        <div class="reset-file" id="reset-file"></div>
+        <p class="helper-text reset-intro">To undo the reset: stop the app, copy that file into the <code>data</code> folder, and rename it to <code>mamalupos.db</code> (replacing the one there).</p>
+        <a class="btn btn-primary" href="/dashboard.html">Go to Dashboard</a>
+      </div>
     </main>
   </div>
 
