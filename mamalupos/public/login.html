@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log In | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+  <style>
+    .login-wrap {
+      max-width: 380px;
+      margin: 60px auto;
+      padding: 0 16px;
+    }
+    .login-brand {
+      text-align: center;
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+    .user-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+    .user-tile {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      border-radius: var(--radius);
+      padding: 16px 10px;
+      text-align: center;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 14px;
+    }
+    .user-tile:hover {
+      background: var(--bg);
+    }
+    .user-tile .role {
+      display: block;
+      font-weight: 400;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+    .pin-display {
+      text-align: center;
+      font-size: 28px;
+      letter-spacing: 10px;
+      padding: 14px 0;
+      font-family: monospace;
+    }
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .keypad button {
+      padding: 16px 0;
+      font-size: 18px;
+    }
+  </style>
+</head>
+<body>
+  <div class="login-wrap">
+    <div class="login-brand">Mamalu POS</div>
+
+    <div class="card" id="setup-card" hidden>
+      <h2>Set Up Owner Account</h2>
+      <p class="helper-text">No accounts exist yet. Create the owner account to get started.</p>
+      <form id="setup-form">
+        <div class="field" style="margin-bottom:12px">
+          <label for="setup-name">Your Name</label>
+          <input id="setup-name" required />
+        </div>
+        <div class="field" style="margin-bottom:12px">
+          <label for="setup-pin">PIN (4&ndash;6 digits)</label>
+          <input id="setup-pin" type="password" inputmode="numeric" pattern="\d*" maxlength="6" required />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%; justify-content:center">Create Owner Account</button>
+      </form>
+      <p class="error-text" id="setup-error" hidden></p>
+    </div>
+
+    <div class="card" id="picker-card" hidden>
+      <h2>Who's using this?</h2>
+      <div class="user-grid" id="user-grid"></div>
+    </div>
+
+    <div class="card" id="pin-card" hidden>
+      <h2 id="pin-heading">Enter PIN</h2>
+      <input id="pin-input" type="password" inputmode="numeric" pattern="\d*" maxlength="6" class="pin-display" autocomplete="off" />
+      <div class="keypad" id="keypad"></div>
+      <div class="form-actions" style="margin-top:12px">
+        <button type="button" class="btn btn-secondary" id="pin-back">Back</button>
+        <button type="button" class="btn btn-primary" id="pin-submit" style="flex:1; justify-content:center">Log In</button>
+      </div>
+      <p class="error-text" id="pin-error" hidden></p>
+    </div>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/login.js"></script>
+</body>
+</html>

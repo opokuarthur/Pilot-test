@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="dashboard">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="11" width="8" height="10" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>
+        </div>
+        <div>
+          <h1>Dashboard</h1>
+          <p>An overview of today's business performance.</p>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card accent">
+          <div class="label">Today's Sales</div>
+          <div class="value" id="stat-today-sales">&ndash;</div>
+          <div class="hint" id="stat-transactions-today">&nbsp;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Goods Traded (Month)</div>
+          <div class="value" id="stat-goods-traded">&ndash;</div>
+          <div class="hint">Total sales this month</div>
+        </div>
+        <div class="stat-card" id="stock-value-card" hidden>
+          <div class="label">Current Stock Value</div>
+          <div class="value" id="stat-stock-value">&ndash;</div>
+          <div class="hint">Inventory on hand, at cost</div>
+        </div>
+        <div class="stat-card" id="monthly-profit-card" hidden>
+          <div class="label">Monthly Profit</div>
+          <div class="value" id="stat-monthly-profit">&ndash;</div>
+          <div class="hint">Revenue minus cost of goods</div>
+        </div>
+      </div>
+
+      <div class="card" id="stock-alert-card" hidden>
+        <h2>Needs Attention</h2>
+        <div class="toolbar" style="margin-bottom:0">
+          <span class="tag tag-warning" id="low-stock-tag" hidden></span>
+          <span class="tag tag-danger" id="out-of-stock-tag" hidden></span>
+          <a class="btn btn-secondary btn-small" href="/inventory.html">Review Inventory</a>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Recent Sales</h2>
+          <a class="btn btn-ghost btn-small" href="/sales-history.html">View All</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Items</th><th>Customer</th><th>Status</th><th>Total</th></tr>
+            </thead>
+            <tbody id="recent-sales-rows"></tbody>
+          </table>
+          <div class="empty-state" id="recent-sales-empty" hidden></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Quick Actions</h2>
+        <div class="toolbar" style="margin-bottom:0">
+          <a class="btn btn-primary" href="/sales.html">Record Sale</a>
+          <a class="btn btn-secondary" href="/inventory.html">Add Product</a>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/dashboard.js"></script>
+</body>
+</html>

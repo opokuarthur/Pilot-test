@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Summary | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="sales">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 3v3M16 3v3"/></svg>
+        </div>
+        <div>
+          <h1>Daily Summary</h1>
+          <p>Track income, costs, and profit for a single day, then close it out.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="sales-tabs"></div>
+
+      <div id="owner-only-content" hidden>
+        <div class="card">
+          <div class="toolbar" style="align-items:center">
+            <input type="date" id="summary-date" />
+            <button type="button" class="btn btn-secondary" id="refresh-btn">Refresh</button>
+            <button type="button" class="btn btn-primary" id="close-day-btn">Close for the Day</button>
+          </div>
+          <p class="helper-text" id="closed-note" hidden></p>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="label">Revenue</div>
+            <div class="value" id="stat-revenue">&ndash;</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Cost of Goods</div>
+            <div class="value" id="stat-cogs">&ndash;</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Operating Expenses</div>
+            <div class="value" id="stat-expenses">&ndash;</div>
+          </div>
+          <div class="stat-card">
+            <div class="label">Profit</div>
+            <div class="value" id="stat-profit">&ndash;</div>
+            <div class="hint">Revenue minus cost of goods and expenses</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Where the day's money came from</h2>
+          <div class="split-bar" id="split-bar" role="img" aria-label="Shop and fridge share of revenue">
+            <span id="split-shop" style="width:0; background:var(--primary)"></span>
+            <span id="split-fridge" style="width:0; background:#d9822b"></span>
+          </div>
+          <div class="legend">
+            <span><i style="background:var(--primary)"></i><span id="split-shop-text">Shop</span></span>
+            <span><i style="background:#d9822b"></i><span id="split-fridge-text">Fridge</span></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Outstanding Credit Issued This Day</h2>
+          <div class="value" id="stat-outstanding-credit">&ndash;</div>
+          <p class="helper-text">New credit/partial balances created from sales made on this date.</p>
+        </div>
+      </div>
+
+      <div class="card" id="denied-card" hidden>
+        <p>Daily Summary is only available to the Owner account.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/sales-nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/sales-daily-summary.js"></script>
+  <script>renderSalesTabs('daily-summary');</script>
+</body>
+</html>

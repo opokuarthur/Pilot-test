@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Accounts | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="accounts">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6z"/><path d="M9 12l2 2 4-4"/></svg>
+        </div>
+        <div>
+          <h1>Accounts &amp; Permissions</h1>
+          <p>Manage employee accounts and review activity.</p>
+        </div>
+      </div>
+
+      <div id="owner-only-content" hidden>
+        <div class="card">
+          <h2 id="form-title">Add Employee</h2>
+          <form id="employee-form">
+            <input type="hidden" id="employee-id" />
+            <div class="form-grid">
+              <div class="field">
+                <label for="emp-name">Name</label>
+                <input id="emp-name" required />
+              </div>
+              <div class="field">
+                <label for="emp-pin">PIN (4&ndash;6 digits) <span class="optional" id="pin-optional-note" hidden>(leave blank to keep current)</span></label>
+                <input id="emp-pin" type="password" inputmode="numeric" pattern="\d*" maxlength="6" />
+              </div>
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary" id="submit-btn">Add Employee</button>
+                <button type="button" class="btn btn-secondary" id="cancel-edit" hidden>Cancel</button>
+              </div>
+            </div>
+            <p class="error-text" id="form-error" hidden></p>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Employee Accounts</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Added</th><th></th></tr>
+              </thead>
+              <tbody id="employee-rows"></tbody>
+            </table>
+            <div class="empty-state" id="employee-empty" hidden>No employee accounts yet.</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Activity Log</h2>
+          <p class="helper-text">Every sale, edit, and deletion, with who did it and when.</p>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>When</th><th>User</th><th>Action</th><th>Details</th></tr>
+              </thead>
+              <tbody id="activity-rows"></tbody>
+            </table>
+            <div class="empty-state" id="activity-empty" hidden>No activity recorded yet.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card" id="denied-card" hidden>
+        <p>This page is only available to the Owner account.</p>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/accounts.js"></script>
+</body>
+</html>

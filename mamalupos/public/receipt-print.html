@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Receipt | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body>
+  <div class="print-toolbar no-print">
+    <a class="btn btn-secondary" href="/documents.html">Back to Documents</a>
+    <button type="button" class="btn btn-primary" id="print-btn">Print / Save as PDF</button>
+  </div>
+
+  <div class="print-page" id="receipt-root">
+    <p class="helper-text">Loading receipt...</p>
+  </div>
+
+  <script src="/js/api.js"></script>
+  <script src="/js/receipt-print.js"></script>
+</body>
+</html>

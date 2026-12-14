@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Invoice | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="documents">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 2h9l5 5v15H6z"/><path d="M15 2v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+        </div>
+        <div>
+          <h1>New Invoice</h1>
+          <p>Bill a customer for goods or services.</p>
+        </div>
+      </div>
+
+      <div class="sales-layout">
+        <div class="main-col">
+          <div class="card">
+            <h2>Customer &amp; Details</h2>
+            <div class="form-grid">
+              <div class="field">
+                <label for="customer-name">Customer Name</label>
+                <input id="customer-name" list="known-customers" required />
+                <datalist id="known-customers"></datalist>
+              </div>
+              <div class="field">
+                <label for="customer-contact">Contact <span class="optional">(optional)</span></label>
+                <input id="customer-contact" placeholder="Phone or address" />
+              </div>
+              <div class="field">
+                <label for="issue-date">Issue Date</label>
+                <input id="issue-date" type="date" required />
+              </div>
+              <div class="field">
+                <label for="due-date">Due Date <span class="optional">(optional)</span></label>
+                <input id="due-date" type="date" />
+              </div>
+              <div class="field full">
+                <label for="notes">Notes <span class="optional">(optional)</span></label>
+                <textarea id="notes" rows="2" placeholder="Payment terms, delivery details, etc."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Add Line Item</h2>
+            <form id="add-item-form">
+              <div class="form-grid">
+                <div class="field full">
+                  <label for="item-description">Description</label>
+                  <input id="item-description" placeholder="e.g. Voltic 750ml crate" required />
+                </div>
+                <div class="field">
+                  <label for="item-quantity">Quantity</label>
+                  <input id="item-quantity" type="number" step="0.01" min="0.01" value="1" required />
+                </div>
+                <div class="field">
+                  <label for="item-unit-price">Unit Price (¢)</label>
+                  <input id="item-unit-price" type="number" step="0.01" min="0" placeholder="0.00" required />
+                </div>
+                <div class="field">
+                  <label for="item-discount">Discount (¢) <span class="optional">(optional)</span></label>
+                  <input id="item-discount" type="number" step="0.01" min="0" value="0" />
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">Add Item</button>
+                </div>
+              </div>
+              <p class="error-text" id="item-error" hidden></p>
+            </form>
+          </div>
+        </div>
+
+        <div class="side-col">
+          <div class="card">
+            <h2>Invoice Items</h2>
+            <div id="cart-items"></div>
+            <div class="empty-state" id="cart-empty">No items added yet.</div>
+
+            <div class="cart-totals" id="cart-totals" hidden>
+              <div class="row"><span>Subtotal</span><span id="cart-subtotal"></span></div>
+              <div class="row"><span>Discount</span><span id="cart-discount"></span></div>
+              <div class="row grand"><span>Total</span><span id="cart-total"></span></div>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="create-btn" style="width:100%; justify-content:center; margin-top:14px" disabled>
+              Create Invoice
+            </button>
+            <p class="error-text" id="create-error" hidden></p>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/invoice-new.js"></script>
+</body>
+</html>

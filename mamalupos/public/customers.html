@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Customers | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="customers">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20a6.5 6.5 0 0113 0"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 13.2A5.4 5.4 0 0121.5 18.4"/></svg>
+        </div>
+        <div>
+          <h1>Customers</h1>
+          <p>A basic customer list tied to their sales and outstanding credit.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 id="form-title">Add Customer</h2>
+        <form id="customer-form">
+          <input type="hidden" id="customer-id" />
+          <div class="form-grid">
+            <div class="field">
+              <label for="name">Name</label>
+              <input id="name" required />
+            </div>
+            <div class="field">
+              <label for="phone">Phone <span class="optional">(optional)</span></label>
+              <input id="phone" />
+            </div>
+            <div class="field full">
+              <label for="notes">Notes <span class="optional">(optional)</span></label>
+              <textarea id="notes" rows="2"></textarea>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="submit-btn">Add Customer</button>
+              <button type="button" class="btn btn-secondary" id="cancel-edit" hidden>Cancel</button>
+            </div>
+          </div>
+          <p class="error-text" id="form-error" hidden></p>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2>Customer List</h2>
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search by name or phone" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Phone</th>
+                <th>Total Sales</th>
+                <th>Outstanding</th>
+                <th>Last Sale</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="customer-rows"></tbody>
+          </table>
+          <div class="empty-state" id="empty-state" hidden>No customers yet.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/customers.js"></script>
+</body>
+</html>

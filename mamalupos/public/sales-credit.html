@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Credit &amp; Partial | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="sales">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        </div>
+        <div>
+          <h1>Credit &amp; Partial</h1>
+          <p>Track outstanding balances for customers who paid partially or on credit.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="sales-tabs"></div>
+
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="label">Total Outstanding</div>
+          <div class="value" id="stat-total-outstanding">&ndash;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Active Credit Sales</div>
+          <div class="value" id="stat-credit-count">&ndash;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Partial Payments</div>
+          <div class="value" id="stat-partial-count">&ndash;</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Outstanding Sales</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Customer</th>
+                <th>Items</th>
+                <th>Status</th>
+                <th>Total</th>
+                <th>Paid</th>
+                <th>Outstanding</th>
+                <th>Collect Payment</th>
+              </tr>
+            </thead>
+            <tbody id="credit-rows"></tbody>
+          </table>
+          <div class="empty-state" id="empty-state" hidden>No outstanding credit or partial payments.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/sales-nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/sales-credit.js"></script>
+  <script>renderSalesTabs('credit');</script>
+</body>
+</html>

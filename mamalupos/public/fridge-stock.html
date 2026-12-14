@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fridge Stock | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="fridge">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14"/><path d="M9 5v2M9 13v4"/></svg>
+        </div>
+        <div>
+          <h1>Fridge</h1>
+          <p>What is in the fridge right now.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="fridge-tabs"></div>
+
+      <div class="stat-grid">
+        <div class="stat-card accent">
+          <div class="label">Items in Fridge</div>
+          <div class="value" id="stat-pieces">&ndash;</div>
+          <div class="hint" id="stat-items-hint">&nbsp;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Fridge Stock Value</div>
+          <div class="value" id="stat-value">&ndash;</div>
+          <div class="hint">at cost</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Fridge Sales (Month)</div>
+          <div class="value" id="stat-month">&ndash;</div>
+          <div class="hint">part of total revenue</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Fridge stock</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Item</th>
+                <th>Comes from</th>
+                <th>Cost each</th>
+                <th>Price</th>
+                <th>In fridge</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="item-rows"></tbody>
+          </table>
+          <div class="empty-state" id="items-empty" hidden></div>
+        </div>
+      </div>
+
+      <div class="card" id="edit-card" hidden>
+        <h2 id="edit-title">Edit fridge item</h2>
+        <form id="edit-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="edit-name">Fridge name</label>
+              <input id="edit-name" required />
+            </div>
+            <div class="field">
+              <label for="edit-price">Selling price, each (¢)</label>
+              <input id="edit-price" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field">
+              <label for="edit-cost">Cost each (¢)</label>
+              <input id="edit-cost" type="number" step="0.01" min="0" required />
+            </div>
+            <div class="field">
+              <label for="edit-quantity">Count in fridge</label>
+              <input id="edit-quantity" type="number" step="0.01" min="0" required />
+              <div class="helper-text">Change this to correct the count after checking the fridge.</div>
+            </div>
+            <div class="field" id="edit-pack-field">
+              <label for="edit-pack">Items in each pack</label>
+              <input id="edit-pack" type="number" step="1" min="1" />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="edit-submit">Save Changes</button>
+              <button type="button" class="btn btn-secondary" id="edit-cancel">Cancel</button>
+            </div>
+          </div>
+          <p class="error-text" id="edit-error" hidden></p>
+        </form>
+      </div>
+
+      <div class="card" id="add-stock-card" hidden>
+        <h2 id="add-stock-title">Add stock</h2>
+        <p class="helper-text" id="add-stock-help"></p>
+        <form id="add-stock-form">
+          <div class="form-grid">
+            <div class="field">
+              <label for="add-stock-quantity">How many to add</label>
+              <input id="add-stock-quantity" type="number" step="1" min="1" required />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="add-stock-submit">Add Stock</button>
+              <button type="button" class="btn btn-secondary" id="add-stock-cancel">Cancel</button>
+            </div>
+          </div>
+          <p class="error-text" id="add-stock-error" hidden></p>
+        </form>
+      </div>
+
+      <div class="card" id="add-card">
+        <h2>Add a fridge item</h2>
+        <form id="add-form">
+          <div class="field" style="margin-bottom:14px">
+            <label id="mode-label">Where does it come from?</label>
+            <div class="choice-row" role="radiogroup" aria-labelledby="mode-label" id="mode-choices">
+              <button type="button" class="choice on" data-mode="pack" role="radio" aria-checked="true">A pack from the shop</button>
+              <button type="button" class="choice" data-mode="direct" role="radio" aria-checked="false">Added directly (chips, biscuits…)</button>
+            </div>
+          </div>
+          <div class="form-grid">
+            <div class="field pack-only">
+              <label for="add-source">Shop product</label>
+              <select id="add-source">
+                <option value="">Choose a shop product...</option>
+              </select>
+            </div>
+            <div class="field pack-only">
+              <label for="add-pack">Items in each pack</label>
+              <input id="add-pack" type="number" step="1" min="1" placeholder="e.g. 12" />
+            </div>
+            <div class="field">
+              <label for="add-name">Fridge name</label>
+              <input id="add-name" placeholder="e.g. Voltic 750ml (cold)" required />
+            </div>
+            <div class="field">
+              <label for="add-price">Selling price, each (¢)</label>
+              <input id="add-price" type="number" step="0.01" min="0" placeholder="0.00" required />
+            </div>
+            <div class="field">
+              <label for="add-opening">Already in the fridge now <span class="optional">(opening stock)</span></label>
+              <input id="add-opening" type="number" step="1" min="0" placeholder="0" />
+              <div class="helper-text">Count what's in the fridge today so you start with the right number.</div>
+            </div>
+            <div class="field">
+              <label for="add-cost">Cost each (¢)</label>
+              <input id="add-cost" type="number" step="0.01" min="0" placeholder="0.00" />
+              <div class="helper-text" id="add-cost-help"></div>
+            </div>
+            <div class="field direct-only" hidden>
+              <label for="add-category">Category <span class="optional">(optional)</span></label>
+              <input id="add-category" placeholder="e.g. Snacks" />
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="add-submit">Add to Fridge</button>
+            </div>
+          </div>
+          <p class="error-text" id="add-error" hidden></p>
+        </form>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/fridge-nav.js"></script>
+  <script src="/js/fridge-stock.js"></script>
+  <script>renderFridgeTabs('stock');</script>
+</body>
+</html>

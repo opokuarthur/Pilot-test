@@ -18,6 +18,20 @@ db.exec('PRAGMA foreign_keys = ON');
 const schema = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8');
 db.exec(schema);
 
+// Add columns that newer versions of the app need to a database made by an older version.
+function ensureColumn(table, column, definition) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+// products.location: 'shop' (normal stock) or 'fridge' (cold singles and snacks sold from the fridge).
+ensureColumn('products', 'location', "TEXT NOT NULL DEFAULT 'shop'");
+// For a fridge item made from a shop pack: which shop product it comes from, and how many are in a pack.
+ensureColumn('products', 'source_product_id', 'INTEGER');
+ensureColumn('products', 'pack_size', 'REAL');
+// sales.channel: 'shop' or 'fridge', so reports can split the two.
+ensureColumn('sales', 'channel', "TEXT NOT NULL DEFAULT 'shop'");
+
 // While the app runs, new changes are written to mamalupos.db-wal first.
 // saveToMainFile() copies them into mamalupos.db and empties the -wal file,
 // so mamalupos.db on its own always holds everything once it has run.

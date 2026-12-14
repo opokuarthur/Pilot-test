@@ -13,6 +13,7 @@ const dailySummaryRouter = require('./routes/daily-summary');
 const invoicesRouter = require('./routes/invoices');
 const reportsRouter = require('./routes/reports');
 const customersRouter = require('./routes/customers');
+const fridgeRouter = require('./routes/fridge');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -33,6 +34,7 @@ app.use('/api/daily-summary', requireOwner, dailySummaryRouter);
 app.use('/api/invoices', requireAuth, invoicesRouter);
 app.use('/api/reports', requireOwner, reportsRouter);
 app.use('/api/customers', requireAuth, customersRouter);
+app.use('/api/fridge', requireAuth, fridgeRouter);
 
 backupToday();
 

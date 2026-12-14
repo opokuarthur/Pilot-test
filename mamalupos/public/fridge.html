@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fridge Sale | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="fridge">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14"/><path d="M9 5v2M9 13v4"/></svg>
+        </div>
+        <div>
+          <h1>Fridge</h1>
+          <p>Sell cold drinks and snacks from the fridge.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="fridge-tabs"></div>
+
+      <div class="sales-layout">
+        <div class="main-col">
+          <div class="card">
+            <div class="card-header-row">
+              <h2>Tap an item to add it</h2>
+              <input type="search" id="search" placeholder="Search fridge items" aria-label="Search fridge items" style="max-width:240px" />
+            </div>
+            <div id="tiles"></div>
+            <div class="empty-state" id="tiles-empty" hidden></div>
+          </div>
+
+          <div class="card">
+            <h2>Today at the fridge</h2>
+            <div class="stat-grid" style="margin-bottom:0">
+              <div class="stat-card accent">
+                <div class="label">Fridge Sales Today</div>
+                <div class="value" id="stat-sales-today">&ndash;</div>
+                <div class="hint" id="stat-sales-count">&nbsp;</div>
+              </div>
+              <div class="stat-card">
+                <div class="label">Items Sold Today</div>
+                <div class="value" id="stat-items-today">&ndash;</div>
+                <div class="hint">bottles &amp; snacks</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="side-col">
+          <div class="card">
+            <h2>Cart</h2>
+            <div id="cart-items"></div>
+            <div class="empty-state" id="cart-empty">Tap an item to start a sale.</div>
+
+            <div class="cart-totals" id="cart-totals" hidden>
+              <div class="row grand"><span>Total</span><span id="cart-total"></span></div>
+            </div>
+
+            <div class="field" style="margin-top:14px">
+              <label id="payment-label">Payment Method</label>
+              <div class="choice-row" role="radiogroup" aria-labelledby="payment-label" id="payment-choices">
+                <button type="button" class="choice on" data-method="cash" role="radio" aria-checked="true">Cash</button>
+                <button type="button" class="choice" data-method="mobile money" role="radio" aria-checked="false">Mobile Money</button>
+              </div>
+            </div>
+
+            <button type="button" class="btn btn-primary" id="checkout-btn" style="width:100%; justify-content:center; margin-top:14px" disabled>
+              Complete Fridge Sale
+            </button>
+            <p class="error-text" id="checkout-error" hidden></p>
+            <p class="helper-text" style="margin-top:10px">Counts towards today's revenue and profit, and takes the items out of fridge stock.</p>
+          </div>
+
+          <div class="card" id="receipt-card" hidden>
+            <h2>Last Fridge Sale</h2>
+            <div id="receipt-body"></div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/fridge-nav.js"></script>
+  <script src="/js/fridge.js"></script>
+  <script>renderFridgeTabs('sell');</script>
+</body>
+</html>

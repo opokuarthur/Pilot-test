@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Move to Fridge | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="fridge">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2"/><path d="M5 10h14"/><path d="M9 5v2M9 13v4"/></svg>
+        </div>
+        <div>
+          <h1>Fridge</h1>
+          <p>Move packs from the shop into the fridge.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="fridge-tabs"></div>
+
+      <div class="card">
+        <h2>Move packs from the shop into the fridge</h2>
+        <p class="helper-text" style="margin-top:-6px; margin-bottom:14px">Takes packs out of shop stock and adds the single bottles to the fridge.</p>
+        <form id="move-form">
+          <div class="form-grid">
+            <div class="field full">
+              <label for="move-item">Fridge item</label>
+              <select id="move-item" required>
+                <option value="">Choose a fridge item...</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="move-packs">Packs to move</label>
+              <input id="move-packs" type="number" step="0.5" min="0.5" value="1" required />
+              <div class="helper-text">Half packs are fine: 0.5, 1.5 …</div>
+            </div>
+            <div class="field">
+              <label for="move-pack-size">Bottles in each pack</label>
+              <input id="move-pack-size" type="number" step="1" min="1" required />
+              <div class="helper-text">Filled in from last time. Change it if this pack is different.</div>
+            </div>
+          </div>
+
+          <div class="preview-box" id="preview" hidden>
+            <div>
+              <div class="pb-label">Shop stock</div>
+              <div class="pb-name" id="pv-shop-name"></div>
+              <div class="pb-change" id="pv-shop-change"></div>
+            </div>
+            <div class="arrow" aria-hidden="true">
+              <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
+            </div>
+            <div>
+              <div class="pb-label">Fridge stock</div>
+              <div class="pb-name" id="pv-fridge-name"></div>
+              <div class="pb-change" id="pv-fridge-change"></div>
+            </div>
+          </div>
+          <p class="helper-text" id="pv-cost" style="margin-top:10px"></p>
+
+          <div class="toolbar" style="margin:16px 0 0">
+            <button type="submit" class="btn btn-primary" id="move-submit">Move to Fridge</button>
+          </div>
+          <p class="error-text" id="move-error" hidden></p>
+        </form>
+        <div class="empty-state" id="no-pack-items" hidden></div>
+      </div>
+
+      <div class="card">
+        <h2>Recent moves &amp; stock changes</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>When</th><th>Who</th><th>What</th><th>Shop</th><th>Fridge</th></tr>
+            </thead>
+            <tbody id="movement-rows"></tbody>
+          </table>
+          <div class="empty-state" id="movements-empty" hidden></div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/fridge-nav.js"></script>
+  <script src="/js/fridge-move.js"></script>
+  <script>renderFridgeTabs('move');</script>
+</body>
+</html>

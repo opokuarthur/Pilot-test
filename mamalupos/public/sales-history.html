@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales History | Mamalu POS</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="sales">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+        </div>
+        <div>
+          <h1>Sales History</h1>
+          <p>Review all recorded sales and their payment status.</p>
+        </div>
+      </div>
+
+      <div class="tab-bar" id="sales-tabs"></div>
+
+      <div class="card">
+        <div class="toolbar">
+          <input type="search" id="search" placeholder="Search by product, customer, or payment method" />
+          <input type="date" id="from-date" />
+          <input type="date" id="to-date" />
+          <select id="channel-filter" aria-label="Shop or fridge">
+            <option value="">Shop &amp; fridge</option>
+            <option value="shop">Shop only</option>
+            <option value="fridge">Fridge only</option>
+          </select>
+          <select id="status-filter">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="partial">Partial</option>
+            <option value="credit">Credit</option>
+          </select>
+          <a class="btn btn-secondary" id="export-link" href="/api/sales/export">Export CSV</a>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Where</th>
+                <th>Items</th>
+                <th>Payment</th>
+                <th>Status</th>
+                <th>Customer</th>
+                <th>Total</th>
+                <th>Paid</th>
+                <th>Outstanding</th>
+                <th id="action-header" hidden></th>
+              </tr>
+            </thead>
+            <tbody id="sales-rows"></tbody>
+          </table>
+          <div class="empty-state" id="empty-state" hidden>No sales match these filters.</div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/sales-nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/modal.js"></script>
+  <script src="/js/sales-history.js"></script>
+  <script>renderSalesTabs('history');</script>
+</body>
+</html>
