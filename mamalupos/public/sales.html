@@ -27,13 +27,23 @@
         <div class="main-col">
           <div class="card">
             <h2>Add Products to Sale</h2>
-            <form id="add-item-form">
+            <form id="add-item-form" novalidate>
               <div class="form-grid">
                 <div class="field full">
-                  <label for="product-select">Select Product</label>
-                  <select id="product-select" required>
-                    <option value="">Choose a product...</option>
-                  </select>
+                  <label for="product-search">Product</label>
+                  <div class="combo">
+                    <input
+                      id="product-search"
+                      type="text"
+                      role="combobox"
+                      aria-autocomplete="list"
+                      aria-expanded="false"
+                      aria-controls="product-options"
+                      autocomplete="off"
+                      placeholder="Type to search, e.g. voltic"
+                    />
+                    <ul class="combo-list" id="product-options" role="listbox" hidden></ul>
+                  </div>
                 </div>
 
                 <div class="field">

@@ -1071,6 +1071,41 @@ td .btn + .btn {
   }
 }
 
+/* ---- Search-as-you-type product picker ------------------------------- */
+.combo { position: relative; }
+.combo input { width: 100%; }
+.combo-list {
+  position: absolute;
+  z-index: 50;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  max-height: 280px;
+  overflow-y: auto;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  box-shadow: 0 8px 24px rgba(15, 18, 26, 0.12);
+}
+.combo-option {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.combo-option .co-name { font-weight: 500; }
+.combo-option .co-name mark { background: #fdf1de; color: inherit; border-radius: 3px; padding: 0 1px; }
+.combo-option .co-meta { font-size: 12.5px; color: var(--text-muted); white-space: nowrap; }
+.combo-option.active { background: var(--primary-soft); }
+.combo-option[aria-disabled="true"] { cursor: not-allowed; opacity: 0.5; }
+.combo-empty { padding: 10px 12px; color: var(--text-muted); font-size: 13px; }
+
 /* ---- Fridge ---------------------------------------------------------- */
 .tile-grid {
   display: grid;
