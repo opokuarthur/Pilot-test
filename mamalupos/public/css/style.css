@@ -1405,3 +1405,33 @@ td .btn + .btn {
   margin-top: 12px;
   width: 100%;
 }
+
+/* Cash given / change on the sale screens */
+.optional-tag {
+  font-weight: 400;
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+  margin-left: 4px;
+}
+.change-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--success-bg);
+  color: var(--success);
+  font-size: var(--text-sm);
+}
+.change-line b {
+  font-size: 18px;
+}
+.change-line.short {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+.cart-totals .change-row {
+  font-weight: 700;
+  color: var(--success);
+}

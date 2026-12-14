@@ -26,13 +26,39 @@ const amountPaidInput = document.getElementById('amount-paid');
 const receiptCard = document.getElementById('receipt-card');
 const receiptBody = document.getElementById('receipt-body');
 
+let cartTotal = 0;
+
+/** How much is being paid right now: the whole total, the part-payment, or nothing on credit. */
+function amountDueNow() {
+  const status = paymentStatusSelect.value;
+  if (status === 'paid') return cartTotal;
+  if (status === 'partial') return Number(amountPaidInput.value) || 0;
+  return 0;
+}
+
+const cashGivenField = document.getElementById('cash-given-field');
+const cashChange = setupCashChange({
+  input: document.getElementById('cash-given'),
+  line: document.getElementById('change-line'),
+  getDue: amountDueNow,
+});
+// Typing a new amount clears an old "short" message under the button.
+document.getElementById('cash-given').addEventListener('input', () => {
+  document.getElementById('checkout-error').hidden = true;
+});
+
 function updatePaymentStatusFields() {
   const status = paymentStatusSelect.value;
   creditFields.hidden = status === 'paid';
   amountPaidField.hidden = status !== 'partial';
+  // Cash given only makes sense when cash is being handed over now.
+  cashGivenField.hidden = paymentMethodSelect.value !== 'cash' || status === 'credit';
+  cashChange.refresh();
 }
 
 paymentStatusSelect.addEventListener('change', updatePaymentStatusFields);
+paymentMethodSelect.addEventListener('change', updatePaymentStatusFields);
+amountPaidInput.addEventListener('input', () => cashChange.refresh());
 updatePaymentStatusFields();
 
 function escapeHtml(str) {
@@ -338,6 +364,8 @@ function renderCart() {
   document.getElementById('cart-subtotal').textContent = formatMoney(subtotal);
   document.getElementById('cart-discount').textContent = formatMoney(discountTotal);
   document.getElementById('cart-total').textContent = formatMoney(total);
+  cartTotal = total;
+  cashChange.refresh();
 }
 
 cartItemsEl.addEventListener('click', (e) => {
@@ -350,6 +378,12 @@ cartItemsEl.addEventListener('click', (e) => {
 
 checkoutBtn.addEventListener('click', async () => {
   checkoutError.hidden = true;
+  const cashProblem = cashGivenField.hidden ? null : cashChange.problem();
+  if (cashProblem) {
+    checkoutError.textContent = cashProblem;
+    checkoutError.hidden = false;
+    return;
+  }
   setButtonLoading(checkoutBtn, true);
 
   const paymentStatus = paymentStatusSelect.value;
@@ -365,6 +399,7 @@ checkoutBtn.addEventListener('click', async () => {
   };
   if (paymentStatus !== 'paid') payload.customerName = customerNameInput.value;
   if (paymentStatus === 'partial') payload.amountPaid = amountPaidInput.value;
+  if (!cashGivenField.hidden && cashChange.amount() !== null) payload.cashGiven = cashChange.amount();
 
   try {
     const sale = await api.post('/api/sales', payload);
@@ -375,6 +410,7 @@ checkoutBtn.addEventListener('click', async () => {
     paymentStatusSelect.value = 'paid';
     customerNameInput.value = '';
     amountPaidInput.value = '';
+    cashChange.clear();
     updatePaymentStatusFields();
     await loadProducts();
     showToast('Sale recorded.');
@@ -405,6 +441,9 @@ function renderReceipt(sale) {
       <div class="row"><span>Subtotal</span><span>${formatMoney(sale.subtotal)}</span></div>
       <div class="row"><span>Discount</span><span>${formatMoney(sale.discountTotal)}</span></div>
       <div class="row grand"><span>Total</span><span>${formatMoney(sale.total)}</span></div>
+      ${sale.cashGiven != null ? `
+      <div class="row"><span>Cash given</span><span>${formatMoney(sale.cashGiven)}</span></div>
+      <div class="row change-row"><span>Change</span><span>${formatMoney(sale.change)}</span></div>` : ''}
     </div>
     <a class="btn btn-secondary receipt-print-btn" href="/receipt-print.html?saleId=${sale.id}&from=sales&print=1" target="_blank" rel="noopener">Print Receipt</a>
   `;

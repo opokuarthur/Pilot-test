@@ -33,6 +33,9 @@ ensureColumn('products', 'pack_size', 'REAL');
 // sales.channel: 'shop' or 'fridge', so reports can split the two.
 ensureColumn('sales', 'channel', "TEXT NOT NULL DEFAULT 'shop'");
 
+// Cash the customer handed over (for working out change on the receipt). Empty if not entered.
+ensureColumn('sales', 'cash_given', 'REAL');
+
 // Who recorded each sale ("Served by" on the receipt).
 ensureColumn('sales', 'user_id', 'INTEGER');
 if (ensureColumn('sales', 'user_name', 'TEXT')) {

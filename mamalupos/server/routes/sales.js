@@ -93,6 +93,8 @@ function toSaleDetail(sale, items) {
     customerName: sale.customer_name,
     channel: sale.channel,
     servedBy: sale.user_name,
+    cashGiven: sale.cash_given,
+    change: sale.cash_given == null ? null : round2(sale.cash_given - sale.amount_paid),
     createdAt: sale.created_at,
     items: items.map((i) => ({
       productId: i.product_id,
@@ -340,12 +342,27 @@ router.post('/', (req, res) => {
   const payment = validatePayment(req.body, total);
   if (payment.errors.length) return res.status(400).json({ errors: payment.errors });
 
+  // Cash handed over by the customer (optional), so the receipt can show the change.
+  let cashGiven = null;
+  const rawCash = req.body.cashGiven;
+  if (paymentMethod === 'cash' && payment.paymentStatus !== 'credit' && rawCash !== undefined && rawCash !== null && String(rawCash).trim() !== '') {
+    cashGiven = round2(Number(rawCash));
+    if (!(cashGiven >= 0) || !Number.isFinite(cashGiven)) {
+      return res.status(400).json({ errors: ['Cash given must be a number.'] });
+    }
+    if (cashGiven + 0.0001 < round2(payment.amountPaid)) {
+      return res.status(400).json({
+        errors: [`Cash given (¢${cashGiven.toFixed(2)}) is less than the ¢${round2(payment.amountPaid).toFixed(2)} being paid.`],
+      });
+    }
+  }
+
   db.exec('BEGIN');
   try {
     const saleResult = db
       .prepare(
-        `INSERT INTO sales (subtotal, discount_total, total, payment_method, payment_status, amount_paid, customer_name, channel, user_id, user_name)
-         VALUES (@subtotal, @discountTotal, @total, @paymentMethod, @paymentStatus, @amountPaid, @customerName, @channel, @userId, @userName)`
+        `INSERT INTO sales (subtotal, discount_total, total, payment_method, payment_status, amount_paid, customer_name, channel, user_id, user_name, cash_given)
+         VALUES (@subtotal, @discountTotal, @total, @paymentMethod, @paymentStatus, @amountPaid, @customerName, @channel, @userId, @userName, @cashGiven)`
       )
       .run({
         subtotal,
@@ -358,6 +375,7 @@ router.post('/', (req, res) => {
         channel,
         userId: req.user.id,
         userName: req.user.name,
+        cashGiven,
       });
 
     const saleId = saleResult.lastInsertRowid;
@@ -410,6 +428,8 @@ router.post('/', (req, res) => {
       customerName: sale.customer_name,
       channel: sale.channel,
       servedBy: sale.user_name,
+      cashGiven: sale.cash_given,
+      change: sale.cash_given == null ? null : round2(sale.cash_given - sale.amount_paid),
       createdAt: sale.created_at,
       items: savedItems.map((i) => ({
         productId: i.productId,

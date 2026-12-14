@@ -81,11 +81,16 @@ function renderReceipt(sale) {
       </div>`)
     .join('');
 
+  // Cash handed over and change, when the cashier entered it.
+  const cashRows = sale.cashGiven != null
+    ? row('Cash', amount(sale.cashGiven)) + row('Change', amount(sale.change))
+    : '';
   let payment;
   if (paid) {
-    payment = row(paymentLabel(sale.paymentMethod), amount(sale.amountPaid));
+    payment = cashRows || row(paymentLabel(sale.paymentMethod), amount(sale.amountPaid));
   } else {
     payment = (sale.amountPaid > 0 ? row(`Paid (${paymentLabel(sale.paymentMethod)})`, amount(sale.amountPaid)) : '') +
+      cashRows +
       row('Balance owed', amount(sale.outstanding), 'tr-strong');
   }
 

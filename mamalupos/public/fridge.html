@@ -69,6 +69,12 @@
               </div>
             </div>
 
+            <div class="field" id="cash-given-field" style="margin-top:10px" hidden>
+              <label for="cash-given">Cash Given (¢) <span class="optional-tag">optional</span></label>
+              <input id="cash-given" type="number" step="0.01" min="0" inputmode="decimal" placeholder="How much did they hand you?" />
+              <div class="change-line" id="change-line" hidden></div>
+            </div>
+
             <button type="button" class="btn btn-primary" id="checkout-btn" style="width:100%; justify-content:center; margin-top:14px" disabled>
               Complete Fridge Sale
             </button>
@@ -88,6 +94,7 @@
   <script src="/js/nav.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/fridge-nav.js"></script>
+  <script src="/js/cash-change.js"></script>
   <script src="/js/fridge.js"></script>
   <script>renderFridgeTabs('sell');</script>
 </body>

@@ -9,6 +9,18 @@ const cartItemsEl = document.getElementById('cart-items');
 const cartEmptyEl = document.getElementById('cart-empty');
 const cartTotalsEl = document.getElementById('cart-totals');
 const checkoutBtn = document.getElementById('checkout-btn');
+
+let cartTotal = 0;
+const cashGivenField = document.getElementById('cash-given-field');
+const cashChange = setupCashChange({
+  input: document.getElementById('cash-given'),
+  line: document.getElementById('change-line'),
+  getDue: () => cartTotal,
+});
+// Typing a new amount clears an old "short" message under the button.
+document.getElementById('cash-given').addEventListener('input', () => {
+  document.getElementById('checkout-error').hidden = true;
+});
 const checkoutError = document.getElementById('checkout-error');
 
 function inCart(id) {
@@ -84,6 +96,9 @@ function renderCart() {
 
   const total = cart.reduce((sum, l) => sum + l.price * l.quantity, 0);
   document.getElementById('cart-total').textContent = formatMoney(total);
+  cartTotal = total;
+  cashGivenField.hidden = paymentMethod !== 'cash' || !hasItems;
+  cashChange.refresh();
   checkoutBtn.textContent = hasItems ? `Complete Fridge Sale · ${formatMoney(total)}` : 'Complete Fridge Sale';
 }
 
@@ -138,22 +153,31 @@ document.getElementById('payment-choices').addEventListener('click', (e) => {
     b.classList.toggle('on', on);
     b.setAttribute('aria-checked', String(on));
   });
+  renderCart();
 });
 
 searchInput.addEventListener('input', renderTiles);
 
 checkoutBtn.addEventListener('click', async () => {
   checkoutError.hidden = true;
+  const cashProblem = cashGivenField.hidden ? null : cashChange.problem();
+  if (cashProblem) {
+    checkoutError.textContent = cashProblem;
+    checkoutError.hidden = false;
+    return;
+  }
   setButtonLoading(checkoutBtn, true);
   try {
     const sale = await api.post('/api/sales', {
       channel: 'fridge',
       paymentMethod,
       paymentStatus: 'paid',
+      cashGiven: !cashGivenField.hidden ? cashChange.amount() : null,
       items: cart.map((l) => ({ productId: l.id, quantity: l.quantity, unitPrice: l.price, discount: 0 })),
     });
     renderReceipt(sale);
     cart = [];
+    cashChange.clear();
     await Promise.all([loadItems(), loadSummary()]);
     showToast('Fridge sale recorded.');
   } catch (err) {
@@ -172,7 +196,9 @@ function renderReceipt(sale) {
   document.getElementById('receipt-body').innerHTML = `
     <p class="helper-text">Sale #${sale.id} &middot; ${formatWhen(sale.createdAt)} &middot; ${escapeHtml(sale.paymentMethod)}</p>
     ${lines}
-    <div class="cart-totals"><div class="row grand"><span>Total</span><span>${formatMoney(sale.total)}</span></div></div>
+    <div class="cart-totals"><div class="row grand"><span>Total</span><span>${formatMoney(sale.total)}</span></div>${sale.cashGiven != null ? `
+      <div class="row"><span>Cash given</span><span>${formatMoney(sale.cashGiven)}</span></div>
+      <div class="row change-row"><span>Change</span><span>${formatMoney(sale.change)}</span></div>` : ''}</div>
     <a class="btn btn-secondary receipt-print-btn" href="/receipt-print.html?saleId=${sale.id}&from=fridge&print=1" target="_blank" rel="noopener">Print Receipt</a>`;
   document.getElementById('receipt-card').hidden = false;
 }
