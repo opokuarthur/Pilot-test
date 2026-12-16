@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stock Report | Mamalu Ventures</title>
+  <link rel="stylesheet" href="/css/style.css" />
+</head>
+<body data-page="inventory" class="stock-report-page">
+  <div class="app-shell">
+    <nav class="sidebar" id="sidebar"></nav>
+
+    <main class="main">
+      <div class="page-header">
+        <div class="icon-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+        </div>
+        <div style="flex:1">
+          <h1>Stock Report</h1>
+          <p id="report-subtitle">What you had, what came in, what was sold and what's left.</p>
+        </div>
+        <div class="report-actions no-print">
+          <a class="btn btn-secondary" href="/inventory.html">Back to Inventory</a>
+          <button type="button" class="btn btn-secondary" id="download-btn">Download (Excel)</button>
+          <button type="button" class="btn btn-primary" id="print-btn">Print</button>
+        </div>
+      </div>
+
+      <div class="print-only print-heading">
+        <div class="ph-shop">MAMALU VENTURES</div>
+        <div class="ph-title">Stock Report</div>
+        <div class="ph-period" id="print-period"></div>
+      </div>
+
+      <div class="card no-print">
+        <div class="form-grid report-filters">
+          <div class="field">
+            <label for="period">Period</label>
+            <select id="period">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="week">This week</option>
+              <option value="month" selected>This month</option>
+              <option value="lastmonth">Last month</option>
+              <option value="all">All time</option>
+              <option value="custom">Choose dates…</option>
+            </select>
+          </div>
+          <div class="field" id="from-field" hidden>
+            <label for="from">From</label>
+            <input type="date" id="from" />
+          </div>
+          <div class="field" id="to-field" hidden>
+            <label for="to">To</label>
+            <input type="date" id="to" />
+          </div>
+          <div class="field">
+            <label for="category">Category</label>
+            <select id="category"><option value="">All categories</option></select>
+          </div>
+          <div class="field">
+            <label for="show">Show</label>
+            <select id="show">
+              <option value="all">All products</option>
+              <option value="moved">Only products that moved</option>
+              <option value="low">Running low (5 or less)</option>
+              <option value="out">Out of stock</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="sort">Sort by</label>
+            <select id="sort">
+              <option value="name">Name</option>
+              <option value="sold">Most sold</option>
+              <option value="value">Highest stock value</option>
+              <option value="closing">Lowest stock</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="search">Search</label>
+            <input type="search" id="search" placeholder="e.g. bel cola" />
+          </div>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card accent">
+          <div class="label">Stock value (cost)</div>
+          <div class="value" id="t-cost">&ndash;</div>
+          <div class="hint" id="t-cost-hint">at the end of the period</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Stock value (selling)</div>
+          <div class="value" id="t-sell">&ndash;</div>
+          <div class="hint" id="t-sell-hint"></div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Sold in period</div>
+          <div class="value" id="t-sold">&ndash;</div>
+          <div class="hint" id="t-sold-hint"></div>
+        </div>
+        <div class="stat-card">
+          <div class="label">Needs restocking</div>
+          <div class="value" id="t-low">&ndash;</div>
+          <div class="hint" id="t-low-hint"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header-row">
+          <h2>Shop stock movement</h2>
+          <span class="helper-text" id="row-count" style="margin:0"></span>
+        </div>
+        <p class="helper-text report-key">
+          <b>Start</b> what you had at the start of the period &middot; <b>In</b> new products and deliveries &middot;
+          <b>Sold</b> sold in the shop &middot; <b>To fridge</b> packs moved to the fridge &middot;
+          <b>Corrections</b> counts fixed by editing the quantity &middot; <b>End</b> what was left.
+        </p>
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr>
+                <th>Product</th>
+                <th class="num">Start</th>
+                <th class="num">In</th>
+                <th class="num">Sold</th>
+                <th class="num">To fridge</th>
+                <th class="num">Corrections</th>
+                <th class="num">End</th>
+                <th class="num">Value (cost)</th>
+              </tr>
+            </thead>
+            <tbody id="report-rows"></tbody>
+            <tfoot id="report-foot"></tfoot>
+          </table>
+          <div class="empty-state" id="report-empty" hidden></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Running low</h2>
+        <p class="helper-text">Products with 5 or fewer left right now. "Days left" is a guess from how fast it sold over the last 30 days.</p>
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr><th>Product</th><th class="num">Left now</th><th class="num">Sold per day</th><th class="num">Days left</th></tr>
+            </thead>
+            <tbody id="low-rows"></tbody>
+          </table>
+          <div class="empty-state" id="low-empty" hidden></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Fridge stock now</h2>
+        <div class="table-wrap">
+          <table class="report-table">
+            <thead>
+              <tr><th>Item</th><th class="num">In fridge</th><th class="num">Value (cost)</th><th class="num">Value (selling)</th></tr>
+            </thead>
+            <tbody id="fridge-rows"></tbody>
+            <tfoot id="fridge-foot"></tfoot>
+          </table>
+          <div class="empty-state" id="fridge-empty" hidden></div>
+        </div>
+      </div>
+
+      <p class="helper-text print-only" id="print-footer"></p>
+    </main>
+  </div>
+
+  <script src="/js/nav.js"></script>
+  <script src="/js/api.js"></script>
+  <script src="/js/stock-report.js"></script>
+</body>
+</html>

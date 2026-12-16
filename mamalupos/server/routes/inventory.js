@@ -86,6 +86,173 @@ function getShopProduct(id) {
   return db.prepare("SELECT * FROM products WHERE id = ? AND location = 'shop'").get(id);
 }
 
+// ---- Stock report ------------------------------------------------------------
+// For each shop product over a period: stock at the start, stock in (new product + deliveries),
+// sold, moved to the fridge, corrections (quantity edits), and stock at the end.
+// Worked out backwards from today's quantity using the sales, activity log and fridge moves.
+function round2s(n) {
+  return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+}
+
+router.get('/report', (req, res) => {
+  const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
+  const from = isDate(req.query.from) ? req.query.from : null;
+  const to = isDate(req.query.to) ? req.query.to : null;
+  if (from && to && from > to) return res.status(400).json({ error: 'The start date is after the end date.' });
+
+  const products = db.prepare("SELECT * FROM products WHERE location = 'shop' ORDER BY name COLLATE NOCASE").all();
+  const byId = new Map(products.map((p) => [p.id, p]));
+  const byName = new Map(products.map((p) => [p.name.toLowerCase(), p]));
+  const rows = new Map(
+    products.map((p) => [p.id, { opening: 0, stockIn: 0, sold: 0, toFridge: 0, corrections: 0, after: 0, soldValue: 0, soldCost: 0 }])
+  );
+
+  // every change: { id, day: 'YYYY-MM-DD', field, delta, value?, cost? }
+  const events = [];
+  for (const r of db
+    .prepare(
+      `SELECT i.product_id AS id, date(s.created_at) AS day, i.quantity, i.line_total, i.quantity * i.cost_price AS cost
+       FROM sale_items i JOIN sales s ON s.id = i.sale_id
+       WHERE i.product_id IS NOT NULL`
+    )
+    .all()) {
+    if (byId.has(r.id)) events.push({ id: r.id, day: r.day, field: 'sold', delta: -r.quantity, value: r.line_total, cost: r.cost });
+  }
+  for (const r of db
+    .prepare(
+      `SELECT action, details, date(created_at) AS day FROM activity_log
+       WHERE action IN ('stock_received', 'product_edited', 'product_created')`
+    )
+    .all()) {
+    let d;
+    try {
+      d = JSON.parse(r.details || '{}');
+    } catch {
+      continue;
+    }
+    let product = d.productId != null ? byId.get(Number(d.productId)) : null;
+    if (!product && r.action === 'product_created' && d.productId == null && d.productName) {
+      product = byName.get(String(d.productName).toLowerCase());
+    }
+    if (!product) continue;
+    if (r.action === 'stock_received' && Number(d.quantityAdded)) {
+      events.push({ id: product.id, day: r.day, field: 'stockIn', delta: Number(d.quantityAdded) });
+    } else if (r.action === 'product_created' && Number(d.quantity)) {
+      events.push({ id: product.id, day: r.day, field: 'stockIn', delta: Number(d.quantity) });
+    } else if (r.action === 'product_edited' && d.changes && d.changes.quantity) {
+      const delta = Number(d.changes.quantity.to) - Number(d.changes.quantity.from);
+      if (delta) events.push({ id: product.id, day: r.day, field: 'corrections', delta });
+    }
+  }
+  for (const r of db
+    .prepare(`SELECT source_product_id AS id, packs, date(created_at) AS day FROM fridge_movements WHERE kind = 'move'`)
+    .all()) {
+    if (byId.has(r.id) && r.packs) events.push({ id: r.id, day: r.day, field: 'toFridge', delta: -r.packs });
+  }
+
+  // Older versions of the app did not record a new product's starting quantity (or what an edit
+  // changed). Whatever the records can't explain is counted as stock in on the day the product was added,
+  // so every product starts from 0 and the numbers always add up to what is on the shelf now.
+  const explained = new Map();
+  for (const e of events) explained.set(e.id, (explained.get(e.id) || 0) + e.delta);
+  for (const p of products) {
+    const gap = round2s(p.quantity - (explained.get(p.id) || 0));
+    if (Math.abs(gap) > 0.001) {
+      events.push({ id: p.id, day: String(p.created_at).slice(0, 10), field: gap > 0 ? 'stockIn' : 'corrections', delta: gap });
+    }
+  }
+
+  for (const e of events) {
+    const row = rows.get(e.id);
+    if (to && e.day > to) {
+      row.after += e.delta; // happened after the period: undo it to get the closing stock
+    } else if (!from || e.day >= from) {
+      row[e.field] += Math.abs(e.delta) * (e.field === 'corrections' ? Math.sign(e.delta) : 1);
+      if (e.field === 'sold') {
+        row.soldValue += e.value;
+        row.soldCost += e.cost;
+      }
+    }
+  }
+
+  // average sold per day over the last 30 days, for "days left"
+  const recent = new Map(
+    db
+      .prepare(
+        `SELECT i.product_id AS id, SUM(i.quantity) AS qty
+         FROM sale_items i JOIN sales s ON s.id = i.sale_id
+         WHERE s.created_at >= datetime('now', '-30 days') AND i.product_id IS NOT NULL
+         GROUP BY i.product_id`
+      )
+      .all()
+      .map((r) => [r.id, r.qty])
+  );
+  const firstSale = db.prepare('SELECT MIN(created_at) AS first FROM sales').get().first;
+  const daysTrading = firstSale
+    ? Math.min(30, Math.max(1, Math.ceil((Date.now() - new Date(firstSale.replace(' ', 'T') + 'Z').getTime()) / 86400000)))
+    : 30;
+
+  const items = products.map((p) => {
+    const r = rows.get(p.id);
+    const closing = round2s(p.quantity - r.after);
+    const opening = round2s(closing - r.stockIn + r.sold + r.toFridge - r.corrections);
+    const perDay = (recent.get(p.id) || 0) / daysTrading;
+    return {
+      id: p.id,
+      name: p.name,
+      category: p.category,
+      unit: p.unit,
+      costPrice: p.cost_price,
+      sellingPrice: p.selling_price,
+      opening,
+      stockIn: round2s(r.stockIn),
+      sold: round2s(r.sold),
+      toFridge: round2s(r.toFridge),
+      corrections: round2s(r.corrections),
+      closing,
+      closingCostValue: round2s(closing * p.cost_price),
+      closingSellValue: round2s(closing * p.selling_price),
+      soldValue: round2s(r.soldValue),
+      soldCost: round2s(r.soldCost),
+      quantityNow: p.quantity,
+      soldPerDay: Math.round(perDay * 100) / 100,
+      daysLeft: perDay > 0 ? Math.floor(p.quantity / perDay) : null,
+    };
+  });
+
+  const sum = (key) => round2s(items.reduce((t, i) => t + i[key], 0));
+  const fridge = db
+    .prepare("SELECT id, name, quantity, cost_price, selling_price FROM products WHERE location = 'fridge' ORDER BY name COLLATE NOCASE")
+    .all()
+    .map((f) => ({
+      id: f.id,
+      name: f.name,
+      quantity: f.quantity,
+      costValue: round2s(f.quantity * f.cost_price),
+      sellValue: round2s(f.quantity * f.selling_price),
+    }));
+
+  res.json({
+    from,
+    to,
+    generatedAt: new Date().toISOString(),
+    lowStockThreshold: 5,
+    totals: {
+      products: items.length,
+      closingCostValue: sum('closingCostValue'),
+      closingSellValue: sum('closingSellValue'),
+      soldValue: sum('soldValue'),
+      soldCost: sum('soldCost'),
+      lowStock: items.filter((i) => i.quantityNow > 0 && i.quantityNow <= 5).length,
+      outOfStock: items.filter((i) => i.quantityNow <= 0).length,
+      fridgeCostValue: round2s(fridge.reduce((t, f) => t + f.costValue, 0)),
+      fridgeSellValue: round2s(fridge.reduce((t, f) => t + f.sellValue, 0)),
+    },
+    items,
+    fridge,
+  });
+});
+
 // Everything that happened to one product: its sales, plus stock coming in and going out.
 router.get('/:id/history', (req, res) => {
   const product = getShopProduct(req.params.id);

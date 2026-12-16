@@ -1459,3 +1459,51 @@ tr.row-selected td { background: var(--primary-soft); }
 .stock-preview .warn { color: var(--danger); font-weight: 600; }
 .count-input { width: 110px; }
 tr.count-changed td { background: var(--primary-soft); }
+
+/* Stock report */
+.report-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; align-items: center; }
+.report-filters { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); }
+.report-table th.num, .report-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.report-table td.in { color: var(--success); }
+.report-table td.out { color: var(--text); }
+.report-table tfoot td { font-weight: 700; border-top: 2px solid var(--border); background: var(--surface-2, #f7f8fa); }
+.report-table .muted { color: var(--text-muted); font-weight: 400; }
+.report-table .small { font-size: 12px; }
+.report-table b.tag { font-weight: 700; }
+.report-key { margin-top: -6px; margin-bottom: var(--space-4); }
+.print-only { display: none; }
+.print-heading { text-align: center; margin-bottom: 12px; }
+.print-heading .ph-shop { font-weight: 800; letter-spacing: 0.08em; }
+.print-heading .ph-title { font-size: 18px; font-weight: 700; }
+@media print {
+  .stock-report-page .sidebar,
+  .stock-report-page .sidebar-scrim,
+  .stock-report-page .sidebar-toggle,
+  .stock-report-page .page-header,
+  .stock-report-page .no-print,
+  .stock-report-page .toast { display: none !important; }
+  .stock-report-page .print-only { display: block; }
+  .stock-report-page .app-shell { display: block; }
+  .stock-report-page .main { padding: 0; margin: 0; max-width: none; }
+  .stock-report-page .card { box-shadow: none; padding: 10px 0; border: 0; }
+  .stock-report-page .stat-card { box-shadow: none; break-inside: avoid; padding: 8px 10px; }
+  .stock-report-page .stat-card .value { font-size: 18px; }
+  .stock-report-page thead { display: table-header-group; }
+  .stock-report-page tfoot { display: table-row-group; }
+  .stock-report-page th, .stock-report-page td { padding: 3px 6px !important; line-height: 1.25; }
+  .stock-report-page td .small { display: inline; margin-left: 6px; }
+  .stock-report-page .report-key { font-size: 10px; }
+  .stock-report-page .stat-grid { grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .stock-report-page .table-wrap { overflow: visible; }
+  .stock-report-page table { font-size: 11px; }
+  .stock-report-page tr { break-inside: avoid; }
+  @page { margin: 12mm; }
+}
+@media (max-width: 640px) {
+  .stock-report-page .page-header { flex-wrap: wrap; }
+  .stock-report-page .report-actions { width: 100%; }
+  .stock-report-page .report-actions .btn { flex: 1 1 auto; justify-content: center; }
+  .stock-report-page .stat-grid { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .stock-report-page .stat-card { padding: var(--space-3); }
+  .stock-report-page .stat-card .value { font-size: var(--text-lg); }
+}
