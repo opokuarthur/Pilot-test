@@ -35,6 +35,10 @@ ensureColumn('sales', 'channel', "TEXT NOT NULL DEFAULT 'shop'");
 
 // Cash the customer handed over (for working out change on the receipt). Empty if not entered.
 ensureColumn('sales', 'cash_given', 'REAL');
+// kind = 'sale' for real sales; 'opening_balance' for money a customer already owed before
+// the app was used (no items, never counted as revenue).
+ensureColumn('sales', 'kind', "TEXT NOT NULL DEFAULT 'sale'");
+ensureColumn('sales', 'note', 'TEXT');
 
 // Who recorded each sale ("Served by" on the receipt).
 ensureColumn('sales', 'user_id', 'INTEGER');

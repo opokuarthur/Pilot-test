@@ -5,18 +5,18 @@ const router = express.Router();
 
 router.get('/', (req, res) => {
   const todaySales = db
-    .prepare(`SELECT COALESCE(SUM(total), 0) AS value FROM sales WHERE date(created_at) = date('now')`)
+    .prepare(`SELECT COALESCE(SUM(total), 0) AS value FROM sales WHERE kind = 'sale' AND date(created_at) = date('now')`)
     .get().value;
 
   const goodsTradedMonth = db
     .prepare(
       `SELECT COALESCE(SUM(total), 0) AS value FROM sales
-       WHERE strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')`
+       WHERE kind = 'sale' AND strftime('%Y-%m', created_at) = strftime('%Y-%m', 'now')`
     )
     .get().value;
 
   const transactionsToday = db
-    .prepare(`SELECT COUNT(*) AS value FROM sales WHERE date(created_at) = date('now')`)
+    .prepare(`SELECT COUNT(*) AS value FROM sales WHERE kind = 'sale' AND date(created_at) = date('now')`)
     .get().value;
 
   const lowStockCount = db
@@ -33,6 +33,7 @@ router.get('/', (req, res) => {
               GROUP_CONCAT(si.product_name || ' x' || si.quantity, ', ') AS items_summary
        FROM sales s
        LEFT JOIN sale_items si ON si.sale_id = s.id
+       WHERE s.kind = 'sale'
        GROUP BY s.id
        ORDER BY s.created_at DESC
        LIMIT 5`

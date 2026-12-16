@@ -126,7 +126,7 @@ function renderReceipt(sale) {
 document.getElementById('print-btn').addEventListener('click', () => window.print());
 
 // "Back" returns to the page that opened the receipt (Record Sale, Fridge or Documents).
-const BACK_PAGES = { sales: '/sales.html', fridge: '/fridge.html', documents: '/documents.html' };
+const BACK_PAGES = { sales: '/sales.html', fridge: '/fridge.html', documents: '/documents.html', inventory: '/inventory.html', customer: '/customers.html' };
 document.getElementById('back-link').href =
   BACK_PAGES[new URLSearchParams(window.location.search).get('from')] || '/documents.html';
 

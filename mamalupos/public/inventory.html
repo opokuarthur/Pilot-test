@@ -71,10 +71,12 @@
         <form id="restock-form">
           <div class="form-grid">
             <div class="field">
-              <label for="restock-product">Product</label>
-              <select id="restock-product" required>
-                <option value="">Choose a product...</option>
-              </select>
+              <label for="restock-search">Product</label>
+              <div class="combo">
+                <input id="restock-search" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                       aria-controls="restock-options" autocomplete="off" placeholder="Type to search, e.g. bel cola" />
+                <ul class="combo-list" id="restock-options" role="listbox" hidden></ul>
+              </div>
             </div>
             <div class="field">
               <label for="restock-quantity">Quantity Received</label>
@@ -111,12 +113,72 @@
           <div class="empty-state" id="empty-state" hidden>No products yet. Add your first one above.</div>
         </div>
       </div>
+
+      <div class="card" id="history-card" hidden>
+        <div class="card-header-row">
+          <h2 id="history-title">Sales History</h2>
+          <div class="history-controls">
+            <select id="history-period" aria-label="Period">
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 3 months</option>
+              <option value="365">Last 12 months</option>
+              <option value="" selected>All time</option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-small" id="history-close">Close</button>
+          </div>
+        </div>
+        <div class="stat-grid history-stats">
+          <div class="stat-card"><div class="label">Quantity sold</div><div class="value" id="hist-qty">&ndash;</div><div class="hint" id="hist-qty-hint"></div></div>
+          <div class="stat-card"><div class="label">Money from sales</div><div class="value" id="hist-money">&ndash;</div><div class="hint" id="hist-money-hint"></div></div>
+          <div class="stat-card"><div class="label">Last sold</div><div class="value" id="hist-last">&ndash;</div><div class="hint" id="hist-last-hint"></div></div>
+          <div class="stat-card"><div class="label">In stock now</div><div class="value" id="hist-stock">&ndash;</div><div class="hint" id="hist-stock-hint"></div></div>
+        </div>
+
+        <h3 class="history-subhead">Sales</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Sale #</th>
+                <th>Qty</th>
+                <th>Price</th>
+                <th>Total</th>
+                <th>Customer</th>
+                <th>Served by</th>
+                <th>Status</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="history-sales"></tbody>
+          </table>
+          <div class="empty-state" id="history-sales-empty" hidden></div>
+        </div>
+
+        <h3 class="history-subhead">Stock changes</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>What happened</th>
+                <th>Change</th>
+                <th>By</th>
+              </tr>
+            </thead>
+            <tbody id="history-stock"></tbody>
+          </table>
+          <div class="empty-state" id="history-stock-empty" hidden></div>
+        </div>
+      </div>
     </main>
   </div>
 
   <script src="/js/nav.js"></script>
   <script src="/js/api.js"></script>
   <script src="/js/modal.js"></script>
+  <script src="/js/product-picker.js"></script>
   <script src="/js/inventory.js"></script>
 </body>
 </html>

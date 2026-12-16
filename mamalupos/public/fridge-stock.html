@@ -126,9 +126,11 @@
           <div class="form-grid">
             <div class="field pack-only">
               <label for="add-source">Shop product</label>
-              <select id="add-source">
-                <option value="">Choose a shop product...</option>
-              </select>
+              <div class="combo">
+                <input id="add-source" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false"
+                       aria-controls="add-source-options" autocomplete="off" placeholder="Type to search, e.g. voltic" />
+                <ul class="combo-list" id="add-source-options" role="listbox" hidden></ul>
+              </div>
             </div>
             <div class="field pack-only">
               <label for="add-pack">Items in each pack</label>
@@ -170,6 +172,7 @@
   <script src="/js/api.js"></script>
   <script src="/js/modal.js"></script>
   <script src="/js/fridge-nav.js"></script>
+  <script src="/js/product-picker.js"></script>
   <script src="/js/fridge-stock.js"></script>
   <script>renderFridgeTabs('stock');</script>
 </body>

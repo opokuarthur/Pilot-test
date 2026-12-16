@@ -18,7 +18,7 @@ function computeFinancials(from, to) {
     clauses.push('date(created_at) <= @to');
     params.to = to;
   }
-  const whereSales = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+  const whereSales = `WHERE ${["kind = 'sale'", ...clauses].join(' AND ')}`;
 
   const revenue = db.prepare(`SELECT COALESCE(SUM(total), 0) AS value FROM sales ${whereSales}`).get(params).value;
 

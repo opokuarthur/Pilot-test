@@ -60,6 +60,8 @@ function describeAction(entry) {
     case 'sale_recorded': return `Recorded ${d.channel === 'fridge' ? 'fridge ' : ''}sale #${d.saleId} (${formatMoney(d.total)}${d.paymentStatus !== 'paid' ? `, ${d.paymentStatus}` : ''})`;
     case 'sale_deleted': return `Deleted sale #${d.saleId} (${formatMoney(d.total)}) and restocked its items`;
     case 'payment_collected': return `Collected ${formatMoney(d.amount)} on sale #${d.saleId}`;
+    case 'opening_balance_added': return `Added opening balance of ${formatMoney(d.amount)} owed by ${escapeHtml(d.customerName || '')}${d.note ? ` (${escapeHtml(d.note)})` : ''}`;
+    case 'opening_balance_deleted': return `Deleted opening balance of ${formatMoney(d.amount)} for ${escapeHtml(d.customerName || '')}`;
     default: return entry.action;
   }
 }

@@ -86,6 +86,99 @@ function getShopProduct(id) {
   return db.prepare("SELECT * FROM products WHERE id = ? AND location = 'shop'").get(id);
 }
 
+// Everything that happened to one product: its sales, plus stock coming in and going out.
+router.get('/:id/history', (req, res) => {
+  const product = getShopProduct(req.params.id);
+  if (!product) return res.status(404).json({ error: 'Product not found.' });
+
+  const days = Number(req.query.days);
+  const since = days > 0 ? `-${Math.floor(days)} days` : null;
+  const sinceClause = since ? "AND s.created_at >= datetime('now', ?)" : '';
+  const sinceArgs = since ? [since] : [];
+
+  const sales = db
+    .prepare(
+      `SELECT s.id AS sale_id, s.created_at, s.channel, s.payment_status, s.payment_method, s.customer_name, s.user_name,
+              i.quantity, i.unit_price, i.discount, i.line_total
+       FROM sale_items i JOIN sales s ON s.id = i.sale_id
+       WHERE i.product_id = ? ${sinceClause}
+       ORDER BY s.created_at DESC, s.id DESC`
+    )
+    .all(product.id, ...sinceArgs)
+    .map((r) => ({
+      saleId: r.sale_id,
+      createdAt: r.created_at,
+      channel: r.channel,
+      paymentStatus: r.payment_status,
+      paymentMethod: r.payment_method,
+      customerName: r.customer_name,
+      servedBy: r.user_name,
+      quantity: r.quantity,
+      unitPrice: r.unit_price,
+      discount: r.discount,
+      lineTotal: r.line_total,
+    }));
+
+  const summary = {
+    quantitySold: Math.round(sales.reduce((sum, r) => sum + r.quantity, 0) * 100) / 100,
+    salesCount: new Set(sales.map((r) => r.saleId)).size,
+    moneyTaken: Math.round(sales.reduce((sum, r) => sum + r.lineTotal, 0) * 100) / 100,
+    onCredit: Math.round(sales.filter((r) => r.paymentStatus !== 'paid').reduce((sum, r) => sum + r.lineTotal, 0) * 100) / 100,
+    lastSoldAt: sales.length ? sales[0].createdAt : null,
+  };
+
+  // Stock changes: deliveries, quantity edits, and packs moved into the fridge.
+  const logSince = since ? "AND created_at >= datetime('now', ?)" : '';
+  const stock = [];
+  const logs = db
+    .prepare(
+      `SELECT action, details, user_name, created_at FROM activity_log
+       WHERE action IN ('stock_received', 'product_edited', 'product_created')
+         AND (json_extract(details, '$.productId') = ?
+              OR (action = 'product_created' AND json_extract(details, '$.productId') IS NULL
+                  AND json_extract(details, '$.productName') = ?))
+         ${logSince}
+       ORDER BY created_at DESC, id DESC`
+    )
+    .all(product.id, product.name, ...sinceArgs);
+  for (const log of logs) {
+    let d = {};
+    try {
+      d = JSON.parse(log.details || '{}');
+    } catch {
+      /* ignore a damaged entry */
+    }
+    if (log.action === 'stock_received') {
+      stock.push({ createdAt: log.created_at, kind: 'received', change: d.quantityAdded, by: log.user_name });
+    } else if (log.action === 'product_created') {
+      stock.push({ createdAt: log.created_at, kind: 'created', change: d.quantity, by: log.user_name });
+    } else if (d.changes && d.changes.quantity) {
+      const { from, to } = d.changes.quantity;
+      stock.push({
+        createdAt: log.created_at,
+        kind: 'edited',
+        from,
+        to,
+        change: Math.round((Number(to) - Number(from)) * 100) / 100,
+        by: log.user_name,
+      });
+    }
+  }
+  const moves = db
+    .prepare(
+      `SELECT fridge_product_name, packs, created_at, user_name FROM fridge_movements
+       WHERE source_product_id = ? AND kind = 'move' ${logSince}
+       ORDER BY created_at DESC, id DESC`
+    )
+    .all(product.id, ...sinceArgs);
+  for (const m of moves) {
+    stock.push({ createdAt: m.created_at, kind: 'fridge', change: -m.packs, fridgeItem: m.fridge_product_name, by: m.user_name });
+  }
+  stock.sort((a, b) => (a.createdAt < b.createdAt ? 1 : a.createdAt > b.createdAt ? -1 : 0));
+
+  res.json({ product: toProduct(product, { includeCost: true }), summary, sales, stock });
+});
+
 router.get('/:id', (req, res) => {
   const row = getShopProduct(req.params.id);
   if (!row) return res.status(404).json({ error: 'Product not found.' });
@@ -111,6 +204,7 @@ router.post('/', (req, res) => {
     });
 
   logActivity(req.user, 'product_created', {
+    productId: Number(result.lastInsertRowid),
     productName: values.name,
     costPrice: values.costPrice,
     sellingPrice: values.sellingPrice,

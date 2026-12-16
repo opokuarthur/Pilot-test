@@ -34,6 +34,15 @@
               <label for="phone">Phone <span class="optional">(optional)</span></label>
               <input id="phone" />
             </div>
+            <div class="field" id="opening-field">
+              <label for="openingBalance">Already owes you (¢) <span class="optional">(optional)</span></label>
+              <input id="openingBalance" type="number" step="0.01" min="0" placeholder="0.00" />
+              <p class="helper-text" style="margin:4px 0 0">Money they owed from before. It goes on their balance, not on today's sales.</p>
+            </div>
+            <div class="field" id="opening-note-field">
+              <label for="openingNote">What it was for <span class="optional">(optional)</span></label>
+              <input id="openingNote" maxlength="200" placeholder="e.g. from the old book" />
+            </div>
             <div class="field full">
               <label for="notes">Notes <span class="optional">(optional)</span></label>
               <textarea id="notes" rows="2"></textarea>

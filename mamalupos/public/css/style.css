@@ -1435,3 +1435,20 @@ td .btn + .btn {
   font-weight: 700;
   color: var(--success);
 }
+
+/* Inventory: one product's history */
+.history-controls { display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.history-controls select { width: auto; }
+.history-stats .value { font-size: var(--text-xl); }
+.history-subhead { font-size: var(--text-base); margin: var(--space-5) 0 var(--space-3); }
+.history-stats + .history-subhead { margin-top: 0; }
+.product-link { background: none; border: 0; padding: 0; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.product-link:hover, .product-link:focus-visible { color: var(--primary); text-decoration: underline; }
+tr.row-selected td { background: var(--primary-soft); }
+.change-up { color: var(--success, #1f7a4d); font-weight: 600; }
+.change-down { color: var(--danger, #b42318); font-weight: 600; }
+@media (max-width: 640px) {
+  .history-stats { grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+  .history-stats .stat-card { padding: var(--space-3); }
+  .history-stats .value { font-size: var(--text-lg, 17px); }
+}

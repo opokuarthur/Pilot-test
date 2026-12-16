@@ -14,7 +14,7 @@ function todayIso() {
 
 function computeSummary(date) {
   const revenue = db
-    .prepare(`SELECT COALESCE(SUM(total), 0) AS value FROM sales WHERE date(created_at) = ?`)
+    .prepare(`SELECT COALESCE(SUM(total), 0) AS value FROM sales WHERE kind = 'sale' AND date(created_at) = ?`)
     .get(date).value;
 
   const costOfGoods = db
@@ -34,7 +34,7 @@ function computeSummary(date) {
     .prepare(
       `SELECT COALESCE(SUM(total - amount_paid), 0) AS value
        FROM sales
-       WHERE date(created_at) = ? AND payment_status != 'paid'`
+       WHERE kind = 'sale' AND date(created_at) = ? AND payment_status != 'paid'`
     )
     .get(date).value;
 

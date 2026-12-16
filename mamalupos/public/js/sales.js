@@ -1,6 +1,5 @@
 let products = [];
 let cart = [];
-let selectedProductId = null;
 
 const productSearch = document.getElementById('product-search');
 const productOptions = document.getElementById('product-options');
@@ -83,187 +82,53 @@ async function loadCustomerNames() {
 }
 
 function populateProductSelect() {
-  if (selectedProductId && !products.some((p) => p.id === selectedProductId)) {
-    clearProductChoice();
-  }
-  if (!productOptions.hidden) renderProductOptions();
+  productPicker.refresh();
 }
 
-// ---- Search-as-you-type product picker --------------------------------
-
-let visibleOptions = [];
-let activeIndex = -1;
-
-function highlight(name, query) {
-  const i = query ? name.toLowerCase().indexOf(query) : -1;
-  if (i < 0) return escapeHtml(name);
-  return (
-    escapeHtml(name.slice(0, i)) +
-    `<mark>${escapeHtml(name.slice(i, i + query.length))}</mark>` +
-    escapeHtml(name.slice(i + query.length))
-  );
-}
-
-function matchingProducts(query) {
-  const q = query.trim().toLowerCase();
-  if (!q) return products.slice();
-  const words = q.split(/\s+/);
-  return products
-    .filter((p) => {
-      const text = `${p.name} ${p.category || ''}`.toLowerCase();
-      return words.every((w) => text.includes(w));
-    })
-    .sort((a, b) => {
-      // names that start with what was typed come first
-      const as = a.name.toLowerCase().startsWith(q) ? 0 : 1;
-      const bs = b.name.toLowerCase().startsWith(q) ? 0 : 1;
-      return as - bs || a.name.localeCompare(b.name);
-    });
-}
+// ---- Search-as-you-type product picker (shared with Inventory and Fridge) ----
 
 function availableFor(product) {
   return round2(product.quantity - cartQtyFor(product.id));
 }
 
-function renderProductOptions() {
-  const query = productSearch.value.trim().toLowerCase();
-  visibleOptions = matchingProducts(productSearch.value);
-  if (activeIndex >= visibleOptions.length) activeIndex = visibleOptions.length - 1;
-  if (activeIndex < 0) activeIndex = visibleOptions.findIndex((p) => availableFor(p) > 0);
-
-  if (!visibleOptions.length) {
-    productOptions.innerHTML = `<li class="combo-empty">No products match "${escapeHtml(productSearch.value.trim())}".</li>`;
-  } else {
-    productOptions.innerHTML = visibleOptions
-      .map((p, i) => {
-        const left = availableFor(p);
-        const out = left <= 0;
-        const stock = out ? 'Out of stock' : `${left} ${escapeHtml(p.unit || 'in stock')}`;
-        return `
-          <li class="combo-option${i === activeIndex ? ' active' : ''}" id="product-option-${p.id}" role="option"
-              data-index="${i}" aria-selected="${i === activeIndex}" ${out ? 'aria-disabled="true"' : ''}>
-            <span class="co-name">${highlight(p.name, query)}</span>
-            <span class="co-meta">${stock} · ${formatMoney(p.sellingPrice)}</span>
-          </li>`;
-      })
-      .join('');
-  }
-  const active = visibleOptions[activeIndex];
-  if (active) {
-    productSearch.setAttribute('aria-activedescendant', `product-option-${active.id}`);
-    const el = document.getElementById(`product-option-${active.id}`);
-    if (el) el.scrollIntoView({ block: 'nearest' });
-  } else {
-    productSearch.removeAttribute('aria-activedescendant');
-  }
-}
-
-function openProductOptions() {
-  productOptions.hidden = false;
-  productSearch.setAttribute('aria-expanded', 'true');
-  renderProductOptions();
-}
-
-function closeProductOptions() {
-  productOptions.hidden = true;
-  productSearch.setAttribute('aria-expanded', 'false');
-  productSearch.removeAttribute('aria-activedescendant');
-  activeIndex = -1;
-}
-
-function chooseProduct(product) {
-  if (!product || availableFor(product) <= 0) return;
-  selectedProductId = product.id;
-  productSearch.value = product.name;
-  unitPriceInput.value = product.sellingPrice;
-  itemError.hidden = true;
-  closeProductOptions();
-  updateStockHint();
-  quantityInput.focus();
-  quantityInput.select();
-}
+const productPicker = createProductPicker({
+  input: productSearch,
+  list: productOptions,
+  getItems: () => products,
+  isDisabled: (p) => availableFor(p) <= 0,
+  describe: (p) => {
+    const left = availableFor(p);
+    const stock = left <= 0 ? 'Out of stock' : `${left} ${escapeHtml(p.unit || 'in stock')}`;
+    return `${stock} · ${formatMoney(p.sellingPrice)}`;
+  },
+  onChoose: (product) => {
+    unitPriceInput.value = product.sellingPrice;
+    itemError.hidden = true;
+    updateStockHint();
+    // jump to quantity only when picked from the list (not when the box was left with an exact name)
+    if (document.activeElement === productSearch) {
+      quantityInput.focus();
+      quantityInput.select();
+    }
+  },
+  onClear: () => {
+    unitPriceInput.value = '';
+    updateStockHint();
+  },
+});
 
 function clearProductChoice() {
-  selectedProductId = null;
-  productSearch.value = '';
+  productPicker.clear();
   unitPriceInput.value = '';
   updateStockHint();
 }
-
-function moveActive(step) {
-  if (!visibleOptions.length) return;
-  let i = activeIndex;
-  for (let tries = 0; tries < visibleOptions.length; tries++) {
-    i = (i + step + visibleOptions.length) % visibleOptions.length;
-    if (availableFor(visibleOptions[i]) > 0) break;
-  }
-  activeIndex = i;
-  renderProductOptions();
-}
-
-productSearch.addEventListener('input', () => {
-  // typing again means a new search, so forget the earlier choice
-  selectedProductId = null;
-  unitPriceInput.value = '';
-  updateStockHint();
-  activeIndex = -1;
-  openProductOptions();
-});
-
-productSearch.addEventListener('click', () => {
-  if (productOptions.hidden) openProductOptions();
-});
-
-productSearch.addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    if (productOptions.hidden) openProductOptions();
-    else moveActive(1);
-  } else if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    if (productOptions.hidden) openProductOptions();
-    else moveActive(-1);
-  } else if (e.key === 'Enter') {
-    if (!productOptions.hidden) {
-      e.preventDefault();
-      chooseProduct(visibleOptions[activeIndex]);
-    }
-  } else if (e.key === 'Escape') {
-    if (!productOptions.hidden) {
-      e.preventDefault();
-      closeProductOptions();
-    }
-  }
-});
-
-// mousedown (not click) so the choice happens before the box loses focus
-productOptions.addEventListener('mousedown', (e) => {
-  const li = e.target.closest('.combo-option');
-  if (!li) return;
-  e.preventDefault();
-  chooseProduct(visibleOptions[Number(li.dataset.index)]);
-});
-
-productSearch.addEventListener('blur', () => {
-  closeProductOptions();
-  // left with a half-typed name that matches exactly one product: take it
-  if (!selectedProductId && productSearch.value.trim()) {
-    const exact = products.find((p) => p.name.toLowerCase() === productSearch.value.trim().toLowerCase());
-    if (exact && availableFor(exact) > 0) {
-      selectedProductId = exact.id;
-      productSearch.value = exact.name;
-      unitPriceInput.value = exact.sellingPrice;
-      updateStockHint();
-    }
-  }
-});
 
 function cartQtyFor(productId) {
   return cart.filter((i) => i.productId === productId).reduce((sum, i) => sum + i.quantity, 0);
 }
 
 function updateStockHint() {
-  const productId = selectedProductId;
+  const productId = productPicker.value;
   const product = products.find((p) => p.id === productId);
   if (!product) {
     stockHint.textContent = '';
@@ -281,7 +146,7 @@ itemForm.addEventListener('submit', (e) => {
   e.preventDefault();
   itemError.hidden = true;
 
-  const productId = selectedProductId;
+  const productId = productPicker.value;
   const product = products.find((p) => p.id === productId);
   const quantity = Number(quantityInput.value);
   const unitPrice = Number(unitPriceInput.value);

@@ -92,6 +92,8 @@ function toSaleDetail(sale, items) {
     outstanding: round2(sale.total - sale.amount_paid),
     customerName: sale.customer_name,
     channel: sale.channel,
+    kind: sale.kind,
+    note: sale.note,
     servedBy: sale.user_name,
     cashGiven: sale.cash_given,
     change: sale.cash_given == null ? null : round2(sale.cash_given - sale.amount_paid),
@@ -107,8 +109,13 @@ function toSaleDetail(sale, items) {
   };
 }
 
+function openingLabel(note) {
+  return note ? `Opening balance (${note})` : 'Opening balance';
+}
+
+// Sales History and its export list real sales only; opening balances live in Credit and Customers.
 function buildSalesFilter(query) {
-  const clauses = [];
+  const clauses = ["s.kind = 'sale'"];
   const having = [];
   const params = {};
 
@@ -134,7 +141,7 @@ function buildSalesFilter(query) {
   }
 
   return {
-    whereSql: clauses.length ? `WHERE ${clauses.join(' AND ')}` : '',
+    whereSql: `WHERE ${clauses.join(' AND ')}`,
     havingSql: having.length ? `HAVING ${having.join(' AND ')}` : '',
     params,
   };
@@ -218,7 +225,8 @@ router.get('/credit', (req, res) => {
   const sales = rows.map((row) => ({
     id: row.id,
     createdAt: row.created_at,
-    itemsSummary: row.items_summary || '',
+    kind: row.kind,
+    itemsSummary: row.kind === 'opening_balance' ? openingLabel(row.note) : row.items_summary || '',
     paymentMethod: row.payment_method,
     paymentStatus: row.payment_status,
     customerName: row.customer_name,
@@ -282,6 +290,15 @@ router.delete('/:id(\\d+)', requireOwner, (req, res) => {
   } catch (err) {
     db.exec('ROLLBACK');
     return res.status(500).json({ error: 'Could not delete sale: ' + err.message });
+  }
+
+  if (sale.kind === 'opening_balance') {
+    logActivity(req.user, 'opening_balance_deleted', {
+      saleId: sale.id,
+      customerName: sale.customer_name,
+      amount: sale.total,
+    });
+    return res.status(204).end();
   }
 
   logActivity(req.user, 'sale_deleted', {

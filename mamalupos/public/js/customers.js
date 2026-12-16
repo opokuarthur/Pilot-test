@@ -38,7 +38,8 @@ function renderRows() {
           <td>${formatMoney(c.totalSales)}</td>
           <td>${c.outstanding > 0 ? `<span class="tag low-stock">${formatMoney(c.outstanding)}</span>` : formatMoney(0)}</td>
           <td>${c.lastSaleAt ? escapeHtml(c.lastSaleAt) : '–'}</td>
-          <td>
+          <td style="white-space:nowrap">
+            <a class="btn btn-secondary btn-small" href="/customer-detail.html?id=${c.id}#opening">Add Old Debt</a>
             <button class="btn btn-secondary btn-small" data-edit="${c.id}">Edit</button>
             <button class="btn btn-danger btn-small" data-delete="${c.id}">Delete</button>
           </td>
@@ -57,15 +58,23 @@ function startEdit(id) {
   form.elements.phone.value = customer.phone || '';
   form.elements.notes.value = customer.notes || '';
 
+  setOpeningVisible(false);
   formTitle.textContent = `Edit ${customer.name}`;
   submitBtn.textContent = 'Save Changes';
   cancelBtn.hidden = false;
   form.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
+// "Already owes" is only for a new customer; existing ones use "Add Old Debt" on their page.
+function setOpeningVisible(on) {
+  document.getElementById('opening-field').hidden = !on;
+  document.getElementById('opening-note-field').hidden = !on;
+}
+
 function resetForm() {
   editingId = null;
   form.reset();
+  setOpeningVisible(true);
   formTitle.textContent = 'Add Customer';
   submitBtn.textContent = 'Add Customer';
   cancelBtn.hidden = true;
@@ -88,8 +97,16 @@ form.addEventListener('submit', async (e) => {
       await api.put(`/api/customers/${editingId}`, payload);
       showToast('Customer updated.');
     } else {
+      const opening = Number(form.elements.openingBalance.value);
+      if (form.elements.openingBalance.value && !(opening >= 0)) {
+        throw new Error('"Already owes" must be an amount, or left empty.');
+      }
+      if (opening > 0) {
+        payload.openingBalance = opening;
+        payload.openingNote = form.elements.openingNote.value.trim() || null;
+      }
       await api.post('/api/customers', payload);
-      showToast('Customer added.');
+      showToast(opening > 0 ? `Customer added, owing ${formatMoney(opening)}.` : 'Customer added.');
     }
     resetForm();
     await loadCustomers(searchInput.value);

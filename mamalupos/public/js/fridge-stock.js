@@ -63,11 +63,7 @@ async function loadSummary() {
 
 async function loadShopProducts() {
   shopProducts = await api.get('/api/inventory');
-  document.getElementById('add-source').innerHTML =
-    '<option value="">Choose a shop product...</option>' +
-    shopProducts
-      .map((p) => `<option value="${p.id}">${escapeHtml(p.name)} (${formatQty(p.quantity)} in shop)</option>`)
-      .join('');
+  sourcePicker.refresh();
 }
 
 async function refresh() {
@@ -77,7 +73,17 @@ async function refresh() {
 // ---- Add a fridge item ------------------------------------------------------
 
 const addForm = document.getElementById('add-form');
-const addSource = document.getElementById('add-source');
+const sourcePicker = createProductPicker({
+  input: document.getElementById('add-source'),
+  list: document.getElementById('add-source-options'),
+  getItems: () => shopProducts,
+  describe: (p) => `${escapeHtml(formatQty(p.quantity))} in shop`,
+  onChoose: (product) => {
+    if (!addName.value.trim()) addName.value = `${product.name} (cold)`;
+    updateCostHelp();
+  },
+  onClear: updateCostHelp,
+});
 const addPack = document.getElementById('add-pack');
 const addName = document.getElementById('add-name');
 const addCost = document.getElementById('add-cost');
@@ -105,7 +111,7 @@ function updateCostHelp() {
   }
   addCost.disabled = true;
   addCost.required = false;
-  const product = shopProducts.find((p) => p.id === Number(addSource.value));
+  const product = sourcePicker.selected;
   const pack = Number(addPack.value);
   if (product && pack > 0) {
     addCost.value = round2(product.costPrice / pack).toFixed(2);
@@ -121,11 +127,6 @@ document.getElementById('mode-choices').addEventListener('click', (e) => {
   if (btn) setAddMode(btn.dataset.mode);
 });
 
-addSource.addEventListener('change', () => {
-  const product = shopProducts.find((p) => p.id === Number(addSource.value));
-  if (product && !addName.value.trim()) addName.value = `${product.name} (cold)`;
-  updateCostHelp();
-});
 addPack.addEventListener('input', updateCostHelp);
 
 addForm.addEventListener('submit', async (e) => {
@@ -140,7 +141,7 @@ addForm.addEventListener('submit', async (e) => {
     openingStock: document.getElementById('add-opening').value || 0,
   };
   if (addMode === 'pack') {
-    payload.sourceProductId = addSource.value;
+    payload.sourceProductId = sourcePicker.value;
     payload.packSize = addPack.value;
   } else {
     payload.costPrice = addCost.value;
@@ -153,6 +154,7 @@ addForm.addEventListener('submit', async (e) => {
     await api.post('/api/fridge/items', payload);
     showToast('Fridge item added.');
     addForm.reset();
+    sourcePicker.clear();
     setAddMode(addMode);
     await refresh();
   } catch (err) {
