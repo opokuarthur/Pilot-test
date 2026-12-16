@@ -54,6 +54,7 @@ function describeAction(entry) {
     case 'fridge_item_edited': return `Edited fridge item "${escapeHtml(d.productName)}"${describeChanges(d.changes)}`;
     case 'fridge_item_deleted': return `Deleted fridge item "${escapeHtml(d.productName)}"`;
     case 'fridge_stock_added': return `Added ${d.quantityAdded} to fridge item "${escapeHtml(d.productName)}"`;
+    case 'fridge_counted': return `Counted the fridge: ${(d.items || []).map((i) => `${escapeHtml(i.productName)} ${i.from} → ${i.to}`).join(', ')}`;
     case 'moved_to_fridge': return `Moved ${d.packs} pack(s) of "${escapeHtml(d.sourceProductName)}" to the fridge (+${d.quantityAdded} "${escapeHtml(d.productName)}")`;
     case 'product_deleted': return `Deleted product "${escapeHtml(d.productName)}"`;
     case 'stock_received': return `Added ${d.quantityAdded} stock to "${escapeHtml(d.productName)}"`;

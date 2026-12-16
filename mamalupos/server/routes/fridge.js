@@ -236,6 +236,43 @@ router.post('/items/:id/add-stock', (req, res) => {
   res.json(fetchFridgeItem(existing.id));
 });
 
+// Count what is physically in the fridge and set the numbers. Shop stock is not touched.
+router.post('/count', (req, res) => {
+  const counts = Array.isArray(req.body && req.body.counts) ? req.body.counts : [];
+  const errors = [];
+  const planned = [];
+  for (const c of counts) {
+    const item = getFridgeItem(Number(c.id));
+    if (!item) continue;
+    const qty = Number(c.quantity);
+    if (c.quantity === '' || c.quantity == null || Number.isNaN(qty) || qty < 0) {
+      errors.push(`Enter a count of 0 or more for "${item.name}".`);
+      continue;
+    }
+    if (round2(qty) !== round2(item.quantity)) planned.push({ item, qty: round2(qty) });
+  }
+  if (errors.length) return res.status(400).json({ errors });
+
+  db.exec('BEGIN');
+  try {
+    for (const { item, qty } of planned) {
+      const hadHistory = db.prepare('SELECT 1 FROM fridge_movements WHERE fridge_product_id = ? LIMIT 1').get(item.id);
+      db.prepare(`UPDATE products SET quantity = ?, updated_at = datetime('now') WHERE id = ?`).run(qty, item.id);
+      recordMovement(req.user, item, { kind: hadHistory ? 'adjust' : 'opening', change: round2(qty - item.quantity) });
+    }
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    return res.status(500).json({ error: 'Could not save the count: ' + err.message });
+  }
+  if (planned.length) {
+    logActivity(req.user, 'fridge_counted', {
+      items: planned.map(({ item, qty }) => ({ productName: item.name, from: item.quantity, to: qty })),
+    });
+  }
+  res.json({ changed: planned.length });
+});
+
 router.delete('/items/:id', requireOwner, (req, res) => {
   const existing = getFridgeItem(req.params.id);
   if (!existing) return res.status(404).json({ error: 'Fridge item not found.' });
@@ -258,19 +295,30 @@ router.post('/move', (req, res) => {
     return res.status(400).json({ errors: [`The shop product for "${item.name}" no longer exists.`] });
   }
 
-  const packs = Number(body.packs);
+  // Move by packs (1, 0.5, 2.5 ...) or by bottles (e.g. 7 out of a pack of 12).
+  const byBottles = body.bottles !== undefined && body.bottles !== null && body.bottles !== '';
   const packSize = Number(body.packSize ?? item.pack_size);
   const errors = [];
-  if (!(packs > 0)) errors.push('Packs to move must be more than zero.');
   if (!(packSize > 0)) errors.push('Items in each pack must be more than zero.');
+  let packs;
+  let bottles;
+  if (byBottles) {
+    bottles = Number(body.bottles);
+    if (!(bottles > 0)) errors.push('Bottles to move must be more than zero.');
+    if (packSize > 0) packs = round2(bottles / packSize);
+  } else {
+    packs = Number(body.packs);
+    if (!(packs > 0)) errors.push('Packs to move must be more than zero.');
+  }
   if (errors.length) return res.status(400).json({ errors });
-  if (packs > source.quantity) {
+  if (byBottles && !(packs > 0)) packs = 0.01;
+  if (packs > round2(source.quantity) + 0.001) {
     return res.status(400).json({
       errors: [`Not enough "${source.name}" in the shop (have ${source.quantity} pack(s), moving ${packs}).`],
     });
   }
 
-  const added = round2(packs * packSize);
+  const added = byBottles ? round2(bottles) : round2(packs * packSize);
   const newCostEach = source.cost_price / packSize;
   const oldQty = Math.max(item.quantity, 0);
   const newQty = oldQty + added;
@@ -279,7 +327,7 @@ router.post('/move', (req, res) => {
 
   db.exec('BEGIN');
   try {
-    db.prepare(`UPDATE products SET quantity = quantity - ?, updated_at = datetime('now') WHERE id = ?`).run(packs, source.id);
+    db.prepare(`UPDATE products SET quantity = MAX(ROUND(quantity - ?, 2), 0), updated_at = datetime('now') WHERE id = ?`).run(packs, source.id);
     db.prepare(
       `UPDATE products SET quantity = quantity + @added, cost_price = @cost, pack_size = @packSize, updated_at = datetime('now')
        WHERE id = @id`

@@ -5,6 +5,23 @@ const packsInput = document.getElementById('move-packs');
 const packSizeInput = document.getElementById('move-pack-size');
 const preview = document.getElementById('preview');
 const costNote = document.getElementById('pv-cost');
+let moveUnit = 'packs';
+
+function setMoveUnit(unit) {
+  moveUnit = unit;
+  document.querySelectorAll('#move-unit .choice').forEach((b) => {
+    const on = b.dataset.unit === unit;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-checked', String(on));
+  });
+  document.getElementById('move-amount-label').textContent = unit === 'packs' ? 'Packs to move' : 'Bottles to move';
+  document.getElementById('move-amount-help').textContent = unit === 'packs'
+    ? 'Half packs are fine: 0.5, 1.5 … Or choose Bottles for part of a pack.'
+    : 'For part of a pack, e.g. 7 bottles out of a pack of 12.';
+  packsInput.step = unit === 'packs' ? '0.5' : '1';
+  packsInput.min = unit === 'packs' ? '0.5' : '1';
+  updatePreview();
+}
 
 const KIND_LABELS = {
   move: 'Moved',
@@ -23,16 +40,17 @@ function packWord(n) {
 
 function updatePreview() {
   const item = selectedItem();
-  const packs = Number(packsInput.value);
+  const amount = Number(packsInput.value);
   const packSize = Number(packSizeInput.value);
-  if (!item || !(packs > 0) || !(packSize > 0)) {
+  const packs = moveUnit === 'packs' ? amount : round2(amount / packSize);
+  if (!item || !(amount > 0) || !(packSize > 0)) {
     preview.hidden = true;
     costNote.textContent = '';
     return;
   }
   const shopBefore = item.sourceProductQuantity ?? 0;
   const shopAfter = round2(shopBefore - packs);
-  const added = round2(packs * packSize);
+  const added = moveUnit === 'packs' ? round2(amount * packSize) : round2(amount);
   const fridgeAfter = round2(item.quantity + added);
 
   document.getElementById('pv-shop-name').textContent = item.sourceProductName;
@@ -102,7 +120,7 @@ async function loadMovements() {
   document.getElementById('movement-rows').innerHTML = rows
     .map((m) => {
       const what = m.kind === 'move'
-        ? `Moved ${formatQty(m.packs)} ${packWord(m.packs)} · ${escapeHtml(m.sourceProductName)} (${formatQty(m.packSize)} per pack)`
+        ? `Moved ${formatQty(m.quantityChange)} bottles (${formatQty(m.packs)} ${packWord(m.packs)}) · ${escapeHtml(m.sourceProductName)} (${formatQty(m.packSize)} per pack)`
         : `${KIND_LABELS[m.kind] || m.kind} · ${escapeHtml(m.fridgeProductName)}`;
       const shop = m.kind === 'move' ? changeTag(-m.packs, packWord(m.packs)) : '–';
       return `
@@ -123,6 +141,10 @@ itemSelect.addEventListener('change', () => {
   updatePreview();
 });
 packsInput.addEventListener('input', updatePreview);
+document.getElementById('move-unit').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-unit]');
+  if (b) setMoveUnit(b.dataset.unit);
+});
 packSizeInput.addEventListener('input', updatePreview);
 
 document.getElementById('move-form').addEventListener('submit', async (e) => {
@@ -132,13 +154,12 @@ document.getElementById('move-form').addEventListener('submit', async (e) => {
   const btn = document.getElementById('move-submit');
   setButtonLoading(btn, true);
   try {
-    const item = await api.post('/api/fridge/move', {
-      fridgeItemId: itemSelect.value,
-      packs: packsInput.value,
-      packSize: packSizeInput.value,
-    });
+    const payload = { fridgeItemId: itemSelect.value, packSize: packSizeInput.value };
+    if (moveUnit === 'packs') payload.packs = packsInput.value;
+    else payload.bottles = packsInput.value;
+    const item = await api.post('/api/fridge/move', payload);
     showToast(`Moved. ${item.name} now has ${formatQty(item.quantity)} in the fridge.`);
-    packsInput.value = '1';
+    packsInput.value = moveUnit === 'packs' ? '1' : '';
     await Promise.all([loadItems(), loadMovements()]);
   } catch (err) {
     errorEl.textContent = err.message;

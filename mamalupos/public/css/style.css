@@ -1452,3 +1452,10 @@ tr.row-selected td { background: var(--primary-soft); }
   .history-stats .stat-card { padding: var(--space-3); }
   .history-stats .value { font-size: var(--text-lg, 17px); }
 }
+
+/* Fridge: add stock preview and count table */
+.stock-preview { margin: 12px 0 0; font-size: var(--text-sm, 13px); color: var(--text-muted); }
+.stock-preview b { color: var(--text); }
+.stock-preview .warn { color: var(--danger); font-weight: 600; }
+.count-input { width: 110px; }
+tr.count-changed td { background: var(--primary-soft); }

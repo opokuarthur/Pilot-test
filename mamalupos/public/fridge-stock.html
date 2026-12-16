@@ -42,7 +42,10 @@
       </div>
 
       <div class="card">
-        <h2>Fridge stock</h2>
+        <div class="card-header-row">
+          <h2>Fridge stock</h2>
+          <button type="button" class="btn btn-secondary" id="count-open">Count the fridge</button>
+        </div>
         <div class="table-wrap">
           <table>
             <thead>
@@ -95,20 +98,55 @@
         </form>
       </div>
 
+      <div class="card" id="count-card" hidden>
+        <h2>Count what's in the fridge now</h2>
+        <p class="helper-text">Type how many of each item are in the fridge right now, then save.
+          This only sets the fridge numbers. <b>Shop stock is not changed.</b> Use it the first time, and whenever you check the fridge.</p>
+        <form id="count-form">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Item</th><th>App says</th><th>Counted now</th></tr></thead>
+              <tbody id="count-rows"></tbody>
+            </table>
+          </div>
+          <div class="toolbar" style="margin:16px 0 0">
+            <button type="submit" class="btn btn-primary" id="count-submit">Save Count</button>
+            <button type="button" class="btn btn-secondary" id="count-cancel">Cancel</button>
+          </div>
+          <p class="error-text" id="count-error" hidden></p>
+        </form>
+      </div>
+
       <div class="card" id="add-stock-card" hidden>
         <h2 id="add-stock-title">Add stock</h2>
-        <p class="helper-text" id="add-stock-help"></p>
         <form id="add-stock-form">
+          <div class="field" id="source-field" style="margin-bottom:14px">
+            <label id="source-label">Where is it coming from?</label>
+            <div class="choice-row" role="radiogroup" aria-labelledby="source-label" id="source-choices">
+              <button type="button" class="choice on" data-source="shop" role="radio" aria-checked="true">From shop stock</button>
+              <button type="button" class="choice" data-source="outside" role="radio" aria-checked="false">Not from shop stock</button>
+            </div>
+            <div class="helper-text" id="source-help"></div>
+          </div>
           <div class="form-grid">
             <div class="field">
-              <label for="add-stock-quantity">How many to add</label>
-              <input id="add-stock-quantity" type="number" step="1" min="1" required />
+              <label for="add-stock-quantity" id="add-stock-qty-label">How many to add</label>
+              <input id="add-stock-quantity" type="number" step="any" min="0" required />
+              <div class="choice-row shop-only" role="radiogroup" aria-label="Count in" id="unit-choices" style="margin-top:8px">
+                <button type="button" class="choice on" data-unit="packs" role="radio" aria-checked="true">Packs</button>
+                <button type="button" class="choice" data-unit="bottles" role="radio" aria-checked="false">Bottles</button>
+              </div>
+            </div>
+            <div class="field shop-only">
+              <label for="add-stock-pack">Bottles in each pack</label>
+              <input id="add-stock-pack" type="number" step="1" min="1" />
             </div>
             <div class="form-actions">
               <button type="submit" class="btn btn-primary" id="add-stock-submit">Add Stock</button>
               <button type="button" class="btn btn-secondary" id="add-stock-cancel">Cancel</button>
             </div>
           </div>
+          <p class="stock-preview" id="add-stock-preview" aria-live="polite"></p>
           <p class="error-text" id="add-stock-error" hidden></p>
         </form>
       </div>
@@ -145,9 +183,9 @@
               <input id="add-price" type="number" step="0.01" min="0" placeholder="0.00" required />
             </div>
             <div class="field">
-              <label for="add-opening">Already in the fridge now <span class="optional">(opening stock)</span></label>
+              <label for="add-opening">How many are in the fridge right now?</label>
               <input id="add-opening" type="number" step="1" min="0" placeholder="0" />
-              <div class="helper-text">Count what's in the fridge today so you start with the right number.</div>
+              <div class="helper-text">Just count them. This does <b>not</b> take anything out of shop stock.</div>
             </div>
             <div class="field">
               <label for="add-cost">Cost each (¢)</label>

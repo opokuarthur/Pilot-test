@@ -35,9 +35,13 @@
               </select>
             </div>
             <div class="field">
-              <label for="move-packs">Packs to move</label>
+              <label for="move-packs" id="move-amount-label">Packs to move</label>
               <input id="move-packs" type="number" step="0.5" min="0.5" value="1" required />
-              <div class="helper-text">Half packs are fine: 0.5, 1.5 …</div>
+              <div class="choice-row" role="radiogroup" aria-label="Count in" id="move-unit" style="margin-top:8px">
+                <button type="button" class="choice on" data-unit="packs" role="radio" aria-checked="true">Packs</button>
+                <button type="button" class="choice" data-unit="bottles" role="radio" aria-checked="false">Bottles</button>
+              </div>
+              <div class="helper-text" id="move-amount-help">Half packs are fine: 0.5, 1.5 … Or choose Bottles for part of a pack.</div>
             </div>
             <div class="field">
               <label for="move-pack-size">Bottles in each pack</label>
