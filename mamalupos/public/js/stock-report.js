@@ -238,31 +238,11 @@ function renderFridge() {
 }
 
 function download() {
-  if (!report) return;
-  const items = visibleItems();
-  const csv = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
-  const lines = [
-    ['Mamalu Ventures - Stock Report'].map(csv).join(','),
-    [report.label].map(csv).join(','),
-    '',
-    ['Product', 'Category', 'Unit', 'Start', 'In', 'Sold', 'To fridge', 'Corrections', 'End', 'Cost price', 'Selling price',
-      'Value (cost)', 'Value (selling)', 'Sales money'].map(csv).join(','),
-    ...items.map((i) => [i.name, i.category, i.unit, i.opening, i.stockIn, i.sold, i.toFridge, i.corrections, i.closing,
-      i.costPrice, i.sellingPrice, i.closingCostValue, i.closingSellValue, i.soldValue].map(csv).join(',')),
-  ];
-  if (report.fridge.length) {
-    lines.push('', ['Fridge item', 'In fridge', 'Value (cost)', 'Value (selling)'].map(csv).join(','));
-    for (const f of report.fridge) lines.push([f.name, f.quantity, f.costValue, f.sellValue].map(csv).join(','));
-  }
-  const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a');
   const range = periodRange();
-  a.href = URL.createObjectURL(blob);
-  a.download = `stock-report-${range.from || 'start'}-to-${range.to || iso(new Date())}.csv`;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  const params = new URLSearchParams();
+  if (range.from) params.set('from', range.from);
+  if (range.to) params.set('to', range.to);
+  window.location.href = `/api/inventory/report.xlsx${params.toString() ? '?' + params : ''}`;
 }
 
 els.period.addEventListener('change', () => {

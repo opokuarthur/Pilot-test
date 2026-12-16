@@ -133,6 +133,7 @@ async function loadReport(isOwner) {
   const qs = params.toString() ? `?${params.toString()}` : '';
 
   salesReportLink.href = `/api/sales/export${qs}`;
+  document.getElementById('stock-report-link').href = `/api/inventory/report.xlsx${qs}`;
   if (!isOwner) return;
 
   financialReportLink.href = `/api/reports/financial/export${qs}`;

@@ -2,6 +2,7 @@ const express = require('express');
 const { db } = require('../db');
 const { requireOwner } = require('../lib/auth');
 const { logActivity } = require('../lib/activity');
+const { buildXlsx } = require('../lib/xlsx');
 
 const router = express.Router();
 
@@ -94,12 +95,14 @@ function round2s(n) {
   return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
 }
 
-router.get('/report', (req, res) => {
+function reportRange(query) {
   const isDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || '');
-  const from = isDate(req.query.from) ? req.query.from : null;
-  const to = isDate(req.query.to) ? req.query.to : null;
-  if (from && to && from > to) return res.status(400).json({ error: 'The start date is after the end date.' });
+  const from = isDate(query.from) ? query.from : null;
+  const to = isDate(query.to) ? query.to : null;
+  return { from, to, error: from && to && from > to ? 'The start date is after the end date.' : null };
+}
 
+function computeStockReport(from, to) {
   const products = db.prepare("SELECT * FROM products WHERE location = 'shop' ORDER BY name COLLATE NOCASE").all();
   const byId = new Map(products.map((p) => [p.id, p]));
   const byName = new Map(products.map((p) => [p.name.toLowerCase(), p]));
@@ -232,7 +235,7 @@ router.get('/report', (req, res) => {
       sellValue: round2s(f.quantity * f.selling_price),
     }));
 
-  res.json({
+  return {
     from,
     to,
     generatedAt: new Date().toISOString(),
@@ -250,7 +253,122 @@ router.get('/report', (req, res) => {
     },
     items,
     fridge,
-  });
+  };
+}
+
+router.get('/report', (req, res) => {
+  const { from, to, error } = reportRange(req.query);
+  if (error) return res.status(400).json({ error });
+  res.json(computeStockReport(from, to));
+});
+
+// The same report as an Excel file to save or send.
+router.get('/report.xlsx', (req, res) => {
+  const { from, to, error } = reportRange(req.query);
+  if (error) return res.status(400).json({ error });
+  const r = computeStockReport(from, to);
+  const nice = (d) => d.split('-').reverse().join('/');
+  const today = new Date();
+  const todayIso = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const period = from && to ? `${nice(from)} to ${nice(to)}` : from ? `${nice(from)} to ${nice(todayIso)}` : to ? `Up to ${nice(to)}` : 'All time';
+  const made = `Made ${nice(todayIso)} ${String(today.getHours()).padStart(2, '0')}:${String(today.getMinutes()).padStart(2, '0')} by ${req.user ? req.user.name : ''}`;
+  const title = [['MAMALU VENTURES'], ['Stock Report', period], [made]];
+  const t = r.totals;
+  const sum = (key) => round2s(r.items.reduce((s, i) => s + i[key], 0));
+
+  const summary = {
+    name: 'Summary',
+    titleRows: title,
+    columns: [{ header: 'Item', width: 38 }, { header: 'Amount', width: 18, type: 'money' }],
+    rows: [
+      ['Stock value at cost (end of period)', t.closingCostValue],
+      ['Stock value at selling price (end of period)', t.closingSellValue],
+      ['Profit if all of it is sold', round2s(t.closingSellValue - t.closingCostValue)],
+      ['Shop sales in the period', t.soldValue],
+      ['Cost of what was sold', t.soldCost],
+      ['Profit on what was sold', round2s(t.soldValue - t.soldCost)],
+      ['Fridge stock value at cost (now)', t.fridgeCostValue],
+      ['Fridge stock value at selling price (now)', t.fridgeSellValue],
+    ],
+    notes: [
+      `Products: ${t.products} · Out of stock now: ${t.outOfStock} · Running low (5 or less): ${t.lowStock}`,
+      'Shop sales here are from the products in this report (fridge sales are counted in the Financial Statement).',
+    ],
+  };
+
+  const stock = {
+    name: 'Stock movement',
+    titleRows: title,
+    columns: [
+      { header: 'Product', width: 30 },
+      { header: 'Category', width: 14 },
+      { header: 'Unit', width: 9 },
+      { header: 'Start', width: 9, type: 'number' },
+      { header: 'In', width: 9, type: 'number' },
+      { header: 'Sold', width: 9, type: 'number' },
+      { header: 'To fridge', width: 9, type: 'number' },
+      { header: 'Corrections', width: 11, type: 'number' },
+      { header: 'End', width: 9, type: 'number' },
+      { header: 'Cost price', width: 11, type: 'money' },
+      { header: 'Selling price', width: 11, type: 'money' },
+      { header: 'Value at cost', width: 14, type: 'money' },
+      { header: 'Value at selling', width: 14, type: 'money' },
+      { header: 'Sales money', width: 13, type: 'money' },
+    ],
+    rows: r.items.map((i) => [
+      i.name, i.category || '', i.unit || '', i.opening, i.stockIn, i.sold, i.toFridge, i.corrections, i.closing,
+      i.costPrice, i.sellingPrice, i.closingCostValue, i.closingSellValue, i.soldValue,
+    ]),
+    totals: ['Total', '', '', sum('opening'), sum('stockIn'), sum('sold'), sum('toFridge'), sum('corrections'), sum('closing'),
+      '', '', t.closingCostValue, t.closingSellValue, t.soldValue],
+    notes: [
+      'Start = stock at the start of the period · In = new products and deliveries · Sold = sold in the shop · ' +
+        'To fridge = packs moved to the fridge · Corrections = counts fixed by editing the quantity · End = stock at the end.',
+    ],
+  };
+
+  const low = r.items
+    .filter((i) => i.quantityNow <= r.lowStockThreshold)
+    .sort((a, b) => a.quantityNow - b.quantityNow || a.name.localeCompare(b.name));
+  const lowSheet = {
+    name: 'Running low',
+    titleRows: [['MAMALU VENTURES'], ['Running low', `5 or fewer left on ${nice(todayIso)}`]],
+    columns: [
+      { header: 'Product', width: 30 },
+      { header: 'Category', width: 14 },
+      { header: 'Left now', width: 10, type: 'number' },
+      { header: 'Unit', width: 9 },
+      { header: 'Sold per day (last 30 days)', width: 14, type: 'number' },
+      { header: 'Days left (about)', width: 12 },
+      { header: 'Cost price', width: 11, type: 'money' },
+    ],
+    rows: low.map((i) => [
+      i.name, i.category || '', i.quantityNow, i.unit || '', i.soldPerDay || 0,
+      i.quantityNow <= 0 ? 'Out now' : i.daysLeft == null ? 'Not selling' : i.daysLeft,
+      i.costPrice,
+    ]),
+  };
+
+  const fridgeSheet = {
+    name: 'Fridge',
+    titleRows: [['MAMALU VENTURES'], ['Fridge stock', `on ${nice(todayIso)}`]],
+    columns: [
+      { header: 'Item', width: 30 },
+      { header: 'In fridge', width: 10, type: 'number' },
+      { header: 'Value at cost', width: 14, type: 'money' },
+      { header: 'Value at selling', width: 14, type: 'money' },
+    ],
+    rows: r.fridge.map((f) => [f.name, f.quantity, f.costValue, f.sellValue]),
+    totals: r.fridge.length
+      ? ['Total', round2s(r.fridge.reduce((s, f) => s + f.quantity, 0)), t.fridgeCostValue, t.fridgeSellValue]
+      : null,
+  };
+
+  const file = buildXlsx([summary, stock, lowSheet, fridgeSheet]);
+  const name = `Mamalu stock report ${from || 'start'} to ${to || todayIso}.xlsx`;
+  res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  res.setHeader('Content-Disposition', `attachment; filename="${name}"`);
+  res.send(file);
 });
 
 // Everything that happened to one product: its sales, plus stock coming in and going out.
