@@ -58,6 +58,22 @@ const server = app.listen(PORT, HOST, () => {
   console.log(`Mamalu POS running at http://localhost:${PORT}`);
 });
 
+// Started twice? The first copy is still running (maybe an older version), so say so plainly.
+server.on('error', (err) => {
+  if (err.code === 'EADDRINUSE') {
+    console.log('\n==============================================================');
+    console.log('  Mamalu POS is ALREADY RUNNING in another window.');
+    console.log('  The browser is showing that one, which may be an older version.');
+    console.log('');
+    console.log('  To use the newest version: close ALL the black Mamalu POS');
+    console.log('  windows (or restart the computer), then start it again once.');
+    console.log('==============================================================\n');
+    closeDb();
+    process.exit(1);
+  }
+  throw err;
+});
+
 // Save all data into data/mamalupos.db before the app stops.
 // SIGINT = Ctrl+C, SIGHUP = closing the command window on Windows,
 // SIGBREAK = Ctrl+Break on Windows, SIGTERM = asked to stop by the system.
