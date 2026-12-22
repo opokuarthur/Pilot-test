@@ -8,7 +8,7 @@ const EMBLEM_WIDTH = 1120 * UNIT;
 const EMBLEM_HEIGHT = 456 * UNIT;
 const FOV = 32;
 const ASSEMBLE_SECONDS = 2.6;
-const EXIT_SECONDS = 1.15;
+const EXIT_SECONDS = 0.75;
 
 const easeOut = (t: number) => 1 - (1 - t) ** 4;
 const easeIn = (t: number) => t ** 3;
@@ -97,6 +97,7 @@ function buildPieces(material: THREE.Material): Piece[] {
 
 export type EmblemScene = {
   setDark: (dark: boolean) => void;
+  start: () => void;
   exit: () => Promise<void>;
   dispose: () => void;
 };
@@ -184,6 +185,7 @@ export function createEmblemScene(canvas: HTMLCanvasElement, flash: () => number
   window.addEventListener("pointercancel", onUp);
 
   let assembled = reducedMotion ? 1 : 0;
+  let started = false;
   let exiting = false;
   let exited = 0;
   let finishExit: (() => void) | null = null;
@@ -196,7 +198,7 @@ export function createEmblemScene(canvas: HTMLCanvasElement, flash: () => number
     const dt = Math.min(0.05, (now - last) / 1000);
     last = now;
 
-    assembled = Math.min(1, assembled + dt / ASSEMBLE_SECONDS);
+    if (started) assembled = Math.min(1, assembled + dt / ASSEMBLE_SECONDS);
     if (exiting) exited = Math.min(1, exited + dt / EXIT_SECONDS);
     if (!dragging) {
       velocity += (IDLE - velocity) * Math.min(1, dt * 1.6);
@@ -234,6 +236,9 @@ export function createEmblemScene(canvas: HTMLCanvasElement, flash: () => number
 
   return {
     setDark,
+    start: () => {
+      started = true;
+    },
     exit: () =>
       new Promise((resolve) => {
         if (reducedMotion) return resolve();

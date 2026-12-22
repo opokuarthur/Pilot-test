@@ -1,14 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { EmblemScene } from "@/lib/emblem-scene";
 import { SECTIONS, SOCIALS } from "@/lib/site";
+import { useLoading } from "./Loader";
 import { useFlash } from "./Weather";
 
 export default function Entrance() {
-  const router = useRouter();
+  const { loading, hold, onLeave } = useLoading();
   const flash = useFlash();
   const stage = useRef<HTMLCanvasElement>(null);
   const scene = useRef<EmblemScene | null>(null);
@@ -17,38 +17,48 @@ export default function Entrance() {
 
   useEffect(() => {
     let cancelled = false;
+    const release = hold();
+    const settle = (result: "3d" | "flat") => {
+      setView(result);
+      release();
+    };
     const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
     const applyTheme = () => scene.current?.setDark(darkMode.matches);
     darkMode.addEventListener("change", applyTheme);
     import("@/lib/emblem-scene")
       .then(({ createEmblemScene }) => {
         if (cancelled || !stage.current) return;
-        scene.current = createEmblemScene(stage.current, flash, () => setView("3d"));
+        scene.current = createEmblemScene(stage.current, flash, () => settle("3d"));
         applyTheme();
       })
       .catch(() => {
-        if (!cancelled) setView("flat");
+        if (!cancelled) settle("flat");
       });
     return () => {
       cancelled = true;
+      release();
       darkMode.removeEventListener("change", applyTheme);
       scene.current?.dispose();
       scene.current = null;
     };
-  }, [flash]);
+  }, [flash, hold]);
 
-  const enter = async (e: MouseEvent, href: string) => {
-    // Let people open a section in a new tab, and skip the show without 3D.
-    if (e.metaKey || e.ctrlKey || e.shiftKey || !scene.current) return;
-    e.preventDefault();
-    if (leaving) return;
-    setLeaving(true);
-    await scene.current.exit();
-    router.push(href);
-  };
+  // The wings assemble only once the loader has lifted.
+  useEffect(() => {
+    if (!loading && view === "3d") scene.current?.start();
+  }, [loading, view]);
+
+  useEffect(
+    () =>
+      onLeave(async () => {
+        setLeaving(true);
+        await scene.current?.exit();
+      }),
+    [onLeave],
+  );
 
   return (
-    <main className={`entrance is-${view}${leaving ? " is-leaving" : ""}`}>
+    <main className={`entrance is-${view}${loading ? " is-waiting" : ""}${leaving ? " is-leaving" : ""}`}>
       <canvas ref={stage} className="stage" aria-hidden="true" />
       {view === "flat" && <div className="emblem flat-emblem" />}
       <div className="threshold">
@@ -56,7 +66,7 @@ export default function Entrance() {
         <p className="motto">Defined by distinction.</p>
         <nav className="menu" aria-label="Main">
           {SECTIONS.map(({ slug, label }) => (
-            <Link key={slug} href={`/${slug}`} onClick={(e) => enter(e, `/${slug}`)}>
+            <Link key={slug} href={`/${slug}`}>
               {label}
             </Link>
           ))}

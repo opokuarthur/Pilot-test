@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import Loader from "@/components/Loader";
 import Weather from "@/components/Weather";
 import "@fontsource/gfs-neohellenic/400.css";
 import "@fontsource/gfs-neohellenic/700.css";
@@ -23,7 +24,12 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <Weather>{children}</Weather>
+        <Weather>
+          <Loader>{children}</Loader>
+        </Weather>
+        <noscript>
+          <style>{".loader { display: none; }"}</style>
+        </noscript>
       </body>
     </html>
   );
