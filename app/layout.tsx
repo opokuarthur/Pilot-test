@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "@fontsource/gfs-neohellenic/400.css";
 import "@fontsource/gfs-neohellenic/700.css";
+import "@fontsource/ballet/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,13 @@ export const metadata: Metadata = {
   description: "ARISTÉRA. Defined by distinction.",
   icons: { icon: "/emblem.svg" },
 };
-export const viewport: Viewport = { themeColor: "#260b16", viewportFit: "cover" };
+export const viewport: Viewport = {
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0b0c" },
+  ],
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

@@ -24,7 +24,7 @@ type Piece = {
 /** A dark studio with a few strip lights, so the metal has something to reflect. */
 function studioEnvironment(renderer: THREE.WebGLRenderer) {
   const studio = new THREE.Scene();
-  studio.background = new THREE.Color(0x12060a);
+  studio.background = new THREE.Color(0x0a0a0b);
   const geometry = new THREE.PlaneGeometry(1, 1);
   const panel = (color: number, power: number, pos: [number, number, number], size: [number, number]) => {
     const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
@@ -35,13 +35,13 @@ function studioEnvironment(renderer: THREE.WebGLRenderer) {
     mesh.lookAt(0, 0, 0);
     studio.add(mesh);
   };
-  panel(0xfff1d8, 9, [0, 7, 3], [9, 2]);
-  panel(0xffffff, 7, [-7, 1.5, 4], [1.2, 7]);
-  panel(0xffd9b0, 5, [7, 0, 4], [2, 6]);
-  panel(0xa8505a, 1.4, [0, -6, 2], [9, 2]);
-  panel(0xfff1d8, 2.2, [1.5, 1, 9], [5, 2.5]);
+  panel(0xffffff, 9, [0, 7, 3], [9, 2]);
+  panel(0xffffff, 8, [-7, 1.5, 4], [1.2, 7]);
+  panel(0xffffff, 5, [7, 0, 4], [2, 6]);
+  panel(0xffffff, 1.2, [0, -6, 2], [9, 2]);
+  panel(0xffffff, 1, [1.5, 1, 9], [4, 2]);
   panel(0xffffff, 6, [5, 3, -6], [2, 6]);
-  panel(0xffd9b0, 5, [-5, 0, -7], [3, 5]);
+  panel(0xffffff, 5, [-5, 0, -7], [3, 5]);
   const pmrem = new THREE.PMREMGenerator(renderer);
   const target = pmrem.fromScene(studio, 0.02);
   pmrem.dispose();
@@ -94,7 +94,11 @@ function buildPieces(material: THREE.Material): Piece[] {
   });
 }
 
-export type EmblemScene = { exit: () => Promise<void>; dispose: () => void };
+export type EmblemScene = {
+  setDark: (dark: boolean) => void;
+  exit: () => Promise<void>;
+  dispose: () => void;
+};
 
 /** Throws if WebGL is unavailable; the caller shows the flat emblem instead. */
 export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void): EmblemScene {
@@ -108,13 +112,15 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
   scene.environment = environment.texture;
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
-  const material = new THREE.MeshPhysicalMaterial({
-    color: 0xe0a21c,
-    metalness: 1,
-    roughness: 0.24,
-    clearcoat: 0.35,
-    clearcoatRoughness: 0.15,
-  });
+  const material = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.12 });
+  const setDark = (dark: boolean) => {
+    // Polished black on the white page; glazed white marble on the dark one.
+    material.color.set(dark ? 0xf4f2ee : 0x050506);
+    material.metalness = dark ? 0 : 0.2;
+    material.roughness = dark ? 0.5 : 0.3;
+    scene.environmentIntensity = dark ? 1.15 : 0.9;
+  };
+  setDark(false);
   const pieces = buildPieces(material);
   const emblem = new THREE.Group();
   pieces.forEach((p) => emblem.add(p.mesh));
@@ -132,7 +138,7 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
     const viewHeight = Math.max(viewWidth / camera.aspect, 4.6);
     camera.position.z = viewHeight / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.updateProjectionMatrix();
-    emblem.position.y = viewHeight * 0.12;
+    emblem.position.y = viewHeight * 0.2;
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -224,6 +230,7 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
   renderer.setAnimationLoop(frame); // pauses by itself in background tabs
 
   return {
+    setDark,
     exit: () =>
       new Promise((resolve) => {
         if (reducedMotion) return resolve();

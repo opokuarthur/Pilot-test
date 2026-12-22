@@ -60,11 +60,12 @@ const paths = pieces.map((d) => `<path d="${d}"/>`).join("");
 const wrap = (vb, inner) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" fill-rule="evenodd">${inner}</svg>\n`;
 
-writeFileSync("public/emblem.svg", wrap("36 80 1132 474", `<g fill="#d8a62a">${paths}</g>`));
-// Half-drop repeat, like a woven jacquard.
+writeFileSync("public/emblem.svg", wrap("36 80 1132 474", `<style>path{fill:#0b0b0c}@media(prefers-color-scheme:dark){path{fill:#f6f4f0}}</style>${paths}`));
+// Both are used as CSS masks, so the page sets their colour; the style above is
+// for the browser tab icon. Half-drop repeat, like a woven jacquard.
 writeFileSync(
   "public/pattern.svg",
-  wrap("0 0 1800 1300", `<g fill="#f1e6d6">${["-152 20", "748 670", "-1052 670"].map((t) => `<g transform="translate(${t})">${paths}</g>`).join("")}</g>`),
+  wrap("0 0 1800 1300", `<g>${["-152 20", "748 670", "-1052 670"].map((t) => `<g transform="translate(${t})">${paths}</g>`).join("")}</g>`),
 );
 writeFileSync(
   "lib/emblem.ts",
