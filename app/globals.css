@@ -28,22 +28,14 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
   mask: url("/emblem.svg") center / contain no-repeat;
 }
 
+.sky { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; pointer-events: none; }
+
+/* Proportions follow the reference: emblem near the top, menu mid-screen, socials low. */
 .entrance {
   position: relative;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
   height: 100svh;
-  min-height: 38rem;
+  min-height: 34rem;
   overflow: hidden;
-}
-.pattern {
-  position: absolute;
-  inset: 0;
-  background: var(--ink);
-  -webkit-mask: url("/pattern.svg") center / 380px;
-  mask: url("/pattern.svg") center / 380px;
-  opacity: 0.045;
 }
 .stage {
   position: absolute;
@@ -61,45 +53,58 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 .flat-emblem {
   position: absolute;
   left: 50%;
-  top: 30%;
-  width: min(86vw, 40rem);
+  top: 18%;
+  height: 11.5%;
   transform: translate(-50%, -50%);
 }
 
-.masthead, .threshold { position: relative; pointer-events: none; }
-.masthead {
-  display: flex;
-  justify-content: space-between;
-  padding: max(1rem, env(safe-area-inset-top)) 1.5rem 0;
-  font-size: 1.0625rem;
-}
-.masthead h1 { font-size: inherit; line-height: inherit; }
-.threshold {
-  display: grid;
-  justify-items: center;
-  padding: 0 1rem max(0.75rem, env(safe-area-inset-bottom));
-}
+.threshold { position: absolute; inset: 0; pointer-events: none; }
+.threshold > * { position: absolute; left: 50%; transform: translateX(-50%); }
 .threshold a { pointer-events: auto; }
-
-/* Two staggered lines in the brand's own script, written on as the wings land. */
+.threshold, .soon, .sound { text-shadow: 0 0 0.6em var(--ground), 0 0 1.4em var(--ground); }
+.unseen { width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .motto {
-  font-family: "Ballet", "Snell Roundhand", cursive;
-  font-size: clamp(3.4rem, min(15.5vw, 11.5svh), 6rem);
-  line-height: 1;
+  top: 26.5%;
+  padding: 0 0.3em;
+  font-family: "Imperial Script", "Snell Roundhand", cursive;
+  font-size: 2.375rem;
+  line-height: 1.2;
   white-space: nowrap;
-  translate: 0.55em; /* the swash hangs out to the left */
-  -webkit-text-stroke: 0.012em;
+  -webkit-text-stroke: 0.01em;
+  animation: write 1.8s 1.6s cubic-bezier(0.5, 0.1, 0.4, 1) both;
 }
-.motto span {
-  display: block;
-  animation: write 1.3s 1.3s cubic-bezier(0.5, 0.1, 0.4, 1) both;
-}
-.motto span:first-child { margin-left: -0.6em; }
-.motto span:last-child { margin: -0.12em 0 0 0.9em; animation-delay: 2.2s; }
 @keyframes write {
-  from { clip-path: inset(-60% 115% -60% -25%); }
-  to { clip-path: inset(-60% -15% -60% -25%); }
+  from { clip-path: inset(-30% 100% -30% 0); }
+  to { clip-path: inset(-30% 0 -30% 0); }
 }
+.threshold .menu {
+  top: 40%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  font-size: 1.125rem;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.threshold .menu a { padding: 0.2rem 0.75rem; }
+.socials { top: 76%; display: flex; gap: 0.25rem; padding: 0; list-style: none; }
+.socials a, .socials span { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.socials svg { width: 1.25rem; fill: currentColor; filter: drop-shadow(0 0 5px var(--ground)); }
+.socials span { opacity: 0.5; }
+.founded { bottom: max(1.1rem, env(safe-area-inset-bottom)); font-size: 1rem; white-space: nowrap; }
+.sound {
+  position: fixed;
+  left: 0.75rem;
+  bottom: max(0.5rem, env(safe-area-inset-bottom));
+  padding: 0.6rem 0.75rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  cursor: pointer;
+}
+.sound:focus-visible { outline: 2px solid; }
 
 .menu {
   display: flex;
@@ -109,22 +114,16 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
   font-size: 1.375rem;
   font-weight: 700;
 }
-.threshold .menu { margin-top: clamp(1.25rem, 4svh, 2.5rem); }
 .menu a {
   padding: 0.45rem 0.25rem;
   text-decoration: none;
-  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.45rem) / 0 2px no-repeat;
+  background: linear-gradient(currentColor, currentColor) 0 calc(100% - 0.3rem) / 0 2px no-repeat;
   transition: background-size 0.3s;
 }
 .menu a:hover, .menu a[aria-current] { background-size: 100% 2px; }
 
-.socials { display: flex; gap: 0.5rem; padding: 0; margin-top: 0.5rem; list-style: none; }
-.socials a, .socials span { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
-.socials svg { width: 1.375rem; fill: currentColor; }
-.socials span { opacity: 0.4; }
-
-.masthead, .threshold, .pattern { transition: opacity 0.5s; }
-.is-leaving .masthead, .is-leaving .threshold, .is-leaving .pattern { opacity: 0; }
+.threshold { transition: opacity 0.5s; }
+.is-leaving .threshold { opacity: 0; }
 
 .soon {
   min-height: 100svh;
@@ -140,5 +139,5 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 .soon .menu { margin-top: 2rem; }
 
 @media (prefers-reduced-motion: reduce) {
-  *, .motto span { transition: none !important; animation: none !important; }
+  *, .motto { transition: none !important; animation: none !important; }
 }

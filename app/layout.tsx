@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
+import Weather from "@/components/Weather";
 import "@fontsource/gfs-neohellenic/400.css";
 import "@fontsource/gfs-neohellenic/700.css";
-import "@fontsource/ballet/400.css";
+import "@fontsource/imperial-script/400.css";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -21,7 +22,9 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <Weather>{children}</Weather>
+      </body>
     </html>
   );
 }

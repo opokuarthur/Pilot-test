@@ -5,10 +5,12 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { EmblemScene } from "@/lib/emblem-scene";
 import { SECTIONS, SOCIALS } from "@/lib/site";
+import { useFlash } from "./Weather";
 
 export default function Entrance() {
   const router = useRouter();
-  const canvas = useRef<HTMLCanvasElement>(null);
+  const flash = useFlash();
+  const stage = useRef<HTMLCanvasElement>(null);
   const scene = useRef<EmblemScene | null>(null);
   const [view, setView] = useState<"loading" | "3d" | "flat">("loading");
   const [leaving, setLeaving] = useState(false);
@@ -20,8 +22,8 @@ export default function Entrance() {
     darkMode.addEventListener("change", applyTheme);
     import("@/lib/emblem-scene")
       .then(({ createEmblemScene }) => {
-        if (cancelled || !canvas.current) return;
-        scene.current = createEmblemScene(canvas.current, () => setView("3d"));
+        if (cancelled || !stage.current) return;
+        scene.current = createEmblemScene(stage.current, flash, () => setView("3d"));
         applyTheme();
       })
       .catch(() => {
@@ -33,7 +35,7 @@ export default function Entrance() {
       scene.current?.dispose();
       scene.current = null;
     };
-  }, []);
+  }, [flash]);
 
   const enter = async (e: MouseEvent, href: string) => {
     // Let people open a section in a new tab, and skip the show without 3D.
@@ -47,18 +49,11 @@ export default function Entrance() {
 
   return (
     <main className={`entrance is-${view}${leaving ? " is-leaving" : ""}`}>
-      <div className="pattern" aria-hidden="true" />
-      <canvas ref={canvas} className="stage" aria-hidden="true" />
+      <canvas ref={stage} className="stage" aria-hidden="true" />
       {view === "flat" && <div className="emblem flat-emblem" />}
-      <header className="masthead">
-        <h1>ARISTÉRA</h1>
-        <span>EST. MMXXVI</span>
-      </header>
       <div className="threshold">
-        <p className="motto">
-          <span>Defined by </span>
-          <span>Distinction.</span>
-        </p>
+        <h1 className="unseen">ARISTÉRA</h1>
+        <p className="motto">Defined by distinction.</p>
         <nav className="menu" aria-label="Main">
           {SECTIONS.map(({ slug, label }) => (
             <Link key={slug} href={`/${slug}`} onClick={(e) => enter(e, `/${slug}`)}>
@@ -86,6 +81,7 @@ export default function Entrance() {
             );
           })}
         </ul>
+        <p className="founded">EST. MMXXVI</p>
       </div>
     </main>
   );

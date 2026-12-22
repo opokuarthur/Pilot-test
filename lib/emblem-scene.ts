@@ -5,6 +5,7 @@ import { EMBLEM_CENTER, EMBLEM_PIECES } from "./emblem";
 
 const UNIT = 1 / 200; // artwork px -> world units
 const EMBLEM_WIDTH = 1120 * UNIT;
+const EMBLEM_HEIGHT = 456 * UNIT;
 const FOV = 32;
 const ASSEMBLE_SECONDS = 2.6;
 const EXIT_SECONDS = 1.15;
@@ -101,7 +102,7 @@ export type EmblemScene = {
 };
 
 /** Throws if WebGL is unavailable; the caller shows the flat emblem instead. */
-export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void): EmblemScene {
+export function createEmblemScene(canvas: HTMLCanvasElement, flash: () => number, onReady: () => void): EmblemScene {
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -113,12 +114,15 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
 
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 100);
   const material = new THREE.MeshPhysicalMaterial({ clearcoat: 1, clearcoatRoughness: 0.12 });
+  let light = 1;
+  let backlight = 0; // how far lightning behind it drops the emblem into shadow
   const setDark = (dark: boolean) => {
     // Polished black on the white page; glazed white marble on the dark one.
     material.color.set(dark ? 0xf4f2ee : 0x050506);
     material.metalness = dark ? 0 : 0.2;
     material.roughness = dark ? 0.5 : 0.3;
-    scene.environmentIntensity = dark ? 1.15 : 0.9;
+    light = dark ? 1.15 : 0.9;
+    backlight = dark ? 0.75 : 0;
   };
   setDark(false);
   const pieces = buildPieces(material);
@@ -132,13 +136,11 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    // Fill most of a phone's width, but stay modest on a wide screen.
-    const share = Math.min(0.86, Math.max(0.5, 1.02 - 0.3 * camera.aspect));
-    const viewWidth = EMBLEM_WIDTH / share;
-    const viewHeight = Math.max(viewWidth / camera.aspect, 4.6);
+    // About a ninth of the screen's height, but never wider than a narrow phone.
+    const viewHeight = Math.max(EMBLEM_HEIGHT / 0.115, EMBLEM_WIDTH / 0.7 / camera.aspect);
     camera.position.z = viewHeight / 2 / Math.tan((FOV * Math.PI) / 360);
     camera.updateProjectionMatrix();
-    emblem.position.y = viewHeight * 0.2;
+    emblem.position.y = viewHeight * 0.32; // centred 18% down
   };
   const observer = new ResizeObserver(resize);
   observer.observe(canvas);
@@ -210,13 +212,14 @@ export function createEmblemScene(canvas: HTMLCanvasElement, onReady: () => void
     const burst = easeIn(exited);
     for (const { mesh, home, scatter, spin, delay } of pieces) {
       const away = 1 - easeOut(clamp01((assembled - delay) / 0.58));
-      mesh.position.copy(home).addScaledVector(scatter, away + burst * 1.8);
+      mesh.position.copy(home).addScaledVector(scatter, away * 3 + burst * 1.8);
       const turn = away + burst;
       mesh.rotation.set(spin.x * turn, spin.y * turn, spin.z * turn);
       mesh.scale.setScalar(1 - away * 0.85);
     }
     emblem.position.z = burst * camera.position.z * 0.9;
 
+    scene.environmentIntensity = light * (1 - backlight * flash());
     renderer.render(scene, camera);
     if (!ready) {
       ready = true;
