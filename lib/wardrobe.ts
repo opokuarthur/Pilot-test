@@ -1,8 +1,9 @@
-// The clothes. Images live in public/garments/<slug>-front.webp and -back.webp:
-// square, transparent, front and back lined up. The current ones are drawn stand-ins;
-// replace a file under the same name and the 3D piece updates by itself.
+// The clothes. Images live in public/garments/<slug>-<view>.webp: square, transparent,
+// every view of a piece at the same scale and starting at the same height.
+// They are cut out of the brand's Instagram photos; to improve one, replace the file.
 
-export type Piece = { slug: string; name: string; colour: string; category: string };
+export type View = "front" | "back" | "left" | "right";
+export type Piece = { slug: string; name: string; colour: string; category: string; views?: View[] };
 
 export const CATEGORIES = [
   { slug: "jackets", label: "Jackets", face: "black-eagle-jacket" },
@@ -12,6 +13,8 @@ export const CATEGORIES = [
   { slug: "caps", label: "Caps", face: "black-eagle-cap" },
   { slug: "socks", label: "Socks", face: "eagle-crew-socks" },
 ];
+
+const ALL_ROUND: View[] = ["front", "left", "back", "right"];
 
 export const PIECES: Piece[] = [
   { category: "jackets", slug: "black-eagle-jacket", name: "Eagle Work Jacket", colour: "Black and gold" },
@@ -26,13 +29,16 @@ export const PIECES: Piece[] = [
   { category: "sets", slug: "sculpt-flare-set", name: "Long Sleeve and Flare Set", colour: "Grey" },
   { category: "sets", slug: "sculpt-short-set", name: "Tee and Short Set", colour: "Grey" },
   { category: "caps", slug: "black-eagle-cap", name: "Eagle Cap", colour: "Black" },
-  { category: "caps", slug: "two-tone-trucker", name: "Eagle Trucker", colour: "White and black" },
-  { category: "caps", slug: "white-trucker", name: "Eagle Trucker", colour: "White" },
-  { category: "caps", slug: "camo-script-cap", name: "Script Cap", colour: "Camo and gold" },
-  { category: "caps", slug: "burgundy-script-cap", name: "Script Cap", colour: "Burgundy and gold" },
-  { category: "caps", slug: "black-script-cap", name: "Script Cap", colour: "Black and gold" },
-  { category: "socks", slug: "eagle-crew-socks", name: "Eagle Crew Socks", colour: "Cream" },
+  { category: "caps", slug: "two-tone-trucker", name: "Eagle Trucker", colour: "White and black", views: ALL_ROUND },
+  { category: "caps", slug: "white-trucker", name: "Eagle Trucker", colour: "White", views: ALL_ROUND },
+  { category: "caps", slug: "camo-script-cap", name: "Script Cap", colour: "Camo and gold", views: ALL_ROUND },
+  { category: "caps", slug: "burgundy-script-cap", name: "Script Cap", colour: "Burgundy and gold", views: ALL_ROUND },
+  { category: "caps", slug: "black-script-cap", name: "Script Cap", colour: "Black and gold", views: ALL_ROUND },
+  { category: "socks", slug: "eagle-crew-socks", name: "Eagle Crew Socks", colour: "Cream", views: ["front"] },
 ];
 
-export const imageOf = (slug: string, side: "front" | "back") =>
-  `${process.env.NEXT_PUBLIC_ASSET_BASE ?? ""}/garments/${slug}-${side}.webp`;
+export const imageOf = (slug: string, view: View) =>
+  `${process.env.NEXT_PUBLIC_ASSET_BASE ?? ""}/garments/${slug}-${view}.webp`;
+
+export const viewsOf = (slug: string): View[] =>
+  PIECES.find((p) => p.slug === slug)?.views ?? ["front", "back"];

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClosetScene } from "@/lib/closet-scene";
-import { CATEGORIES, PIECES, imageOf } from "@/lib/wardrobe";
+import { CATEGORIES, PIECES, imageOf, viewsOf } from "@/lib/wardrobe";
 import { useLoading } from "./Loader";
 import { useFlash } from "./Weather";
 
@@ -149,7 +149,7 @@ export default function Closet() {
           <h2 id="piece-name">{piece.name}</h2>
           <p>{piece.colour}</p>
           <p className="pending">Price and sizes coming soon.</p>
-          {!flat && (
+          {!flat && viewsOf(piece.slug).length > 1 && (
             <button type="button" className="action" onClick={() => scene.current?.turn()}>
               Turn it around
             </button>

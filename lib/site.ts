@@ -1,7 +1,6 @@
 export const SECTIONS = [
   { slug: "shop", label: "Shop" },
   { slug: "catalog", label: "Catalog" },
-  { slug: "wardrobe", label: "3D Wardrobe" },
   { slug: "lookbook", label: "Lookbook" },
   { slug: "contact", label: "Contact" },
 ] as const;

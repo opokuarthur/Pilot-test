@@ -1,10 +1,10 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { imageOf } from "./wardrobe";
+import { imageOf, viewsOf, type View } from "./wardrobe";
 
 const SIZE = 3; // width and height of a garment image in world units
 const GRID = 72;
-const DEPTH = 0.2;
+const ANGLE: Record<View, number> = { front: 0, left: -Math.PI / 2, back: Math.PI, right: Math.PI / 2 };
 
 const loadImage = (src: string) =>
   new Promise<HTMLImageElement>((resolve, reject) => {
@@ -27,7 +27,7 @@ function distances(field: Float32Array, n: number) {
 }
 
 /** Puffs a flat cut-out up into a rounded half: thickest in the middle, zero at the edges. */
-function inflate(image: HTMLImageElement, back: boolean) {
+function inflate(image: CanvasImageSource, angle: number, round: boolean) {
   const fine = 4; // measure the outline more finely than the mesh, so edges stay smooth
   const n = GRID * fine + 1;
   const canvas = document.createElement("canvas");
@@ -47,7 +47,8 @@ function inflate(image: HTMLImageElement, back: boolean) {
 
   const m = GRID + 1;
   let height = new Float32Array(m * m);
-  const reach = 11 * fine;
+  const reach = (round ? 20 : 11) * fine; // caps are rounder than clothes on a hanger
+  const depth = round ? 0.55 : 0.2;
   for (let y = 0; y < m; y++)
     for (let x = 0; x < m; x++) {
       const i = y * fine * n + x * fine;
@@ -66,8 +67,8 @@ function inflate(image: HTMLImageElement, back: boolean) {
   }
   const geometry = new THREE.PlaneGeometry(SIZE, SIZE, GRID, GRID);
   const position = geometry.attributes.position;
-  for (let i = 0; i < position.count; i++) position.setZ(i, height[i] * DEPTH);
-  if (back) geometry.rotateY(Math.PI);
+  for (let i = 0; i < position.count; i++) position.setZ(i, height[i] * depth);
+  geometry.rotateY(angle);
   geometry.computeVertexNormals();
   // Where the hook should meet it: the highest filled row.
   const top = Math.floor(Math.max(0, inside.findIndex((d) => d > 0)) / n);
@@ -79,7 +80,9 @@ type Hung = {
   slug: string;
   group: THREE.Group;
   body: THREE.Group;
-  materials: THREE.MeshLambertMaterial[];
+  views: { material: THREE.MeshLambertMaterial; mesh: THREE.Mesh; angle: number }[];
+  allRound: boolean;
+  frontOnly: boolean;
   dispose: () => void;
 };
 
@@ -106,8 +109,8 @@ export function createClosetScene(
   const pmrem = new THREE.PMREMGenerator(renderer);
   const room = pmrem.fromScene(new RoomEnvironment(), 0.04);
   pmrem.dispose();
-  const key = new THREE.DirectionalLight(0xffffff, 1.7);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x9a9aa4, 1.6));
+  const key = new THREE.DirectionalLight(0xffffff, 1.15);
+  scene.add(new THREE.HemisphereLight(0xffffff, 0xc4c4cc, 2.2));
   key.position.set(-2.5, 3, 6);
   const bolt = new THREE.DirectionalLight(0xe9edff, 0);
   bolt.position.set(4, 5, -2);
@@ -158,31 +161,48 @@ export function createClosetScene(
   let glowPower = 0.5;
 
   const build = async (slug: string): Promise<Hung> => {
-    const images = await Promise.all([loadImage(imageOf(slug, "front")), loadImage(imageOf(slug, "back"))]);
+    const names = viewsOf(slug);
+    const allRound = names.length === 4;
+    const frontOnly = names.length === 1;
+    const images: { image: HTMLImageElement | HTMLCanvasElement; angle: number }[] = await Promise.all(
+      names.map(async (view) => ({ image: await loadImage(imageOf(slug, view)), angle: ANGLE[view] })),
+    );
+    if (frontOnly) {
+      // No photo of the back: close the shape with the front flipped. It is never turned far enough to see.
+      const flipped = document.createElement("canvas");
+      const { image } = images[0];
+      flipped.width = image.width;
+      flipped.height = image.height;
+      const context = flipped.getContext("2d")!;
+      context.scale(-1, 1);
+      context.drawImage(image, -image.width, 0);
+      images.push({ image: flipped, angle: Math.PI });
+    }
     const group = new THREE.Group();
     const body = new THREE.Group();
     group.add(body);
-    const materials: THREE.MeshLambertMaterial[] = [];
+    const views: Hung["views"] = [];
     const trash: { dispose: () => void }[] = [];
     let top = 0;
     let split = false;
-    images.forEach((image, i) => {
-      const half = inflate(image, i === 1);
+    images.forEach(({ image, angle }, i) => {
+      const half = inflate(image, angle, allRound);
       if (i === 0) ({ top, split } = half);
       const map = new THREE.Texture(image);
       map.colorSpace = THREE.SRGBColorSpace;
       map.anisotropy = 8;
       map.needsUpdate = true;
       const material = new THREE.MeshLambertMaterial({ map, alphaTest: 0.5, alphaToCoverage: true });
-      body.add(new THREE.Mesh(half.geometry, material));
-      materials.push(material);
+      const mesh = new THREE.Mesh(half.geometry, material);
+      body.add(mesh);
+      views.push({ material, mesh, angle });
       trash.push(half.geometry, map, material);
     });
     const hook = new THREE.Mesh(hookGeometry, steel);
     const stem = new THREE.Mesh(stemGeometry, steel);
     const drop = 0.34;
     stem.position.y = -0.18;
-    stem.scale.y = drop - 0.1;
+    stem.scale.y = drop - 0.17;
     group.add(hook, stem);
     if (split) {
       const bar = new THREE.Mesh(stemGeometry, steel);
@@ -195,7 +215,7 @@ export function createClosetScene(
       group.add(pivot);
     }
     body.position.y = -drop - top;
-    return { slug, group, body, materials, dispose: () => trash.forEach((t) => t.dispose()) };
+    return { slug, group, body, views, allRound, frontOnly, dispose: () => trash.forEach((t) => t.dispose()) };
   };
 
   const clear = () => {
@@ -307,6 +327,11 @@ export function createClosetScene(
         spin += spinVelocity * dt;
         spinVelocity *= Math.exp(-2.2 * dt);
       }
+      if (pieces[frontOf]?.allRound && spinTarget === null && Math.abs(spinVelocity) < 1.2) {
+        const side = Math.PI / 2; // come to rest on a photographed side, never between two
+        spin += (Math.round(spin / side) * side - spin) * ease(5, dt);
+      }
+      if (pieces[frontOf]?.frontOnly) spin += (THREE.MathUtils.clamp(spin, -0.9, 0.9) - spin) * ease(9, dt);
     } else if (!opened) spin += (Math.round(spin / (Math.PI * 2)) * Math.PI * 2 - spin) * ease(7, dt);
 
     const nearest = clampIndex(Math.round(current));
@@ -336,7 +361,11 @@ export function createClosetScene(
       const turn = face + (i === frontOf ? spin : 0);
       piece.group.children.forEach((child) => (child.rotation.y = turn));
       const shade = 1 - 0.42 * near * (1 - isOpen);
-      piece.materials.forEach((m) => m.color.setScalar(shade));
+      piece.views.forEach(({ material, mesh, angle }) => {
+        material.color.setScalar(shade);
+        // Photographed from four sides: show whichever one faces you.
+        if (piece.allRound) mesh.visible = Math.cos(turn + angle) > Math.SQRT1_2;
+      });
     });
     rail.visible = openness < 0.97;
     rail.position.y = railY + openness * 2.2;
@@ -374,7 +403,8 @@ export function createClosetScene(
     },
     turn: () => {
       spinVelocity = 0;
-      spinTarget = (Math.round(spin / Math.PI) + 1) * Math.PI;
+      const step = pieces[frontOf]?.allRound ? Math.PI / 2 : Math.PI;
+      spinTarget = (Math.round(spin / step) + 1) * step;
     },
     setDark: (dark) => {
       steel.color.set(dark ? 0xdfe3ea : 0x2a2b30);
