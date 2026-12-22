@@ -158,9 +158,9 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 
 /* The shop is always white, whatever the device theme. Doubled :root so it wins. */
 :root:root:has(.closet) { color-scheme: light; --ground: #ffffff; --ink: #0b0b0c; }
-.closet { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; }
-.closet button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-shadow: inherit; }
-.closet button:focus-visible { outline: 2px solid; outline-offset: 2px; }
+.closet { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; container-type: size; }
+.closet button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+.closet :is(button, a):focus-visible { outline: 2px solid; outline-offset: 2px; }
 .rail {
   position: absolute;
   inset: 0;
@@ -171,23 +171,30 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 }
 .rail[hidden] { display: none; }
 .rail:active { cursor: grabbing; }
-.flat-piece { position: absolute; left: 50%; top: 14%; height: 52%; transform: translateX(-50%); }
-.closet-head {
+.flat-piece { position: absolute; left: 50%; top: 18%; height: 45%; transform: translateX(-50%); }
+
+.closet-head, .closet-title {
   position: absolute;
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 1rem;
-  padding: max(0.9rem, env(safe-area-inset-top)) 1.25rem 0;
-  pointer-events: none;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0 1rem;
 }
-.closet-head > * { pointer-events: auto; }
-.closet-head .emblem { width: 6rem; }
-.closet-head h1 { font-size: 1.75rem; line-height: 1; }
-.closet-head button { margin-left: auto; padding: 0.6rem 0; text-decoration: underline; text-underline-offset: 0.25em; }
+.closet-head { height: 3.75rem; }
+.closet-head .emblem { flex: none; width: 5rem; }
+.closet-head nav { display: flex; gap: 0.25rem; font-size: 1rem; }
+.closet-head nav > * { padding: 0.6rem 0.3rem; font-weight: 700; text-decoration: none; }
+.closet-head nav [aria-current], .closet-head nav > :hover { text-decoration: underline 2px; text-underline-offset: 0.35em; }
+.closet-title { top: 3.75rem; pointer-events: none; }
+.closet-title h1 { font-size: 2rem; line-height: 1; }
+.closet-title button { padding: 0.3rem 0; pointer-events: auto; }
+.closet-title button, .back { text-decoration: underline; text-underline-offset: 0.25em; }
+
 .tag {
   position: absolute;
-  inset: auto 0 5.25rem;
+  inset: auto 0 4.25rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -197,43 +204,55 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 }
 .tag > div { width: min(19rem, 60vw); }
 .tag button { pointer-events: auto; }
-.tag h2 { font-size: 1.75rem; line-height: 1.1; text-wrap: balance; }
+.tag h2 { font-size: 1.5rem; line-height: 1.1; text-wrap: balance; }
 .arrow { display: grid; place-items: center; width: 3rem; height: 3rem; }
 .arrow svg { width: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; }
 .arrow:disabled { opacity: 0.25; cursor: default; }
-.closet .action {
-  margin-top: 0.6rem;
-  padding: 0.55rem 1.4rem;
-  background: var(--ink);
-  color: var(--ground);
-  font-weight: 700;
-  text-shadow: none;
-}
+.closet .action { margin-top: 0.5rem; padding: 0.55rem 1.4rem; background: var(--ink); color: var(--ground); font-weight: 700; }
 .closets {
   position: absolute;
   inset: auto 0 max(1rem, env(safe-area-inset-bottom));
   display: flex;
   justify-content: safe center;
-  gap: 0.25rem;
-  padding: 0 1rem;
+  padding: 0 0.5rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
-.closets button { flex: none; padding: 0.55rem 0.75rem; font-weight: 700; }
+.closets button { flex: none; padding: 0.55rem 0.5rem; font-size: 1rem; font-weight: 700; }
 .closets [aria-current] { text-decoration: underline 2px; text-underline-offset: 0.35em; }
-.piece { position: absolute; top: 50%; left: 56%; width: min(24rem, 38%); transform: translateY(-50%); }
-.piece h2 { font-size: 2.75rem; line-height: 1.05; text-wrap: balance; }
-.piece p { margin-top: 0.5rem; }
-.piece .action { margin-top: 1.25rem; }
-@media (max-width: 760px) {
-  .piece { top: auto; bottom: 2.5rem; left: 1.25rem; right: 1.25rem; width: auto; transform: none; text-align: center; }
-  .piece h2 { font-size: 2rem; }
-  .piece p { margin-top: 0.2rem; }
-  .piece .action { margin-top: 0.75rem; }
-  .piece .hint { display: none; }
-  .tag { bottom: 4.75rem; }
-  .closets { padding: 0 0.5rem; }
-  .closet .closets button { padding: 0.55rem 0.5rem; font-size: 1rem; }
+
+/* An open piece: it turns inside a pale frame. The frame is sized in container units to match the 3D camera. */
+.frame { position: absolute; inset: 3.75rem 1rem 37cqh; background: #f1f1ef; }
+.back { position: absolute; top: 4rem; left: 1.5rem; padding: 0.5rem 0; }
+.views { position: absolute; top: 64.5cqh; left: 1rem; display: flex; gap: 0.5rem; }
+.views button, .colours button { width: 3.25rem; height: 3.25rem; padding: 0.25rem; background: #f1f1ef; }
+.views img, .colours img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.piece { position: absolute; top: calc(64.5cqh + 4rem); left: 1rem; right: 1rem; }
+.piece h1 { font-size: 1.75rem; line-height: 1.1; text-wrap: balance; }
+.piece:has(.colours) h1 { padding-right: 11.5rem; }
+.colours { position: absolute; right: 0; top: 0.25rem; display: flex; gap: 0.5rem; }
+.colours [aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ink); }
+.pending { margin-top: 0.35rem; }
+.hint { display: none; }
+@container (min-width: 761px) and (min-aspect-ratio: 6/5) {
+  .closet-head, .closet-title { padding: 0 2rem; }
+  .closet-head .emblem { width: 6.5rem; }
+  .closet-head nav { gap: 1.25rem; font-size: 1.125rem; }
+  .closet-title h1 { font-size: 2.25rem; }
+  .tag { bottom: 4.5rem; }
+  .tag h2 { font-size: 1.75rem; }
+  .closets button { padding: 0.55rem 0.9rem; font-size: 1.125rem; }
+  .frame { inset: 11cqh auto 10cqh calc(50% - 57cqh); width: 62cqh; }
+  .back { top: calc(11cqh + 0.5rem); left: calc(50% - 57cqh + 1rem); }
+  .views { top: 11cqh; left: calc(50% - 57cqh - 4.75rem); flex-direction: column; }
+  .views button { width: 4.25rem; height: 4.25rem; }
+  .piece { top: 24cqh; left: calc(50% + 11cqh); right: 2rem; max-width: 26rem; }
+  .piece h1, .piece:has(.colours) h1 { padding: 0; font-size: 2.75rem; line-height: 1.05; }
+  .piece p { margin-top: 0.5rem; }
+  .colours { position: static; margin-top: 1.25rem; }
+  .colours button { width: 4.25rem; height: 4.25rem; }
+  .piece .pending { margin-top: 1.25rem; }
+  .hint { display: block; }
 }
 
 .soon {

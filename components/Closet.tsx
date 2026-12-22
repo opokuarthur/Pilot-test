@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClosetScene } from "@/lib/closet-scene";
+import { SECTIONS } from "@/lib/site";
 import { CATEGORIES, PIECES, imageOf, viewsOf } from "@/lib/wardrobe";
 import { useLoading } from "./Loader";
 
@@ -123,60 +124,94 @@ export default function Closet() {
   }, [route, step, go]);
 
   const piece = PIECES.find((p) => p.slug === route.piece);
+  const colours = piece ? PIECES.filter((p) => p.category === piece.category && p.name === piece.name) : [];
   return (
-    <main className={`closet${piece ? " is-open" : ""}`}>
+    <main className="closet">
+      {piece && <div className="frame" />}
       <canvas ref={canvas} className="rail" aria-hidden="true" hidden={flat} />
       {flat && shown && <img className="flat-piece" src={imageOf(piece?.slug ?? shown.art, "front")} alt="" />}
       <header className="closet-head">
         <Link href="/" className="emblem" aria-label="Back to the entrance" />
-        <h1>{category?.label ?? "Shop"}</h1>
-        {category && (
-          <button type="button" onClick={() => go(piece ? piece.category : "")}>
-            {piece ? `Back to ${category.label.toLowerCase()}` : "All closets"}
-          </button>
-        )}
+        <nav aria-label="Site">
+          {SECTIONS.map((s) =>
+            s.slug === "shop" ? (
+              <button key={s.slug} type="button" aria-current="page" onClick={() => go("")}>
+                {s.label}
+              </button>
+            ) : (
+              <Link key={s.slug} href={`/${s.slug}`}>
+                {s.label}
+              </Link>
+            ),
+          )}
+        </nav>
       </header>
 
       {piece ? (
-        <section className="piece" aria-labelledby="piece-name">
-          <h2 id="piece-name">{piece.name}</h2>
-          <p>{piece.colour}</p>
-          <p className="pending">Price and sizes coming soon.</p>
+        <>
+          <button type="button" className="back" onClick={() => go(piece.category)}>
+            Back to {category?.label.toLowerCase()}
+          </button>
           {!flat && viewsOf(piece.slug).length > 1 && (
-            <button type="button" className="action" onClick={() => scene.current?.turn()}>
-              Turn it around
-            </button>
-          )}
-          <p className="hint">Drag to spin it.</p>
-        </section>
-      ) : (
-        shown && (
-          <section className="tag">
-            <button type="button" className="arrow" onClick={() => step(-1)} disabled={index <= 0} aria-label="Previous">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg>
-            </button>
-            <div aria-live="polite">
-              <h2>{shown.title}</h2>
-              <p>{shown.note}</p>
-              <button type="button" className="action" onClick={() => go(shown.slug)}>
-                {category ? "Take a look" : "Open closet"}
-              </button>
+            <div className="views">
+              {viewsOf(piece.slug).map((view) => (
+                <button key={view} type="button" aria-label={`See the ${view}`} onClick={() => scene.current?.show(view)}>
+                  <img src={imageOf(piece.slug, view)} alt="" />
+                </button>
+              ))}
             </div>
-            <button type="button" className="arrow" onClick={() => step(1)} disabled={index >= rack.length - 1} aria-label="Next">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg>
-            </button>
+          )}
+          <section className="piece">
+            <h1>{piece.name}</h1>
+            <p>{piece.colour}</p>
+            {colours.length > 1 && (
+              <div className="colours" role="group" aria-label="Colours">
+                {colours.map((c) => (
+                  <button key={c.slug} type="button" aria-label={c.colour} aria-pressed={c === piece} onClick={() => go(c.slug)}>
+                    <img src={imageOf(c.slug, "front")} alt="" />
+                  </button>
+                ))}
+              </div>
+            )}
+            <p className="pending">Price and sizes coming soon.</p>
+            <p className="hint">Drag the piece to spin it.</p>
           </section>
-        )
-      )}
-
-      {!piece && (
-        <nav className="closets" aria-label="Closets">
-          {CATEGORIES.map((c) => (
-            <button key={c.slug} type="button" aria-current={c.slug === route.category || undefined} onClick={() => go(c.slug)}>
-              {c.label}
-            </button>
-          ))}
-        </nav>
+        </>
+      ) : (
+        <>
+          <div className="closet-title">
+            <h1>{category?.label ?? "Shop"}</h1>
+            {category && (
+              <button type="button" onClick={() => go("")}>
+                All closets
+              </button>
+            )}
+          </div>
+          {shown && (
+            <section className="tag">
+              <button type="button" className="arrow" onClick={() => step(-1)} disabled={index <= 0} aria-label="Previous">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4 7 12l8 8" /></svg>
+              </button>
+              <div aria-live="polite">
+                <h2>{shown.title}</h2>
+                <p>{shown.note}</p>
+                <button type="button" className="action" onClick={() => go(shown.slug)}>
+                  {category ? "Take a look" : "Open closet"}
+                </button>
+              </div>
+              <button type="button" className="arrow" onClick={() => step(1)} disabled={index >= rack.length - 1} aria-label="Next">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 4 8 8-8 8" /></svg>
+              </button>
+            </section>
+          )}
+          <nav className="closets" aria-label="Closets">
+            {CATEGORIES.map((c) => (
+              <button key={c.slug} type="button" aria-current={c.slug === route.category || undefined} onClick={() => go(c.slug)}>
+                {c.label}
+              </button>
+            ))}
+          </nav>
+        </>
       )}
     </main>
   );

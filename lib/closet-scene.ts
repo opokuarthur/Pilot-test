@@ -116,7 +116,8 @@ export type ClosetScene = {
   focus: (index: number) => void;
   /** Brings the focused piece off the rail so it can be turned by hand. */
   open: (value: boolean) => void;
-  turn: () => void;
+  /** Turns the open piece to one of its photographed sides. */
+  show: (view: View) => void;
   dispose: () => void;
 };
 
@@ -158,9 +159,11 @@ export function createClosetScene(
   let spin = 0;
   let spinVelocity = 0;
   let spinTarget: number | null = null;
+  let restUntil = 0; // an open piece revolves by itself, except for a while after you touch it
   let frontOf = -1;
   let wide = true;
   let railY = 2;
+  let viewHeight = 6.4;
 
   const build = async (slug: string): Promise<Hung> => {
     const names = viewsOf(slug);
@@ -238,10 +241,10 @@ export function createClosetScene(
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
-    wide = w > 760;
+    wide = w > 760 && w / h >= 1.2; // the same test as the wide layout in globals.css
     // Fit one whole garment on a phone, a stretch of rail on a desktop.
-    const viewHeight = wide ? 5.8 : Math.max(6.6, 3.1 / camera.aspect);
-    railY = viewHeight * 0.36;
+    viewHeight = wide ? 6.4 : Math.max(7, 3.1 / camera.aspect);
+    railY = viewHeight * (wide ? 0.31 : 0.3);
     camera.position.set(0, 0, viewHeight / 2 / Math.tan((camera.fov * Math.PI) / 360));
     camera.updateProjectionMatrix();
   };
@@ -282,7 +285,10 @@ export function createClosetScene(
     const { moved, at } = down;
     down = null;
     if (e.timeStamp - at > 90) spinVelocity = 0;
-    if (opened) return;
+    if (opened) {
+      restUntil = performance.now() + 2500;
+      return;
+    }
     if (moved || e.type === "pointercancel") {
       focus(Math.round(target));
       return;
@@ -303,6 +309,8 @@ export function createClosetScene(
     e.preventDefault();
     const amount = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
     if (opened) {
+      restUntil = performance.now() + 2500;
+      spinTarget = null;
       spinVelocity = THREE.MathUtils.clamp(spinVelocity + amount * 0.01, -6, 6);
       return;
     }
@@ -328,16 +336,25 @@ export function createClosetScene(
     slide += (0 - slide) * ease(4.2, dt);
     openness += ((opened ? 1 : 0) - openness) * ease(6, dt);
     if (opened && !down) {
-      if (spinTarget !== null) spin += (spinTarget - spin) * ease(6, dt);
+      const piece = pieces[frontOf];
+      const revolving = !still && now > restUntil;
+      if (revolving) spinTarget = null;
+      if (piece?.frontOnly) {
+        // Only one side was photographed, so it sways instead of going all the way round.
+        const sway = revolving ? Math.sin((now - restUntil) / 1400) * 0.75 : THREE.MathUtils.clamp(spin, -0.9, 0.9);
+        spin += (sway - spin) * ease(4, dt);
+      } else if (revolving) {
+        spinVelocity += (0.95 - spinVelocity) * ease(2, dt);
+        spin += spinVelocity * dt;
+      } else if (spinTarget !== null) spin += (spinTarget - spin) * ease(6, dt);
       else {
         spin += spinVelocity * dt;
         spinVelocity *= Math.exp(-2.2 * dt);
+        if (piece?.allRound && Math.abs(spinVelocity) < 1.2) {
+          const side = Math.PI / 2; // come to rest on a photographed side, never between two
+          spin += (Math.round(spin / side) * side - spin) * ease(5, dt);
+        }
       }
-      if (pieces[frontOf]?.allRound && spinTarget === null && Math.abs(spinVelocity) < 1.2) {
-        const side = Math.PI / 2; // come to rest on a photographed side, never between two
-        spin += (Math.round(spin / side) * side - spin) * ease(5, dt);
-      }
-      if (pieces[frontOf]?.frontOnly) spin += (THREE.MathUtils.clamp(spin, -0.9, 0.9) - spin) * ease(9, dt);
     } else if (!opened) spin += (Math.round(spin / (Math.PI * 2)) * Math.PI * 2 - spin) * ease(7, dt);
 
     const nearest = clampIndex(Math.round(current));
@@ -357,8 +374,8 @@ export function createClosetScene(
       const away = i === frontOf ? 0 : openness * side * 9;
       piece.group.position.set(
         x * (1 - isOpen) + slide * (13 + i * 0.7) + away + (wide ? -1.35 * isOpen : 0),
-        railY - isOpen * (wide ? 0.35 : 0),
-        (1 - near) * 0.75 * (1 - isOpen) + isOpen * (wide ? 1.6 : 0.4),
+        railY + isOpen * (wide ? -0.2 : 0.06 * viewHeight),
+        (1 - near) * 0.75 * (1 - isOpen) + isOpen * (wide ? 2.2 : 0.4),
       );
       // Side-on along the rail, swinging round to face you at the centre.
       const face = -side * near * 1.12 * (1 - isOpen);
@@ -402,15 +419,17 @@ export function createClosetScene(
     open: (value) => {
       if (value && !opened) {
         spin = 0;
-        spinVelocity = still ? 0 : 1.1; // a small nudge that says "this turns"
+        spinVelocity = 0;
+        restUntil = performance.now() + 900; // a moment to take in the front first
       }
       opened = value;
       spinTarget = null;
     },
-    turn: () => {
+    show: (view) => {
       spinVelocity = 0;
-      const step = pieces[frontOf]?.allRound ? Math.PI / 2 : Math.PI;
-      spinTarget = (Math.round(spin / step) + 1) * step;
+      restUntil = performance.now() + 5000;
+      const full = Math.PI * 2;
+      spinTarget = Math.round((spin + ANGLE[view]) / full) * full - ANGLE[view]; // the short way round
     },
     dispose: () => {
       ticket++;
