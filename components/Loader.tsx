@@ -26,6 +26,7 @@ export default function Loader({ children }: { children: ReactNode }) {
   const holds = useRef(new Set<symbol>());
   const leave = useRef<(() => Promise<void>) | null>(null);
   const travelling = useRef(false);
+  const here = useRef(pathname);
 
   const hold = useCallback(() => {
     const key = Symbol();
@@ -46,6 +47,7 @@ export default function Loader({ children }: { children: ReactNode }) {
   // A page has arrived: lift the loader once it has had its moment and nothing is holding it.
   useEffect(() => {
     travelling.current = false;
+    here.current = pathname;
     if (!shownAt.current) shownAt.current = performance.now();
     const timer = setInterval(() => {
       const shown = performance.now() - shownAt.current;
@@ -61,7 +63,7 @@ export default function Loader({ children }: { children: ReactNode }) {
     const onClick = async (e: MouseEvent) => {
       const link = (e.target as Element).closest?.("a");
       if (!link || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-      if (link.target === "_blank" || link.origin !== location.origin || link.pathname === location.pathname) return;
+      if (link.target === "_blank" || link.origin !== location.origin || link.pathname === here.current) return;
       e.preventDefault();
       if (travelling.current) return;
       travelling.current = true;
@@ -70,10 +72,14 @@ export default function Loader({ children }: { children: ReactNode }) {
       router.push(link.pathname + link.search + link.hash);
     };
     window.addEventListener("click", onClick, true);
-    window.addEventListener("popstate", show);
+    // Moving between closets only changes the #hash, which needs no loader.
+    const onBack = () => {
+      if (location.pathname !== here.current) show();
+    };
+    window.addEventListener("popstate", onBack);
     return () => {
       window.removeEventListener("click", onClick, true);
-      window.removeEventListener("popstate", show);
+      window.removeEventListener("popstate", onBack);
     };
   }, [router, show]);
 

@@ -5,7 +5,7 @@ import { SECTIONS } from "@/lib/site";
 type Props = { params: Promise<{ section: string }> };
 
 export const dynamicParams = false;
-export const generateStaticParams = () => SECTIONS.map(({ slug }) => ({ section: slug }));
+export const generateStaticParams = () => SECTIONS.filter((s) => s.slug !== "shop").map(({ slug }) => ({ section: slug }));
 const labelFor = async (params: Props["params"]) => {
   const { section } = await params;
   return SECTIONS.find((s) => s.slug === section)!.label;
@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return { title: `${await labelFor(params)} | ARISTÉRA` };
 }
 
-// Placeholder for every section until its page is designed.
+// Placeholder for each section until its page is designed. The shop has its own.
 export default async function Section({ params }: Props) {
   const label = await labelFor(params);
   return (
