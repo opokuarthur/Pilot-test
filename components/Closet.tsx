@@ -5,7 +5,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ClosetScene } from "@/lib/closet-scene";
 import { CATEGORIES, PIECES, imageOf, viewsOf } from "@/lib/wardrobe";
 import { useLoading } from "./Loader";
-import { useFlash } from "./Weather";
 
 const countLabel = (n: number) => `${n} ${n === 1 ? "piece" : "pieces"}`;
 
@@ -18,7 +17,6 @@ function readHash() {
 }
 
 export default function Closet() {
-  const flash = useFlash();
   const { hold } = useLoading();
   const canvas = useRef<HTMLCanvasElement>(null);
   const scene = useRef<ClosetScene | null>(null);
@@ -62,14 +60,10 @@ export default function Closet() {
   useEffect(() => {
     let cancelled = false;
     release.current = hold();
-    const darkMode = window.matchMedia("(prefers-color-scheme: dark)");
-    const applyTheme = () => scene.current?.setDark(darkMode.matches);
-    darkMode.addEventListener("change", applyTheme);
     import("@/lib/closet-scene")
       .then(({ createClosetScene }) => {
         if (cancelled || !canvas.current) return;
-        scene.current = createClosetScene(canvas.current, flash, { onFocus: setIndex, onPick: (i) => pick.current(i) });
-        applyTheme();
+        scene.current = createClosetScene(canvas.current, { onFocus: setIndex, onPick: (i) => pick.current(i) });
         setReady(true);
       })
       .catch(() => {
@@ -80,12 +74,11 @@ export default function Closet() {
     return () => {
       cancelled = true;
       release.current();
-      darkMode.removeEventListener("change", applyTheme);
       scene.current?.dispose();
       scene.current = null;
       setReady(false);
     };
-  }, [flash, hold]);
+  }, [hold]);
 
   // Refill the rail when the category changes.
   useEffect(() => {

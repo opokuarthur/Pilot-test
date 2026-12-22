@@ -76,10 +76,34 @@ function inflate(image: CanvasImageSource, angle: number, round: boolean) {
   return { geometry, split, top: SIZE / 2 - (top / n) * SIZE };
 }
 
+/** A soft shadow in the shape of the garment, so white clothes still stand off a white wall. */
+function shadowOf(image: CanvasImageSource) {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext("2d")!;
+  // Many faint, slightly shifted copies add up to a blur (canvas filters are missing in Safari).
+  const copies = 60;
+  context.globalAlpha = 0.045;
+  for (let i = 0; i < copies; i++) {
+    const angle = i * 2.4;
+    const spread = 15 * Math.sqrt(i / copies);
+    context.drawImage(image, 24 + Math.cos(angle) * spread, 24 + Math.sin(angle) * spread, 208, 208);
+  }
+  context.globalAlpha = 1;
+  context.globalCompositeOperation = "source-in";
+  context.fillRect(0, 0, 256, 256);
+  const size = (SIZE * 256) / 208;
+  const geometry = new THREE.PlaneGeometry(size, size);
+  const map = new THREE.CanvasTexture(canvas);
+  const material = new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.26, depthWrite: false });
+  return { mesh: new THREE.Mesh(geometry, material), parts: [geometry, map, material] };
+}
+
 type Hung = {
   slug: string;
   group: THREE.Group;
   body: THREE.Group;
+  shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   views: { material: THREE.MeshLambertMaterial; mesh: THREE.Mesh; angle: number }[];
   allRound: boolean;
   frontOnly: boolean;
@@ -93,13 +117,11 @@ export type ClosetScene = {
   /** Brings the focused piece off the rail so it can be turned by hand. */
   open: (value: boolean) => void;
   turn: () => void;
-  setDark: (dark: boolean) => void;
   dispose: () => void;
 };
 
 export function createClosetScene(
   canvas: HTMLCanvasElement,
-  flash: () => number,
   events: { onFocus: (index: number) => void; onPick: (index: number) => void },
 ): ClosetScene {
   const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -112,32 +134,13 @@ export function createClosetScene(
   const key = new THREE.DirectionalLight(0xffffff, 1.15);
   scene.add(new THREE.HemisphereLight(0xffffff, 0xc4c4cc, 2.2));
   key.position.set(-2.5, 3, 6);
-  const bolt = new THREE.DirectionalLight(0xe9edff, 0);
-  bolt.position.set(4, 5, -2);
-  scene.add(key, bolt);
+  scene.add(key);
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
 
-  const steel = new THREE.MeshStandardMaterial({ metalness: 1, roughness: 0.25, envMap: room.texture });
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9a9da4, metalness: 1, roughness: 0.25, envMap: room.texture });
   const railGeometry = new THREE.CylinderGeometry(0.035, 0.035, 60, 16).rotateZ(Math.PI / 2);
   const rail = new THREE.Mesh(railGeometry, steel);
   scene.add(rail);
-
-  // A soft glow behind the piece you are looking at.
-  const glowCanvas = document.createElement("canvas");
-  glowCanvas.width = glowCanvas.height = 128;
-  const glowContext = glowCanvas.getContext("2d")!;
-  const gradient = glowContext.createRadialGradient(64, 64, 4, 64, 64, 64);
-  gradient.addColorStop(0, "rgba(255,255,255,.8)");
-  gradient.addColorStop(0.5, "rgba(255,255,255,.42)");
-  gradient.addColorStop(1, "rgba(255,255,255,0)");
-  glowContext.fillStyle = gradient;
-  glowContext.fillRect(0, 0, 128, 128);
-  const glowTexture = new THREE.CanvasTexture(glowCanvas);
-  const glowMaterial = new THREE.SpriteMaterial({ map: glowTexture, transparent: true, depthWrite: false, opacity: 0 });
-  const glow = new THREE.Sprite(glowMaterial);
-  glow.position.set(0, 0, -1.4);
-  glow.renderOrder = -1;
-  scene.add(glow);
 
   const hookCurve = new THREE.CatmullRomCurve3(
     [[-0.09, -0.02], [-0.07, 0.06], [0, 0.1], [0.075, 0.05], [0.07, -0.04], [0, -0.1], [0, -0.2]].map(([z, y]) => new THREE.Vector3(0, y, z)),
@@ -158,7 +161,6 @@ export function createClosetScene(
   let frontOf = -1;
   let wide = true;
   let railY = 2;
-  let glowPower = 0.5;
 
   const build = async (slug: string): Promise<Hung> => {
     const names = viewsOf(slug);
@@ -215,7 +217,11 @@ export function createClosetScene(
       group.add(pivot);
     }
     body.position.y = -drop - top;
-    return { slug, group, body, views, allRound, frontOnly, dispose: () => trash.forEach((t) => t.dispose()) };
+    const { mesh: shadow, parts } = shadowOf(images[0].image);
+    shadow.position.set(0.04, body.position.y - 0.1, -0.45);
+    group.add(shadow);
+    trash.push(...parts);
+    return { slug, group, body, shadow, views, allRound, frontOnly, dispose: () => trash.forEach((t) => t.dispose()) };
   };
 
   const clear = () => {
@@ -341,7 +347,6 @@ export function createClosetScene(
     }
 
     const speed = still ? 0 : (current - before) / Math.max(dt, 0.001);
-    const flashLevel = flash();
     pieces.forEach((piece, i) => {
       const d = i - current;
       const near = Math.min(1, Math.abs(d));
@@ -360,7 +365,12 @@ export function createClosetScene(
       piece.group.rotation.set(0, 0, THREE.MathUtils.clamp(speed * 0.022 + slide * 0.22, -0.2, 0.2));
       const turn = face + (i === frontOf ? spin : 0);
       piece.group.children.forEach((child) => (child.rotation.y = turn));
-      const shade = 1 - 0.42 * near * (1 - isOpen);
+      // The shadow stays on the wall, narrowing as clothes turn; a cap's fades, as its side has another outline.
+      const facing = Math.abs(Math.cos(turn));
+      piece.shadow.rotation.y = 0;
+      piece.shadow.scale.x = piece.allRound ? 1 : Math.max(0.3, facing);
+      piece.shadow.material.opacity = piece.allRound ? 0.26 * facing ** 3 : 0.26;
+      const shade = 1 - 0.14 * near * (1 - isOpen);
       piece.views.forEach(({ material, mesh, angle }) => {
         material.color.setScalar(shade);
         // Photographed from four sides: show whichever one faces you.
@@ -369,10 +379,6 @@ export function createClosetScene(
     });
     rail.visible = openness < 0.97;
     rail.position.y = railY + openness * 2.2;
-    glow.position.set(wide ? -1.35 * openness : 0, railY - 1.7, -1.4);
-    glow.scale.setScalar(6.2);
-    glowMaterial.opacity = pieces.length ? glowPower * (1 - Math.min(1, slide * 2)) : 0;
-    bolt.intensity = flashLevel * 3.2;
     renderer.render(scene, camera);
   });
 
@@ -406,17 +412,12 @@ export function createClosetScene(
       const step = pieces[frontOf]?.allRound ? Math.PI / 2 : Math.PI;
       spinTarget = (Math.round(spin / step) + 1) * step;
     },
-    setDark: (dark) => {
-      steel.color.set(dark ? 0xdfe3ea : 0x2a2b30);
-      glowMaterial.color.set(dark ? 0xdfe6f5 : 0xffffff);
-      glowPower = dark ? 0.7 : 0.9;
-    },
     dispose: () => {
       ticket++;
       renderer.setAnimationLoop(null);
       observer.disconnect();
       clear();
-      [hookGeometry, stemGeometry, railGeometry, steel, glowMaterial, glowTexture, room].forEach((x) => x.dispose());
+      [hookGeometry, stemGeometry, railGeometry, steel, room].forEach((x) => x.dispose());
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);

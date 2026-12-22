@@ -37,6 +37,7 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
   display: grid;
   place-items: center;
   background: var(--ground);
+  transition: background 0.3s;
   perspective: 700px;
   /* If the scripts never arrive, step aside after 12 seconds. */
   animation: give-up 0s 12s forwards;
@@ -155,10 +156,11 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 .threshold { transition: opacity 0.5s; }
 .is-leaving .threshold { opacity: 0; }
 
+/* The shop is always white, whatever the device theme. Doubled :root so it wins. */
+:root:root:has(.closet) { color-scheme: light; --ground: #ffffff; --ink: #0b0b0c; }
 .closet { position: relative; height: 100svh; min-height: 34rem; overflow: hidden; }
 .closet button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; text-shadow: inherit; }
 .closet button:focus-visible { outline: 2px solid; outline-offset: 2px; }
-.closet, .closet h1, .closet h2 { text-shadow: 0 0 0.6em var(--ground), 0 0 1.4em var(--ground); }
 .rail {
   position: absolute;
   inset: 0;
@@ -213,7 +215,7 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
   display: flex;
   justify-content: safe center;
   gap: 0.25rem;
-  padding: 0 1rem 0 8rem;
+  padding: 0 1rem;
   overflow-x: auto;
   scrollbar-width: none;
 }
@@ -224,13 +226,13 @@ a:focus-visible { outline: 2px solid; outline-offset: 2px; }
 .piece p { margin-top: 0.5rem; }
 .piece .action { margin-top: 1.25rem; }
 @media (max-width: 760px) {
-  .piece { top: auto; bottom: 4rem; left: 1.25rem; right: 1.25rem; width: auto; transform: none; text-align: center; }
+  .piece { top: auto; bottom: 2.5rem; left: 1.25rem; right: 1.25rem; width: auto; transform: none; text-align: center; }
   .piece h2 { font-size: 2rem; }
   .piece p { margin-top: 0.2rem; }
   .piece .action { margin-top: 0.75rem; }
   .piece .hint { display: none; }
-  .tag { bottom: 7rem; }
-  .closets { bottom: 3.25rem; padding: 0 0.5rem; }
+  .tag { bottom: 4.75rem; }
+  .closets { padding: 0 0.5rem; }
   .closet .closets button { padding: 0.55rem 0.5rem; font-size: 1rem; }
 }
 
