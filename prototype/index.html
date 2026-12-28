@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Online seller prototype</title>
+<meta name="claude:search" content="Clickable prototype of an online shop platform for small fashion sellers. A customer browses a storefront, picks a size, fills a cart and places an order; the same order then appears in the vendor dashboard with stock, customers and reports. Indigo and coral with illustrated clothes. Shop builder, order manager, Shopify-style mock-up.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Gabarito:wght@600;700;800&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="proto">
+  <span>Prototype, sample data</span>
+  <nav aria-label="Switch view">
+    <a href="#shop" id="to-shop">Customer</a>
+    <a href="#home" id="to-dash">Vendor</a>
+  </nav>
+  <button data-act="reset">Reset</button>
+</div>
+<div id="app"></div>
+<dialog id="dlg"></dialog>
+<div id="toast" role="status"></div>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
