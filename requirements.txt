@@ -1,0 +1,8 @@
+# The web framework. 5.2 is a long-term support version; "~=" allows security fixes only.
+Django~=5.2.20
+# Lets Python talk to PostgreSQL.
+psycopg[binary]~=3.3.11
+# Turns one DATABASE_URL into Django's database settings.
+dj-database-url~=3.2.0
+# Loads your private settings from the .env file.
+python-dotenv~=1.2.5

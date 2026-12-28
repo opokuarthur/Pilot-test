@@ -1,0 +1,65 @@
+# Plan
+
+## The idea
+
+Vendors keep selling where they sell now. The platform gives each photo a link, and collects the orders, stock and profit behind it.
+
+1. The vendor posts a photo with a selling price and a cost price, and gets a link.
+2. They share the link on Instagram, Snapchat, WhatsApp or TikTok.
+3. The customer opens it and orders, or asks for a better price. No login.
+4. The vendor accepts, suggests another price, or declines.
+5. An agreed price works once, for that customer only.
+
+**The pilot succeeds when** 5 vendors each handle 10 real orders, and at least 3 agree to pay.
+
+## First version
+
+**In:** vendor accounts, posting items, a link per app, item page, checkout, price requests, order tracking, order management, orders added by hand, customers, reports, CSV export, a simple shop page.
+
+**Later:** Mobile Money inside the app, subscriptions, WhatsApp automation, Google Sheets sync, staff accounts, customer accounts, a basket.
+
+## How it is built
+
+One Django project, one PostgreSQL database, HTML templates. Every record belongs to a store, directly or through its parent.
+
+**The most important rule:** vendor pages always start from the logged-in vendor's store, never from an ID in the URL alone. Every vendor page gets a test where another vendor tries to open it and gets a 404.
+
+## Models
+
+| Model | Belongs to | Main fields |
+|---|---|---|
+| User | | email, phone, password |
+| Store | User | name, slug, WhatsApp number, MoMo details, returns text |
+| DeliveryZone | Store | name, fee |
+| Item | Store | name, slug, description, price, old price, cost, can bargain, is published |
+| ItemImage | Item | image, position |
+| ItemSize | Item | size, stock. An item without sizes gets one called "One size" |
+| LinkTap | Item | app, day, count |
+| Customer | Store | name, phone (unique in the store) |
+| PriceRequest | ItemSize, Customer | private token, asked price, vendor's price, agreed price, note, app, status |
+| Order | Store, Customer | number, private token, app, status, payment status, delivery details, fee, total |
+| OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity |
+
+- **Orders copy names and prices,** so editing an item never changes old sales.
+- **One photo is one item.** A black shirt and a white shirt are two items.
+- **Private tokens are long and random,** so nobody can guess another customer's link.
+- **Stock goes down inside a database transaction,** so the last item can't be sold twice.
+- **Money uses decimals,** because floats make rounding mistakes.
+
+## Phases
+
+| Phase | We build | Done when |
+|---|---|---|
+| **0. Foundation** | Project, PostgreSQL, user model, tests | It runs on your computer and the tests pass |
+| **1. Vendors and stores** | Sign up, login, store details | Two vendors have fully separate dashboards |
+| **2. Items and links** | Post a photo, sizes, stock, share links | A vendor gets a working link from their phone |
+| **3. Ordering** | Item page, checkout, tracking, link previews | The last item can't be sold twice |
+| **4. Bargaining** | Price requests and private prices | An agreed price works once, for one customer |
+| **5. Running the shop** | Orders, orders added by hand, customers, reports, CSV | A vendor runs a full day of orders |
+| **6. Launch** | Security review, backups, hosting | The site is live and a backup has been restored |
+| **7. Pilot** | Fixes from 5 real vendors | The pilot goal above is met |
+
+## Still to decide
+
+- Does an agreed price expire, for example after 24 hours?
+- The product's name.

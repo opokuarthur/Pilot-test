@@ -1,0 +1,14 @@
+# Secrets: never commit these
+.env
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Made by Django
+/staticfiles/
+/media/
+
+# macOS
+.DS_Store
