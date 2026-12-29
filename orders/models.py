@@ -1,4 +1,3 @@
-import secrets
 import uuid
 
 from django.db import models
@@ -6,11 +5,7 @@ from django.urls import reverse
 
 from catalog.models import Item, ItemSize, LinkTap
 from stores.models import Store
-
-
-def make_token():
-    """A long random code. Nobody can guess another customer's order page."""
-    return secrets.token_urlsafe(16)
+from stores.tokens import make_token
 
 
 class Customer(models.Model):

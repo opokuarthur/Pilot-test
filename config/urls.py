@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from catalog import storefront
+from offers import storefront as bargaining
 from orders import storefront as ordering
 
 urlpatterns = [
@@ -13,6 +14,10 @@ urlpatterns = [
     path("dashboard/", include("stores.urls")),
     path("dashboard/", include("catalog.urls")),
     path("dashboard/", include("orders.urls")),
+    path("dashboard/", include("offers.urls")),
+    path("offer/<slug:token>/", bargaining.offer_page, name="offer_page"),
+    path("offer/<slug:token>/take/", bargaining.offer_take, name="offer_take"),
+    path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
     path("admin/", admin.site.urls),
     # Shows uploaded photos on your own computer. Does nothing when DEBUG is off.
@@ -21,4 +26,5 @@ urlpatterns = [
     path("<slug:store_slug>/", storefront.shop_page, name="shop_page"),
     path("<slug:store_slug>/<slug:item_slug>/", storefront.item_page, name="item_page"),
     path("<slug:store_slug>/<slug:item_slug>/order/", ordering.checkout, name="checkout"),
+    path("<slug:store_slug>/<slug:item_slug>/offer/", bargaining.ask, name="offer_ask"),
 ]

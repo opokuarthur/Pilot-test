@@ -61,6 +61,7 @@ python manage.py test
 | `stores/` | Each vendor's store, delivery areas and dashboard |
 | `catalog/` | Items, sizes, share links, and the pages customers see (`storefront.py`) |
 | `orders/` | Checkout, order tracking and the vendor's orders. Stock changes live in `services.py` |
+| `offers/` | Bargaining: price requests, the vendor's answers, private prices |
 | `media/` | Photos you upload while testing. Never committed |
 | `templates/` | HTML pages |
 | `static/` | CSS, JavaScript and images |

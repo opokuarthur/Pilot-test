@@ -10,6 +10,7 @@ from django.db import transaction
 from django.db.models import F, Max
 
 from catalog.models import ItemSize
+from offers.models import PriceRequest
 from stores.models import Store
 
 from .models import Customer, Order, OrderItem
@@ -22,7 +23,9 @@ class CannotOrder(Exception):
 
 
 @transaction.atomic
-def place_order(*, item, size_id, quantity, price_shown, form_key, name, phone, zone, address, note, payment, app):
+def place_order(
+    *, item, size_id, quantity, price_shown, form_key, name, phone, zone, address, note, payment, app, offer=None
+):
     # Everyone who wants this size waits here until the order before them is done.
     size = ItemSize.objects.select_for_update().filter(pk=size_id, item=item).first()
 
@@ -35,7 +38,15 @@ def place_order(*, item, size_id, quantity, price_shown, form_key, name, phone, 
         raise CannotOrder("Sorry, this has just sold out.")
     if quantity > size.stock:
         raise CannotOrder(f"Only {size.stock} left. Please choose a smaller quantity.")
-    if price_shown != item.price:
+
+    price = item.price
+    if offer:
+        # Lock the request too, so an agreed price can only be used once.
+        offer = PriceRequest.objects.select_for_update().get(pk=offer.pk)
+        if not offer.can_order or offer.item_size_id != size.pk or quantity != 1:
+            raise CannotOrder("This agreed price can't be used any more.")
+        price = offer.price
+    if price_shown != price:
         raise CannotOrder("The price has just changed. Please check it and order again.")
 
     # Locking the store makes order numbers count up without gaps or repeats.
@@ -59,7 +70,7 @@ def place_order(*, item, size_id, quantity, price_shown, form_key, name, phone, 
         address=address,
         note=note,
         fee=fee,
-        total=item.price * quantity + fee,
+        total=price * quantity + fee,
     )
     OrderItem.objects.create(
         order=order,
@@ -68,10 +79,13 @@ def place_order(*, item, size_id, quantity, price_shown, form_key, name, phone, 
         name=item.name,
         size=size.size,
         listed_price=item.price,
-        price=item.price,
+        price=price,
         cost=item.cost,
         quantity=quantity,
     )
+    if offer:
+        offer.status, offer.order = PriceRequest.Status.ORDERED, order
+        offer.save(update_fields=["status", "order"])
     size.stock -= quantity
     size.save(update_fields=["stock"])
     return order

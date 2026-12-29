@@ -39,6 +39,8 @@
         <template id="stock-row"><label class="stock"><span></span><input type="hidden" name="size"><input type="hidden" name="was"><input type="number" name="stock" value="1" min="0" max="9999" inputmode="numeric" required></label></template>
       </fieldset>
 
+      <label class="check">{{ form.can_bargain }} <span>Customers can ask for a better price<br><span class="mute">They send you a price, and you decide.</span></span></label>
+
       <details {% if saved or form.old_price.errors or form.description.errors %}open{% endif %}>
         <summary>More details</summary>
         {% include "includes/field.html" with field=form.description %}

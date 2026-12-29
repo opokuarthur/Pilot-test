@@ -4,6 +4,7 @@ from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F
 from django.db.models.functions import Lower
+from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -35,6 +36,7 @@ class Item(models.Model):
         "old price, if this is on sale (GH₵)", max_digits=8, decimal_places=2, null=True, blank=True
     )
     description = models.TextField(max_length=600, blank=True)
+    can_bargain = models.BooleanField("customers can ask for a better price", default=True)
     is_published = models.BooleanField("customers can see this item", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -118,3 +120,17 @@ class LinkTap(models.Model):
 def clean_app(value):
     """The app named in a link. Anything we don't know counts as "other"."""
     return value if value in LinkTap.App.values else LinkTap.App.OTHER.value
+
+
+def find_public_item(store_slug, item_slug):
+    """An item customers may see, or a 404."""
+    items = Item.objects.select_related("store")
+    return get_object_or_404(items, store__slug=store_slug, slug=item_slug, is_published=True)
+
+
+def find_size(item, value):
+    """The size named in a link, if it belongs to this item. Otherwise None."""
+    value = value or ""
+    if value.isascii() and value.isdigit() and len(value) < 19:
+        return item.sizes.filter(pk=value).first()
+    return None

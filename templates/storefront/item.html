@@ -34,6 +34,7 @@
             {% endif %}
           {% endwith %}
           <button class="btn dark wide">Order now</button>
+          {% if item.can_bargain %}<button class="btn wide second" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
       <p class="ask"><a href="{{ whatsapp_url }}">Ask a question on WhatsApp</a></p>

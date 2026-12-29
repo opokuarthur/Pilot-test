@@ -18,7 +18,7 @@ class ItemForm(forms.ModelForm):
 
     class Meta:
         model = Item
-        fields = ["photo", "name", "price", "cost", "description", "old_price", "is_published"]
+        fields = ["photo", "name", "price", "cost", "description", "old_price", "can_bargain", "is_published"]
         money = {"inputmode": "decimal", "step": "0.01"}
         widgets = {
             # Naming the types makes iPhones send a normal JPG.

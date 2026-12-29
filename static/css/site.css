@@ -170,7 +170,29 @@ summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
 .count { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #fff; color: var(--ink); font-size: 13px; }
 .notice.warning { background: #fff1d6; color: #7f4c00; }
 
+/* Bargaining */
+.second { margin-top: 10px; }
+.big-number { font-size: 28px !important; font-weight: 600 !important; }
+.deal { margin-bottom: 18px; font-size: 44px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.1; }
+.deal s { font-size: 20px; font-weight: 400; letter-spacing: 0; }
+.todo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 18px; }
+.todo a { padding: 16px 20px; border-radius: 12px; background: #fdeee0; text-decoration: none; }
+.todo a:hover { background: #fbe2cb; }
+.todo b { font-size: 22px; }
+.offer .ask-price { margin: 14px 0 4px; font-size: 26px; font-weight: 700; }
+.offer .ask-price s { font-size: 15px; font-weight: 400; }
+.offer blockquote { margin: 0 0 14px; overflow-wrap: anywhere; }
+.offer .actions { margin-bottom: 0; }
+.loss { color: var(--red); font-weight: 600; }
+.counter { display: flex; gap: 10px; }
+.counter input { width: 130px; min-height: 46px; padding: 0 12px; border: 1px solid #c9c9ce; border-radius: 8px; font: inherit; }
+
 @media (max-width: 760px) {
+  .side nav { justify-content: space-between; gap: 0; }
+  .side nav a { position: relative; padding: 11px 8px; font-size: 15px; }
+  .side .count { position: absolute; top: -2px; right: -6px; min-width: 20px; height: 20px; font-size: 12px; }
+  .answered li { display: grid; }
+  .answered .actions.end { justify-content: flex-start; }
   .side .post { order: 2; width: 100%; }
   .postform, .item { grid-template-columns: minmax(0, 1fr); }
   .postform { gap: 20px; }
@@ -182,3 +204,4 @@ summary { padding: 12px 0; font-weight: 600; cursor: pointer; }
   .sharelink { grid-template-columns: minmax(0, 1fr) auto; }
   .sharelink label { grid-column: 1 / -1; margin-bottom: -4px; }
 }
+.actions.end { justify-content: flex-end; margin: 0; }

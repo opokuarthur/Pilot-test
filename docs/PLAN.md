@@ -8,7 +8,7 @@ Vendors keep selling where they sell now. The platform gives each photo a link, 
 2. They share the link on Instagram, Snapchat, WhatsApp or TikTok.
 3. The customer opens it and orders, or asks for a better price. No login.
 4. The vendor accepts, suggests another price, or declines.
-5. An agreed price works once, for that customer only.
+5. An agreed price works once, for that customer only, and lasts 24 hours.
 
 **The pilot succeeds when** 5 vendors each handle 10 real orders, and at least 3 agree to pay.
 
@@ -31,11 +31,11 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | User | | email, phone, password |
 | Store | User | name, slug, WhatsApp number, MoMo details, returns text |
 | DeliveryZone | Store | name, fee |
-| Item | Store | photo, name, slug, description, price, old price, cost, is published. Can bargain is added in phase 4 |
+| Item | Store | photo, name, slug, description, price, old price, cost, can bargain, is published |
 | ItemSize | Item | size, stock. An item without sizes gets one called "One size" |
 | LinkTap | Item | app, day, count |
 | Customer | Store | name, phone (unique in the store) |
-| PriceRequest | ItemSize, Customer | private token, asked price, vendor's price, agreed price, note, app, status |
+| PriceRequest | ItemSize | private token, name, phone, asked price, vendor's price, note, app, status, end time, order |
 | Order | Store, Customer | number, private token, app, status, payment status, delivery details, fee, total |
 | OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity |
 
@@ -62,5 +62,4 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 ## Still to decide
 
-- Does an agreed price expire, for example after 24 hours?
 - The final name. Tapbuy is a working name: a French checkout company already uses it, so check before launch.

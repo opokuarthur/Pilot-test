@@ -5,6 +5,7 @@ Every new vendor page gets a test here.
 """
 
 from catalog import urls as catalog_urls
+from offers import urls as offer_urls
 from orders import urls as order_urls
 from django.test import TestCase
 from django.urls import reverse
@@ -69,7 +70,7 @@ class IsolationTests(TestCase):
     def test_every_dashboard_page_needs_a_login(self):
         """Loops over all dashboard URLs, so a new page can't be forgotten."""
         self.client.logout()
-        for pattern in store_urls.urlpatterns + catalog_urls.urlpatterns + order_urls.urlpatterns:
+        for pattern in store_urls.urlpatterns + catalog_urls.urlpatterns + order_urls.urlpatterns + offer_urls.urlpatterns:
             args = [self.amas_zone.pk] if "<int:" in str(pattern.pattern) else []
             url = reverse(pattern.name, args=args)
             with self.subTest(url):

@@ -3,8 +3,9 @@
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 
-from catalog.models import Item, clean_app
+from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
+from offers.models import PriceRequest
 from stores.phones import whatsapp_link
 
 from .forms import CheckoutForm
@@ -14,27 +15,43 @@ from .services import CannotOrder, place_order
 
 @never_cache
 def checkout(request, store_slug, item_slug):
-    item = get_object_or_404(
-        Item.objects.select_related("store"), store__slug=store_slug, slug=item_slug, is_published=True
-    )
-    size_id = request.GET.get("size", "")
-    size = item.sizes.filter(pk=size_id).first() if size_id.isascii() and size_id.isdigit() and len(size_id) < 19 else None
+    item = find_public_item(store_slug, item_slug)
+    size = find_size(item, request.GET.get("size"))
     if size is None:
         return redirect(item)
+    return _checkout(request, item, size, app=clean_app(request.GET.get("from")))
 
-    form = CheckoutForm(request.POST or None, item=item, size=size)
+
+@never_cache
+def offer_checkout(request, token):
+    """The same checkout, at the price agreed for this one customer."""
+    offers = PriceRequest.objects.select_related("item__store", "item_size")
+    offer = get_object_or_404(offers, token=token)
+    if not offer.can_order or not offer.item.is_published:
+        return redirect(offer)
+    return _checkout(request, offer.item, offer.item_size, app=offer.app, offer=offer)
+
+
+def _checkout(request, item, size, app, offer=None):
+    price = offer.price if offer else item.price
+    known = {"name": offer.name, "phone": offer.phone} if offer else None
+    form = CheckoutForm(
+        request.POST or None, item=item, size=size, price=price, one_only=bool(offer), initial=known
+    )
     if request.method == "POST" and form.is_valid():
-        details = {"zone": None, **form.cleaned_data}
+        details = {"zone": None, "quantity": 1, **form.cleaned_data}
         try:
-            order = place_order(item=item, size_id=size.pk, app=clean_app(request.GET.get("from")), **details)
-            return redirect(order)
+            return redirect(place_order(item=item, size_id=size.pk, app=app, offer=offer, **details))
         except CannotOrder as problem:
             form.add_error(None, str(problem))
             size.refresh_from_db()
             # Show today's price, so ordering again works.
-            form.data = {**form.data.dict(), "price_shown": item.price}
+            price = offer.price if offer else item.price
+            form.data = {**form.data.dict(), "price_shown": price}
     fees = {str(zone.pk): str(zone.fee) for zone in item.store.zones.all()}
-    context = {"store": item.store, "item": item, "size": size, "form": form, "fees": fees}
+    context = {
+        "store": item.store, "item": item, "size": size, "price": price, "offer": offer, "form": form, "fees": fees,
+    }  # fmt: skip
     return render(request, "orders/checkout.html", context)
 
 

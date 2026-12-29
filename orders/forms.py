@@ -30,10 +30,13 @@ class CheckoutForm(forms.Form):
     price_shown = forms.DecimalField(widget=forms.HiddenInput)
     form_key = forms.UUIDField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, item, size, **kwargs):
+    def __init__(self, *args, item, size, price, one_only=False, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["quantity"].widget.attrs["max"] = size.stock
-        self.fields["price_shown"].initial = item.price
+        if one_only:  # An agreed price is for one item.
+            del self.fields["quantity"]
+        else:
+            self.fields["quantity"].widget.attrs["max"] = size.stock
+        self.fields["price_shown"].initial = price
         self.fields["form_key"].initial = uuid.uuid4()
         zones = item.store.zones.all()  # Only this store's areas can be chosen.
         if zones:

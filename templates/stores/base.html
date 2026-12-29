@@ -8,9 +8,10 @@
     {% with page_name=request.resolver_match.url_name %}
     <nav aria-label="Dashboard">
       <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
-      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>My items</a>
+      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>Items</a>
       <a href="{% url 'orders' %}" {% if "order" in page_name %}aria-current="page"{% endif %}>Orders{% with new=request.store.new_order_count %}{% if new %} <b class="count">{{ new }}</b>{% endif %}{% endwith %}</a>
-      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>My store</a>
+      <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>Requests{% with waiting=request.store.waiting_offer_count %}{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}{% endwith %}</a>
+      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>Store</a>
     </nav>
     {% endwith %}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>

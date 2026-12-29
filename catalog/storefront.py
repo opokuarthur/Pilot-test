@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, render
 from stores.models import Store
 from stores.phones import whatsapp_link
 
-from .models import Item, LinkTap, clean_app
+from .models import LinkTap, clean_app, find_public_item
 from .templatetags.money import cedis
 
 # WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
@@ -21,9 +21,7 @@ def shop_page(request, store_slug):
 
 
 def item_page(request, store_slug, item_slug):
-    item = get_object_or_404(
-        Item.objects.select_related("store"), store__slug=store_slug, slug=item_slug, is_published=True
-    )
+    item = find_public_item(store_slug, item_slug)
     _count_tap(request, item)
 
     link = request.build_absolute_uri(item.get_absolute_url())

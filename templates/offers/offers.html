@@ -1,0 +1,40 @@
+{% extends "stores/base.html" %}
+{% load money phone %}
+
+{% block title %}Price requests{% endblock %}
+
+{% block content %}
+  <h1>Price requests</h1>
+  <p class="mute">When you accept, the price changes for that customer only, and lasts 24 hours.</p>
+  {% for offer in waiting %}
+    <section class="box offer">
+      <div class="mini"><img src="{{ offer.item.photo.url }}" alt=""><span><b>{{ offer.item.name }}</b>{% if offer.item_size.size != "One size" %}, size {{ offer.item_size.size }}{% endif %}<br>{{ offer.name }}, {{ offer.phone|local_phone }}<br><span class="mute">{{ offer.created_at|timesince }} ago, {{ offer.item_size.stock }} left</span></span></div>
+      <p class="ask-price">{{ offer.asked|cedis }} <s class="mute">{{ offer.item.price|cedis }}</s></p>
+      {% if offer.gain < 0 %}<p class="loss">You would lose {{ offer.loss|cedis }}</p>{% else %}<p class="gain">You would still make {{ offer.gain|cedis }}</p>{% endif %}
+      {% if offer.note %}<blockquote>“{{ offer.note }}”</blockquote>{% endif %}
+      <form method="post" action="{% url 'offer_answer' offer.pk %}" class="actions">{% csrf_token %}
+        <button class="btn dark" name="action" value="accept">Accept {{ offer.asked|cedis }}</button>
+        <button class="btn danger" name="action" value="decline">Decline</button></form>
+      <details><summary>Suggest another price</summary>
+        <form method="post" action="{% url 'offer_answer' offer.pk %}" class="counter">{% csrf_token %}
+          <input type="number" name="amount" step="0.01" min="{{ offer.asked }}" max="{{ offer.item.price }}" inputmode="decimal" required aria-label="Your price in cedis" placeholder="GH₵">
+          <button class="btn" name="action" value="counter">Send this price</button></form></details>
+    </section>
+  {% empty %}<section class="box"><p>Nobody is waiting for an answer.</p></section>{% endfor %}
+
+  {% if page.object_list %}
+    <h2>Answered</h2>
+    <section class="box"><ul class="rows answered">
+      {% for offer in page %}
+        <li><span><b>{{ offer.item.name }}</b>, {{ offer.name }}<br>Asked {{ offer.asked|cedis }}{% if offer.answer %}, your price {{ offer.answer|cedis }}{% endif %}<br>
+          <span class="tag {% if offer.status == "ordered" or offer.status == "accepted" %}completed{% elif offer.status == "countered" %}on_the_way{% endif %}">{% if offer.has_expired %}Ended after 24 hours{% else %}{{ offer.get_status_display }}{% endif %}</span></span>
+          <span class="actions end">
+            {% if offer.order %}<a class="btn" href="{% url 'order_detail' offer.order.number %}">See order</a>
+            {% elif offer.whatsapp_url and not offer.has_expired %}<a class="btn" href="{{ offer.whatsapp_url }}">Send on WhatsApp</a>
+              {% if offer.status != "declined" %}<form method="post" action="{% url 'offer_answer' offer.pk %}">{% csrf_token %}<button class="btn danger" name="action" value="decline">Take back</button></form>{% endif %}{% endif %}
+          </span></li>
+      {% endfor %}
+    </ul></section>
+    {% include "includes/pages.html" %}
+  {% endif %}
+{% endblock %}

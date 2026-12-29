@@ -32,6 +32,7 @@ INSTALLED_APPS = [
     "stores",
     "catalog",
     "orders",
+    "offers",
 ]
 
 MIDDLEWARE = [

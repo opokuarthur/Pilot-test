@@ -136,11 +136,11 @@ class EditItemTests(CatalogTestCase):
         self.assertTrue(default_storage.exists(self.item.photo.name))
 
     def test_list_does_not_ask_the_database_once_per_item(self):
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             self.client.get(reverse("items"))
         for number in range(5):
             make_item(self.store, f"Shirt {number}")
-        with self.assertNumQueries(8):
+        with self.assertNumQueries(9):
             self.client.get(reverse("items"))
 
 

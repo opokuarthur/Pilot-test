@@ -6,10 +6,10 @@
 
 {% block content %}
   <main class="page narrow">
-    <p><a href="{{ item.get_absolute_url }}">Back to the item</a></p>
-    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{{ item.price|cedis }}</span></div>
+    <p>{% if offer %}<a href="{{ offer.get_absolute_url }}">Back to your price</a>{% else %}<a href="{{ item.get_absolute_url }}">Back to the item</a>{% endif %}</p>
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{% if price < item.price %}<s class="mute">{{ item.price|cedis }}</s> <b>{{ price|cedis }}, your price</b>{% else %}{{ price|cedis }}{% endif %}</span></div>
     <h1 class="after">Where should we send it?</h1>
-    <form method="post" id="checkout" data-price="{{ item.price }}">
+    <form method="post" id="checkout" data-price="{{ price }}">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {% for field in form.hidden_fields %}{{ field }}{% endfor %}
@@ -18,7 +18,7 @@
           <fieldset class="field radios"><legend>{{ field.label }}</legend>{{ field }}{{ field.errors }}</fieldset>
         {% else %}{% include "includes/field.html" %}{% endif %}
       {% endfor %}
-      <p class="line total"><span>Total <span class="mute" id="total-note">{% if form.zone %}plus delivery{% else %}before delivery{% endif %}</span></span><b id="total">{{ item.price|cedis }}</b></p>
+      <p class="line total"><span>Total <span class="mute" id="total-note">{% if form.zone %}plus delivery{% else %}before delivery{% endif %}</span></span><b id="total">{{ price|cedis }}</b></p>
       <button class="btn dark wide">Place order</button>
       <p class="mute after">You don't pay on this page.</p>
     </form>

@@ -1,0 +1,44 @@
+{% extends "storefront/base.html" %}
+{% load money %}
+
+{% block title %}Your price request{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% if offer.status == "waiting" %}<meta http-equiv="refresh" content="60">{% endif %}{% endblock %}
+
+{% block content %}
+  <main class="page narrow">
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{{ item.price|cedis }}</span></div>
+    <div class="after">
+    {% if offer.status == "ordered" %}
+      <h1>You've ordered this</h1>
+      {% if offer.order %}<a class="btn dark wide" href="{{ offer.order.get_absolute_url }}">Follow your order</a>{% endif %}
+    {% elif not available %}
+      <h1>This is no longer available</h1>
+      <p>Your size has sold out, or the seller took the item down.</p>
+      <a class="btn wide" href="{% url 'shop_page' store.slug %}">See what else {{ store.name }} has</a>
+    {% elif offer.has_expired %}
+      <h1>This price has ended</h1>
+      <p>It lasted 24 hours. You can ask again or order at the normal price.</p>
+      <a class="btn dark wide" href="{{ item.get_absolute_url }}">Go to the item</a>
+    {% elif offer.status == "waiting" %}
+      <h1>Waiting for {{ store.name }}</h1>
+      <p>You asked for <b>{{ offer.asked|cedis }}</b>. Their answer will show here, so keep this page's link.</p>
+      <a class="btn dark wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a>
+    {% elif offer.status == "accepted" %}
+      <h1>Good news, here's your price</h1>
+      <p class="deal">{{ offer.price|cedis }}{% if offer.price < item.price %} <s class="mute">{{ item.price|cedis }}</s>{% endif %}</p>
+      <a class="btn dark wide" href="{% url 'offer_checkout' offer.token %}">Order at {{ offer.price|cedis }}</a>
+      <p class="mute after">Only for you, for one item, until {{ offer.expires_at|date:"j M, H:i" }}. It isn't kept aside, so order before it sells out.</p>
+    {% elif offer.status == "countered" %}
+      <h1>{{ store.name }} suggests a price</h1>
+      <p class="deal">{{ offer.price|cedis }}{% if offer.price < item.price %} <s class="mute">{{ item.price|cedis }}</s>{% endif %}</p>
+      <p>You asked for {{ offer.asked|cedis }}. This price lasts until {{ offer.expires_at|date:"j M, H:i" }}.</p>
+      <form method="post" action="{% url 'offer_take' offer.token %}">{% csrf_token %}<button class="btn dark wide">Accept {{ offer.price|cedis }}</button></form>
+      {% if item.can_bargain %}<a class="btn wide second" href="{% url 'offer_ask' store.slug item.slug %}?size={{ size.pk }}&amp;from={{ offer.app }}">Ask for another price</a>{% endif %}
+    {% else %}
+      <h1>{{ store.name }} can't do {{ offer.asked|cedis }}</h1>
+      <p>You can still order at {{ item.price|cedis }}, or ask for a different price.</p>
+      <a class="btn dark wide" href="{{ item.get_absolute_url }}?from={{ offer.app }}">Go to the item</a>
+    {% endif %}
+    </div>
+  </main>
+{% endblock %}

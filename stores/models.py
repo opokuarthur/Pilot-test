@@ -56,6 +56,10 @@ class Store(models.Model):
     def new_order_count(self):
         return self.orders.filter(status="new").count()
 
+    @property
+    def waiting_offer_count(self):
+        return self.offers.filter(status="waiting").count()
+
     def __str__(self):
         return self.name
 
