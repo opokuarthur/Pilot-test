@@ -18,11 +18,12 @@ class StoreCreateForm(forms.ModelForm):
 
     class Meta:
         model = Store
-        fields = ["name", "whatsapp", *SOCIALS, "most_active"]
+        fields = ["name", "whatsapp", *SOCIALS, "most_active", "is_listed"]
         widgets = {"whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"})}
         help_texts = {
             "name": "Your shop address is made from this name and stays the same afterwards.",
             "whatsapp": "Customers will use this to message you.",
+            "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
 
     def clean_whatsapp(self):
@@ -70,7 +71,7 @@ class StoreForm(StoreCreateForm):
 
     class Meta(StoreCreateForm.Meta):
         fields = ["logo", "colour", "cover", "name", "tagline", "whatsapp", *SOCIALS, "most_active",
-                  "momo_network", "momo_number", "momo_name", "returns"]  # fmt: skip
+                  "momo_network", "momo_number", "momo_name", "returns", "is_listed"]  # fmt: skip
         widgets = {
             **StoreCreateForm.Meta.widgets,
             "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
@@ -84,6 +85,7 @@ class StoreForm(StoreCreateForm):
             "colour": "Used for the top strip, the cover and the main buttons in your shop.",
             "cover": "The big photo at the top of your shop. Without one, we show your newest item.",
             "whatsapp": "Customers will use this to message you.",
+            "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
         error_messages = {
             "logo": {"invalid_image": "We can't read this logo. Choose a JPG or PNG."},

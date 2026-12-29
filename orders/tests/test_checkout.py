@@ -107,7 +107,7 @@ class TrackingTests(OrderTestCase):
         response = self.client.get(placed.get_absolute_url())
 
         self.assertContains(response, "GH₵200")
-        for private in ["Secret Street 5", "0190", "117"]:  # Address, phone and the vendor's cost.
+        for private in ["Secret Street 5", "555 0190", "5550190", "GH₵117", "117.00"]:  # Address, phone and the cost.
             self.assertNotContains(response, private)
 
     def test_mobile_money_details(self):

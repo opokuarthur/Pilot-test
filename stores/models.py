@@ -15,7 +15,7 @@ RESERVED_SLUGS = {
     "about", "account", "accounts", "admin", "api", "app", "blog", "buy", "cart", "checkout",
     "contact", "dashboard", "find-shop", "help", "home", "item", "items", "login", "logout", "media", "new",
     "offer", "offers", "order", "orders", "password-reset", "photo", "pricing", "privacy", "reset",
-    "search", "settings", "shop", "signup", "static", "store", "stores", "support", "terms",
+    "search", "settings", "shop", "shops", "signup", "start", "static", "store", "stores", "support", "terms",
     "track", "www",
 }  # fmt: skip
 
@@ -74,6 +74,8 @@ class Store(models.Model):
     momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
     momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)
     momo_name = models.CharField("name on the Mobile Money account", max_length=80, blank=True)
+    # Off until the vendor chooses it: their customers are their own.
+    is_listed = models.BooleanField("show my shop in Explore shops", default=False)
     returns = models.TextField("returns and exchanges", max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Contact, TapnBuy{% endblock %}
+
+{% block content %}
+  <article class="words">
+    <h1>Contact</h1>
+    <h2>About an order</h2>
+    <p>Message the shop. The WhatsApp button is on their shop page and on your order page. They have your order and your money, so they can help fastest.</p>
+    <h2>About TapnBuy</h2>
+    {% if contact_email or contact_whatsapp %}
+      {% if contact_email %}<p>Email: <a href="mailto:{{ contact_email }}">{{ contact_email }}</a></p>{% endif %}
+      {% if contact_whatsapp %}<p>WhatsApp: <a href="https://wa.me/{{ contact_whatsapp|cut:'+'|cut:' ' }}">{{ contact_whatsapp }}</a></p>{% endif %}
+    {% else %}<p>Our contact details will be here soon. The <a href="{% url 'help' %}">Help page</a> answers the common questions.</p>{% endif %}
+  </article>
+{% endblock %}

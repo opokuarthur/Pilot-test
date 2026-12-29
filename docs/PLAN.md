@@ -44,6 +44,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **Orders copy names and prices,** so editing an item never changes old sales.
 - **One photo is one item.** A black shirt and a white shirt are two items. More photos per item can come later if vendors ask.
 - **Uploaded photos are made again as small JPEGs,** which also removes the location that phones save inside them.
+- **Explore shops lists a shop only if its vendor turns that on.** Everyone else is opened by link or exact name.
 - **Private tokens are long and random,** so nobody can guess another customer's link.
 - **Stock goes down inside a database transaction,** so the last item can't be sold twice.
 - **One vendor has one store,** and its address never changes, so shared links keep working.

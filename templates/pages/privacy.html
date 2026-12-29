@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block title %}Privacy policy, TapnBuy{% endblock %}
+
+{% block content %}
+  <article class="words">
+    <h1>Privacy policy</h1>
+    <p class="lead">What we keep, why, and who sees it. This is a test version, and this policy will be reviewed before the full launch.</p>
+    <h2>If you buy</h2>
+    <p>When you order or ask for a price, we keep your name, phone number and message. For an order we also keep your delivery area, address and what you bought. The shop you ordered from sees these so it can serve you. Other shops can't.</p>
+    <h2>If you sell</h2>
+    <p>We keep your email address, your shop details, your items and your orders. Your password is stored scrambled, so we can't read it. Customers see your shop, items and the contact details you add. They never see your costs or profit.</p>
+    <h2>Visits and cookies</h2>
+    <p>We use cookies to keep sellers logged in, keep forms safe, and count each item view once. We count which app a link was opened from. We don't use advertising trackers.</p>
+    <h2>Photos</h2>
+    <p>When you upload a photo, we remove hidden details such as where it was taken.</p>
+    <h2>Who else handles it</h2>
+    <p>TapnBuy runs on servers from a hosting company, which stores this information for us. We don't sell your information.</p>
+    <h2>Your choices</h2>
+    <p>You can ask to see, correct or delete what we keep about you. See <a href="{% url 'contact' %}">Contact</a>.</p>
+  </article>
+{% endblock %}

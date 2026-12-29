@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Explore shops, TapnBuy{% endblock %}
+{% block head %}{% endblock %}
+
+{% block content %}
+  <h1>Explore shops</h1>
+  <form action="{% url 'shops' %}" class="search">
+    <input name="name" value="{{ name }}" placeholder="Shop name or link" aria-label="Shop name or link" maxlength="100"><button class="btn">Search</button>
+  </form>
+  {% if page.object_list %}
+    <div class="grid shops">{% for store in page %}<a class="card" href="{% url 'shop_page' store.slug %}"><span class="photo"><img src="{{ store.picture }}" alt="" loading="lazy"></span><b>{{ store.name }}</b>{% if store.tagline %}<span class="mute">{{ store.tagline }}</span>{% endif %}</a>{% endfor %}</div>
+    {% if page.has_other_pages %}<p class="actions pages">{% if page.has_previous %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}{% if page.has_next %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.next_page_number }}">More shops</a>{% endif %}</p>{% endif %}
+  {% elif name %}<p role="alert"><b>We can't find “{{ name }}”.</b> Check the spelling, or ask the seller for their link.</p>
+  {% else %}<p>No shops are listed yet. If a seller shared a link with you, tap it or paste it above.</p>{% endif %}
+{% endblock %}

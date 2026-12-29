@@ -1,73 +1,117 @@
 {% extends "base.html" %}
 {% load static %}
 
-{% block title %}TapnBuy, for people who sell online{% endblock %}
+{% block title %}TapnBuy: explore shops, or open your own{% endblock %}
 
 {% block body %}
   {% include "includes/header.html" %}
   <main>
-    <section class="cover">
-      {% include "includes/hero.html" %}
-      <div>
-        <h1 class="hero">Post a photo. Get a link. Take orders.</h1>
-        <p>For people in Ghana who sell on Instagram, Snapchat, WhatsApp and TikTok.</p>
-        <div class="actions">{% if user.is_authenticated %}<a class="btn light" href="{% url 'item_add' %}">Post an item</a>{% else %}<a class="btn light" href="{% url 'signup' %}">Create your shop</a>{% endif %} <a class="btn on-colour" href="#how">See how it works</a></div>
-      </div>
-    </section>
+    <h1 class="sr">TapnBuy: explore shops, or open your own</h1>
+    <div class="doors">
+      <section class="door">
+        <div class="say">
+          <h2>Find a shop you'll love</h2>
+          <p>Browse shops run by people in Ghana, and order without making an account.</p>
+          <a class="btn" href="{{ customer_url }}{% url 'shops' %}">Explore shops</a>
+        </div>
+        <div class="reel" id="reel">
+          <div class="track" role="img" aria-label="Five sample shops, each with its own name, colour and clothes">
+            {% for round in "12" %}{% for shop in samples %}
+              <div class="mock" style="--shop: {{ shop.colour }}; --on-shop: {{ shop.text }}; --ground: {{ shop.ground }}">
+                <b>{{ shop.name }}</b>
+                {% for photo in shop.photos %}<span><img src="{{ photo }}" alt="" width="640" height="800"></span>{% endfor %}
+                <i>Shop now</i>
+              </div>
+            {% endfor %}{% endfor %}
+          </div>
+        </div>
+        <p class="note">Sample shops <button type="button" id="pause" hidden>Pause</button></p>
+      </section>
 
-    <section class="band split">
-      <div>
-        <h2>One photo is a shop</h2>
-        <p>This is what your customer sees when they tap your link. They pick a size and order, with no app and no account.</p>
-      </div>
-      <div class="sample" role="img" aria-label="An item page: Washed Hoodie, GH₵280, with sizes, Order now and Ask for a better price">
-        <img src="{% static 'img/hoodie.jpg' %}" alt="" loading="lazy">
-        <div class="line"><b>Washed Hoodie</b><span>GH₵280</span></div>
-        <div class="sizes"><span class="size">S</span><span class="size">M</span><span class="size on">L</span><span class="size">XL</span></div>
-        <span class="btn wide">Order now</span>
-        <span class="btn second wide">Ask for a better price</span>
-      </div>
-    </section>
+      <section class="door sell">
+        <div class="say">
+          <h2>Open a shop of your own</h2>
+          <p>Post a photo, get a link and take orders. See what you really make on every sale.</p>
+          {% if user.is_authenticated %}<a class="btn" href="{{ vendor_url }}{% url 'dashboard' %}">Go to my dashboard</a>
+          {% else %}<a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a>{% endif %}
+        </div>
+        <div class="build" role="img" aria-label="A seller choosing the colour of their shop, with a new order and this month's profit beside it">
+          <div class="window">
+            <div class="roof"><b>Esi Studio</b></div>
+            <div class="wall"><p>New in</p><img src="{% static 'img/wrap.jpg' %}" alt="" width="640" height="800"></div>
+            <div class="shelf3"><img src="{% static 'img/maxi.jpg' %}" alt=""><img src="{% static 'img/teesand.jpg' %}" alt=""><img src="{% static 'img/joggers.jpg' %}" alt=""></div>
+          </div>
+          <div class="float colours"><i style="background: #153d30"></i><i class="on" style="background: #b4472a"></i><i style="background: #1d2b4f"></i><i style="background: #e8b93c"></i><i style="background: #7b2d52"></i></div>
+          <div class="float profit"><small>Profit, 30 days</small><b>GH₵1,840</b><span class="ups"><i style="height: 30%"></i><i style="height: 46%"></i><i style="height: 38%"></i><i style="height: 64%"></i><i style="height: 55%"></i><i style="height: 82%"></i><i style="height: 100%"></i></span></div>
+          <div class="float order"><img src="{% static 'img/wrap.jpg' %}" alt=""><span><b>New order</b><small>Blue Wrap Dress, M</small></span></div>
+        </div>
+        <p class="note">Sample shop and numbers</p>
+      </section>
+    </div>
 
-    <section class="band tint" id="how">
+    <section class="band" id="how">
       <h2>How it works</h2>
       <ol class="numbers">
-        <li>{% include "includes/icon.html" with name="photo" %}<b>Post</b><span>Your photo, your price, your sizes. It takes about a minute.</span></li>
+        <li>{% include "includes/icon.html" with name="photo" %}<b>Post</b><span>Add your photo, price and sizes. You get a link.</span></li>
         <li>{% include "includes/icon.html" with name="link" %}<b>Share</b><span>Put the link on your story, status or bio. It opens that exact item.</span></li>
-        <li>{% include "includes/icon.html" with name="done" %}<b>Confirm</b><span>Size, phone and delivery area arrive together, with no long chat.</span></li>
+        <li>{% include "includes/icon.html" with name="done" %}<b>Confirm</b><span>The size, phone number and delivery area arrive together.</span></li>
       </ol>
-    </section>
-
-    <section class="band split">
-      <div>
-        <h2>“Last price?” is a button now</h2>
-        <p>They ask. You see what you'd still make. You decide. Everyone else keeps seeing your normal price.</p>
-      </div>
-      <div class="sample" role="img" aria-label="A price request: GH₵170 instead of GH₵200. You would still make GH₵60. Accept, or suggest a price.">
-        <div class="mini"><img src="{% static 'img/teeblack.jpg' %}" alt="" loading="lazy"><span>Black Shirt, L<br><span class="deal">GH₵170</span> <s class="mute">GH₵200</s><br><span class="gain">You would still make GH₵60</span></span></div>
-        <span class="btn wide">Accept</span>
-        <span class="btn second wide">Suggest a price</span>
-      </div>
+      <form class="try" id="try">
+        <div class="phone">
+          <p class="who-sees">What your customer sees</p>
+          <img src="{% static 'img/hoodie.jpg' %}" alt="Grey washed hoodie" width="640" height="800">
+          <div class="line"><b>Washed Hoodie</b><span>GH₵280</span></div>
+          <fieldset class="sizes"><legend class="sr">Size</legend>{% for size in "SML" %}<label><input type="radio" name="size" value="{{ size }}" {% if size == "M" %}checked{% endif %}><span class="size">{{ size }}</span></label>{% endfor %}</fieldset>
+          <button class="btn wide">Order now</button>
+        </div>
+        <div class="phone">
+          <p class="who-sees">What you see</p>
+          <div id="waiting" class="empty">{% include "includes/icon.html" with name="orders" %}<p><b>Try it.</b> Choose a size and tap Order now.</p></div>
+          <div id="arrived" role="status">
+            <div hidden>
+              <div class="line"><h3>New order</h3><span class="status new">New</span></div>
+              <div class="mini"><img src="{% static 'img/hoodie.jpg' %}" alt=""><span><b>Washed Hoodie</b><br>Size <span id="chosen">M</span>, East Legon</span></div>
+              <dl><div><dt>Customer pays</dt><dd>GH₵280</dd></div><div><dt>It cost you</dt><dd>GH₵165</dd></div><div class="keep"><dt>You make</dt><dd>GH₵115</dd></div></dl>
+              <button class="btn second wide" type="reset">Try again</button>
+            </div>
+          </div>
+        </div>
+      </form>
     </section>
 
     <section class="band deep">
-      <h2>What you get</h2>
-      <ul class="gets">
-        <li><b>Your real profit</b>On every item, on every price request, and in total for the week or month</li>
-        <li><b>Your sales in numbers</b>Your sales each day, your best sellers and the money customers still owe you</li>
-        <li><b>A shop that looks like yours</b>Your own logo, colour and cover photo, on one page for your bio</li>
-        <li><b>Stock that counts itself</b>The last one can't be sold twice</li>
-        <li><b>Which app sells</b>See link taps and sales from Instagram, Snapchat, WhatsApp and TikTok</li>
-        <li><b>Your customers stay yours</b>Other sellers can't see your orders or customers</li>
-      </ul>
+      <h2>Know what you really make</h2>
+      <div class="cards3">
+        <article>
+          <div class="pic"><div class="paper"><small>This month</small><div class="line"><span>Sales</span><b>GH₵4,620</b></div><div class="line"><span>What it cost you</span><b>GH₵2,780</b></div><div class="line keep"><span>Profit</span><b>GH₵1,840</b></div></div></div>
+          <h3>Profit, not only sales</h3>
+          <p>Save what an item cost you once. We work out what you make each time it sells.</p>
+        </article>
+        <article>
+          <div class="pic"><div class="paper"><small>Black Shirt, L</small><p class="ask">GH₵170 <s>GH₵200</s></p><p class="gain">You would still make GH₵60</p><span class="btn wide">Accept</span></div></div>
+          <h3>“Last price?” is a button</h3>
+          <p>See what you would still make before you answer. Everyone else keeps seeing your normal price.</p>
+        </article>
+        <article>
+          <div class="pic"><div class="paper apps"><small>Sales by app</small>{% for app, amount, width in apps %}<div><span class="line"><span>{{ app }}</span><b>GH₵{{ amount }}</b></span><i style="width: {{ width }}%"></i></div>{% endfor %}</div></div>
+          <h3>Which app brings buyers</h3>
+          <p>Each app gets its own link, so you can see where your orders come from.</p>
+        </article>
+      </div>
+      <p class="note">Sample numbers</p>
+      <h2 class="ask-us">Questions sellers ask</h2>
+      <div class="faq">{% include "includes/faq-selling.html" %}</div>
     </section>
 
     {% if not user.is_authenticated %}
-      <section class="band center">
-        <h2>Open your shop</h2>
-        <a class="btn" href="{% url 'signup' %}">Create your shop</a>
+      <section class="band tint center">
+        <h2>Your next post can be a shop</h2>
+        <form class="begin" method="post" action="{{ vendor_url }}{% url 'start' %}">
+          <input type="email" name="email" placeholder="Your email address" aria-label="Your email address" autocomplete="email" maxlength="254" required><button class="btn">Open a shop</button>
+        </form>
       </section>
     {% endif %}
   </main>
-  <footer class="foot"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="118" height="28"><p>Here to buy something? <a href="{{ customer_url }}{% url 'find_shop' %}">Find a shop</a></p></footer>
+  {% include "includes/footer.html" %}
+  <script src="{% static 'js/front.js' %}"></script>
 {% endblock %}

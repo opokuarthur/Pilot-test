@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+
+{% block title %}Pricing, TapnBuy{% endblock %}
+
+{% block content %}
+  <article class="words">
+    <h1>Pricing</h1>
+    <p class="lead">TapnBuy is free while we are testing it.</p>
+    <p>There is no fee to open a shop and we take no share of your sales. Your customers pay you directly.</p>
+    <p>If we start charging, we will tell you the price first, and you choose whether to stay.</p>
+    <p><a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a></p>
+  </article>
+{% endblock %}

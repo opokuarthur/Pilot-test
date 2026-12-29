@@ -32,6 +32,10 @@ if SITE not in ("", "vendor", "customer"):
 VENDOR_URL = full_address(os.environ.get("VENDOR_URL", ""))
 CUSTOMER_URL = full_address(os.environ.get("CUSTOMER_URL", ""))
 
+# How people reach us. Each one shows on the Contact page once it is filled in.
+CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
+CONTACT_WHATSAPP = os.environ.get("CONTACT_WHATSAPP", "")  # Such as +233555550142.
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",

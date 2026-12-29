@@ -13,10 +13,10 @@ from django.shortcuts import redirect
 
 # Every other page belongs to vendors, so a new page is private unless we add it here.
 CUSTOMER_PAGES = {
-    "find_shop", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
+    "shops", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
     "order_track",
 }  # fmt: skip
-SHARED_PAGES = {"home", "photo"}
+SHARED_PAGES = {"home", "photo", "pricing", "about", "help", "contact", "terms", "privacy"}
 
 
 def customer_link(request, path):
@@ -29,6 +29,8 @@ def addresses(request):
     return {
         "vendor_url": settings.VENDOR_URL,
         "customer_url": settings.CUSTOMER_URL,
+        "contact_email": settings.CONTACT_EMAIL,
+        "contact_whatsapp": settings.CONTACT_WHATSAPP,
         "shop_host": settings.CUSTOMER_URL.partition("://")[2] or request.get_host(),
     }
 

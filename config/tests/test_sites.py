@@ -37,11 +37,23 @@ class CustomerSiteTests(SiteTestCase):
 
     def test_find_a_shop(self):
         for name in ["Ama Fashion", "ama-fashion", "https://shop.example.com/ama-fashion/"]:
-            self.assertRedirects(self.client.get("/find-shop/", {"name": name}), "/ama-fashion/")
-        response = self.client.get("/find-shop/", {"name": "<b>No Shop</b>"})
+            self.assertRedirects(self.client.get("/shops/", {"name": name}), "/ama-fashion/")
+        response = self.client.get("/shops/", {"name": "<b>No Shop</b>"})
         self.assertContains(response, "can't find")
         self.assertNotContains(response, "<b>No Shop</b>")
-        self.assertNotContains(response, "Ama Fashion")  # We never list shops.
+
+    def test_only_shops_that_chose_it_are_listed(self):
+        self.assertNotContains(self.client.get("/shops/"), "Ama Fashion")
+
+        self.store.is_listed = True
+        self.store.save()
+        for query in ["", "?name=ama"]:
+            self.assertContains(self.client.get(f"/shops/{query}"), 'href="/ama-fashion/"')
+        self.assertNotContains(self.client.get("/shops/?name=kofi"), "Ama Fashion")
+
+        self.item.is_published = False
+        self.item.save()
+        self.assertNotContains(self.client.get("/shops/"), "Ama Fashion")  # Nothing to show yet.
 
 
 @override_settings(SITE="vendor", **ADDRESSES)

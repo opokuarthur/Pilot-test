@@ -18,6 +18,7 @@
 {% block body %}
   {% include "includes/header.html" %}
   <main class="page">{% block content %}{% endblock %}</main>
+  {% include "includes/footer.html" %}
 {% endblock %}
 <div class="loading" id="loading" role="status" hidden>{% include "includes/loader.html" %}<p>Loading</p></div>
 </body>

@@ -1,15 +1,18 @@
 """Pages that customers see. No login, and never any private numbers."""
 
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
-from django.db.models import F
+from django.db.models import F, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.utils.text import slugify
 
+from stores.colours import text_on
 from stores.models import Store
 from stores.phones import whatsapp_link
 
-from .models import ItemSize, LinkTap, clean_app, find_public_item
+from .models import Item, ItemSize, LinkTap, clean_app, find_public_item
 from .templatetags.money import cedis
 
 # WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
@@ -19,19 +22,45 @@ ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsap
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
 
+# Made-up shops, drawn on the front page to show what a shop can look like.
+SAMPLE_SHOPS = [
+    {"name": "Ama's Closet", "colour": "#9a3f22", "ground": "#f6e3da", "photos": ["wrap", "maxi", "teesand"]},
+    {"name": "KOFI WEAR", "colour": "#1d2b4f", "ground": "#dfe5f2", "photos": ["hoodie", "joggers", "teeblack"]},
+    {"name": "Osu Thrift", "colour": "#e8b93c", "ground": "#faf0cf", "photos": ["teesand", "joggers", "wrap"]},
+    {"name": "nana basics", "colour": "#20231f", "ground": "#ecebe6", "photos": ["teeblack", "teesand", "hoodie"]},
+    {"name": "Adwoa & Co", "colour": "#7b2d52", "ground": "#f3dfe8", "photos": ["maxi", "wrap", "teeblack"]},
+]
+
+
 def home(request):
-    """The front page. Each site has its own."""
-    return render(request, "storefront/home.html" if settings.SITE == "customer" else "home.html")
+    """The front page, the same on both sites."""
+    samples = [
+        {**shop, "text": text_on(shop["colour"]), "photos": [static(f"img/{photo}.jpg") for photo in shop["photos"]]}
+        for shop in SAMPLE_SHOPS
+    ]
+    apps = [("Instagram", "2,140", 100), ("WhatsApp", "1,480", 69), ("Snapchat", "1,000", 47)]
+    return render(request, "home.html", {"samples": samples, "apps": apps})
 
 
-def find_shop(request):
-    """Opens a shop by its name. We never list shops: a vendor's customers are their own."""
+def shops(request):
+    """
+    Explore shops. Only shops whose vendor chose to be listed are shown. Typing the exact
+    name or address opens any shop, because the seller must have given it to that person.
+    """
     name = request.GET.get("name", "")[:100].strip()
     # People may type the name, or paste the whole address.
     slug = slugify(name.rstrip("/").rpartition("/")[2])
     if slug and Store.objects.filter(slug=slug).exists():
         return redirect("shop_page", slug)
-    return render(request, "storefront/home.html", {"name": name, "not_found": bool(name)})
+
+    newest = Item.objects.filter(store=OuterRef("pk"), is_published=True).values("photo")[:1]
+    found = Store.objects.filter(is_listed=True).annotate(newest=Subquery(newest)).filter(newest__isnull=False)
+    if name:
+        found = found.filter(name__icontains=name)
+    page = Paginator(found.order_by("-pk"), 24).get_page(request.GET.get("page"))
+    for store in page:
+        store.picture = store.cover.url if store.cover else default_storage.url(store.newest)
+    return render(request, "storefront/shops.html", {"page": page, "name": name})
 
 
 def shop_page(request, store_slug):
