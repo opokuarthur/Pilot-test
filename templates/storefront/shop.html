@@ -20,19 +20,20 @@
         <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
         {% if store.zones.all %}<li>{% include "includes/icon.html" with name="delivery" %}Delivery to your area</li>{% endif %}
         {% if can_bargain %}<li>{% include "includes/icon.html" with name="items" %}Ask for a better price</li>{% endif %}
+        {% if one_offs %}<li>{% include "includes/icon.html" with name="done" %}Mostly one of each</li>{% endif %}
         {% if store.whatsapp %}<li>{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</li>{% endif %}
       </ul>
     {% endif %}
     <section id="items">
       {% if not show_cover %}<h1 class="sr">{{ store.name }}</h1>{% endif %}
-      <div class="tools">
+      {% if filtered or not store.is_small %}<div class="tools">
       <nav class="tabs" aria-label="Filter">
         <a href="{{ store.get_absolute_url }}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
         {% if has_sale %}<a href="?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
-        {% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}
+        {% if sizes|length > 1 or size %}{% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}{% endif %}
       </nav>
       <form class="search" role="search"><input id="search" type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn shop">Search</button></form>
-      </div>
+      </div>{% endif %}
       {% if filtered %}<p class="found mute">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} found</p>{% endif %}
       <div class="grid">
         {% for item in page.object_list %}{% include "storefront/card.html" %}{% endfor %}

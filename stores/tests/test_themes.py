@@ -85,3 +85,75 @@ class ChooseThemeTests(CatalogTestCase):
         self.store.headline = "Weekend <b>sale</b>"
         self.store.save()
         self.assertContains(self.client.get(self.store.get_absolute_url()), "Weekend &lt;b&gt;sale&lt;/b&gt;")
+
+    def test_trying_on_lasts_while_the_vendor_looks_around(self):
+        shop, item = self.store.get_absolute_url(), self.store.items.get().get_absolute_url()
+        self.client.get(shop, {"look": "labone"})
+        self.assertContains(self.client.get(item), "trying on Labone")
+        self.assertContains(self.client.get(item), 'class="shop labone"')
+        self.assertNotContains(self.client.get(self.other.get_absolute_url()), "trying on")
+
+        self.client.get(shop, {"look": ""})
+        self.assertContains(self.client.get(item), 'class="shop osu"')
+
+    def test_customers_cannot_change_the_look_with_a_link(self):
+        self.client.logout()
+        self.assertContains(self.client.get(self.store.get_absolute_url(), {"look": "adum"}), 'class="shop osu"')
+
+
+class CustomiseTests(CatalogTestCase):
+    url, preview = "/dashboard/theme/customise/", "/dashboard/theme/preview/"
+
+    def test_saves_the_look(self):
+        self.assertContains(self.client.get(self.url), self.preview)
+        self.client.post(self.url, {"theme": "adum", "colour": "#1f3a5f", "headline": "Sale", "tagline": "Shoes"})
+
+        self.store.refresh_from_db()
+        look = (self.store.theme, self.store.colour, self.store.headline, self.store.tagline)
+        self.assertEqual(look, ("adum", "#1f3a5f", "Sale", "Shoes"))
+
+    def test_preview_shows_changes_without_saving(self):
+        make_item(self.store)
+        other = make_store("Kofi Fashion", "kofi@example.com")
+        page = self.client.get(self.preview, {"theme": "labone", "colour": "#1f3a5f", "headline": "<b>Sale</b>"})
+
+        self.assertContains(page, 'class="shop labone" style="--shop: #1f3a5f')
+        self.assertContains(page, "&lt;b&gt;Sale&lt;/b&gt;")
+        self.assertContains(page, " inert>")
+        self.assertNotContains(page, other.name)
+        self.assertEqual(page["X-Frame-Options"], "SAMEORIGIN")
+        self.store.refresh_from_db()
+        self.assertEqual((self.store.theme, self.store.headline, self.store.colour), ("", "", "#153d30"))
+
+    def test_preview_ignores_settings_that_are_not_allowed(self):
+        make_item(self.store)
+        page = self.client.get(self.preview, {"theme": "x", "colour": "red;}", "name": "Hacked"})
+
+        self.assertContains(page, 'class="shop osu" style="--shop: #153d30')
+        self.assertNotContains(page, "Hacked")
+
+    def test_preview_is_private(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.preview).status_code, 302)
+
+
+class SmallShopTests(CatalogTestCase):
+    def test_search_and_filters_wait_until_there_is_enough_to_search(self):
+        shop = self.store.get_absolute_url()
+        for number in range(4):
+            make_item(self.store, f"Shirt {number}", stock=3)
+        self.assertNotContains(self.client.get(shop), 'type="search"')
+        make_item(self.store, "Shirt 5", stock=3)
+        self.assertContains(self.client.get(shop), 'type="search"')
+
+    def test_thrift_shops_say_it_once(self):
+        shop = self.store.get_absolute_url()
+        make_item(self.store, "Shirt", stock=1)
+        make_item(self.store, "Dress", stock=5)
+        make_item(self.store, "Bag", stock=5)
+        self.assertContains(self.client.get(shop), "Only 1 left")
+        make_item(self.store, "Shoes", stock=1)
+        make_item(self.store, "Hat", stock=1)
+        page = self.client.get(shop)
+        self.assertNotContains(page, "Only 1 left")
+        self.assertContains(page, "Mostly one of each")

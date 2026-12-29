@@ -4,7 +4,8 @@
 {% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
 
 {% block body %}
-<div class="shop {{ store.look }}" style="--shop: {{ store.colour }}; --on-shop: {{ store.text_colour }}">
+<div class="shop {{ store.look }}" style="--shop: {{ store.colour }}; --on-shop: {{ store.text_colour }}"{% if store.is_preview %} inert{% endif %}>
+  {% if store.trying %}<p class="trying">You're trying on {{ store.trying }}. Only you see this. <a href="{{ store.get_absolute_url }}?look=">Stop</a></p>{% endif %}
   {% with zone=store.zones.first %}{% if zone %}<p class="strip">{% if zone.fee %}Delivery from {{ zone.fee|cedis }}{% else %}Free delivery to {{ zone.name }}{% endif %}</p>{% endif %}{% endwith %}
   <header class="top shop-top">
     <details class="menu">
@@ -19,7 +20,7 @@
     <a class="shop-name" href="{{ store.get_absolute_url }}">{% if store.logo %}<img src="{{ store.logo.url }}" alt="{{ store.name }}">{% else %}{{ store.name }}{% endif %}</a>
     <nav class="shop-links" aria-label="Shop"><a href="{{ store.get_absolute_url }}#items">Shop</a>{% if has_sale %}<a href="{{ store.get_absolute_url }}?sale#items">On sale</a>{% endif %}<a href="#contact">Contact</a></nav>
     <div class="shop-icons">
-      <a class="icon-btn" href="{{ store.get_absolute_url }}#search" aria-label="Search this shop">{% include "includes/icon.html" with name="search" %}</a>
+      {% if not store.is_small %}<a class="icon-btn" href="{{ store.get_absolute_url }}#search" aria-label="Search this shop">{% include "includes/icon.html" with name="search" %}</a>{% endif %}
       {% if store.whatsapp %}<a class="icon-btn" href="https://wa.me/{{ store.whatsapp|cut:'+' }}" aria-label="Chat on WhatsApp">{% include "includes/icon.html" with name="chat" %}</a>{% endif %}
     </div>
   </header>

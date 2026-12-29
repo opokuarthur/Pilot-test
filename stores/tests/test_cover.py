@@ -16,9 +16,7 @@ class CoverPhotoTests(TestCase):
 
     def save(self, **changes):
         with self.captureOnCommitCallbacks(execute=True):
-            response = self.client.post(
-                reverse("store_edit"), {"name": "Ama Fashion", "whatsapp": "0555550142", **changes}
-            )
+            response = self.client.post(reverse("look_edit"), changes)
         self.store.refresh_from_db()
         return response
 

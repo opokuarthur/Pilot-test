@@ -8,7 +8,7 @@
   <div class="line heading"><h1>Your shop's look</h1><a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
   <section class="current">
     <img src="{% theme_photo request.store.look 'desktop' %}" alt="" width="1280" height="1280">
-    <div class="line"><div><b>{{ current.name }}</b><p>{% if request.store.theme %}The theme your customers see now{% else %}What customers see until you choose{% endif %}</p></div><a class="btn light" href="{% url 'store_edit' %}#id_colour">Change colour and photos</a></div>
+    <div class="line"><div><b>{{ current.name }}</b><p>{% if request.store.theme %}The theme your customers see now{% else %}What customers see until you choose{% endif %}</p></div><a class="btn light" href="{% url 'look_edit' %}">Customise</a></div>
   </section>
   <h2>Themes</h2>
   <div class="themes">

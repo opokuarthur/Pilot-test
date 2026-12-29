@@ -111,7 +111,7 @@ The seller's shop comes first and TapnBuy stays in the background.
   the colour is used only for the top strip, the cover, sale badges and `btn shop`.
 - `--on-shop` is worked out, not chosen: white if it has at least 4.5 to 1 on the colour, otherwise black, which then always has it (`stores/colours.py`).
 - A seller also chooses a theme: Osu, Adum or Labone (`stores/themes.py`, `static/css/themes.css`). A theme sets the
-  heading font, the opening screen and the grid. Buttons, forms and order pages stay the same in every theme.
+  heading font, the opening screen, the grid and the item page. Buttons, forms and order pages stay the same in every theme.
 - Where a theme puts words on a photo, a dark fade sits under them, so any photo a seller adds still reads well.
 - Show only promises the app keeps. No ratings, free delivery or returns unless the seller really offers them.
 

@@ -9,6 +9,7 @@ from catalog.photos import prepare_photo
 from .models import DeliveryZone, Store
 from .phones import clean_phone
 from .socials import ACTIVE_CHOICES, SOCIALS, clean_handle
+from .themes import THEME_CHOICES
 
 
 class StoreCreateForm(forms.ModelForm):
@@ -64,30 +65,56 @@ class StoreCreateForm(forms.ModelForm):
 
 
 class StoreForm(StoreCreateForm):
-    remove_logo = forms.BooleanField(label="remove the logo", required=False)
-    remove_cover = forms.BooleanField(label="remove the cover photo", required=False)
-    field_order = ["logo", "remove_logo", "colour", "cover", "remove_cover", "headline"]
-    photos = ["logo", "cover"]
-
     class Meta(StoreCreateForm.Meta):
-        fields = ["logo", "colour", "cover", "headline", "name", "tagline", "whatsapp", *SOCIALS, "most_active",
-                  "momo_network", "momo_number", "momo_name", "returns", "is_listed"]  # fmt: skip
+        fields = ["name", "whatsapp", *SOCIALS, "most_active", "momo_network", "momo_number", "momo_name", "returns",
+                  "is_listed"]  # fmt: skip
         widgets = {
             **StoreCreateForm.Meta.widgets,
-            "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
-            "colour": forms.TextInput(attrs={"type": "color"}),
-            "cover": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
-            "headline": forms.TextInput(attrs={"placeholder": "New in"}),
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
-            "logo": "Shown at the top of your shop instead of its name. A wide logo on white works best.",
-            "colour": "Used for the top strip, badges and main buttons, and the opening screen in the Adum theme.",
-            "cover": "The big photo at the top of your shop. Without one, we show your newest item.",
-            "headline": "A few words, such as “New in” or “Weekend sale”.",
             "whatsapp": "Customers will use this to message you.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
+        }
+
+    def clean_momo_number(self):
+        number = self.cleaned_data["momo_number"]
+        return clean_phone(number) if number else ""
+
+    def clean(self):
+        data = super().clean()
+        momo = ["momo_network", "momo_number", "momo_name"]
+        # Half-filled payment details could send a customer's money to the wrong place.
+        if any(data.get(field) for field in momo):
+            for field in momo:
+                if not data.get(field) and field not in self.errors:
+                    self.add_error(field, "Fill in all three Mobile Money details, or leave them all empty.")
+        return data
+
+
+class LookForm(forms.ModelForm):
+    """The Customise page. The preview uses it too, to check settings that aren't saved yet."""
+
+    remove_logo = forms.BooleanField(label="remove the logo", required=False)
+    remove_cover = forms.BooleanField(label="remove the cover photo", required=False)
+    photos = ["logo", "cover"]
+
+    class Meta:
+        model = Store
+        fields = ["theme", "colour", "headline", "tagline", "cover", "logo"]
+        photo = {"accept": "image/jpeg,image/png,image/webp"}
+        widgets = {
+            "colour": forms.TextInput(attrs={"type": "color"}),
+            "headline": forms.TextInput(attrs={"placeholder": "New in"}),
+            "tagline": forms.TextInput(attrs={"placeholder": "Everyday pieces, sent across Accra"}),
+            "cover": forms.FileInput(attrs=photo),
+            "logo": forms.FileInput(attrs=photo),
+        }
+        help_texts = {
+            "headline": "A few words, such as “New in” or “Weekend sale”.",
+            "cover": "The big photo at the top. Without one, we show your newest item.",
+            "logo": "Shown instead of your shop's name. A wide logo on white works best.",
         }
         error_messages = {
             "logo": {"invalid_image": "We can't read this logo. Choose a JPG or PNG."},
@@ -96,6 +123,10 @@ class StoreForm(StoreCreateForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["theme"] = forms.ChoiceField(
+            choices=THEME_CHOICES, widget=forms.RadioSelect, required=False, initial=self.instance.look
+        )
+        self.initial["theme"] = self.instance.look
         self.fields["colour"].required = False
         self.old = {photo: getattr(self.instance, photo).name for photo in self.photos}
         for photo, name in self.old.items():
@@ -113,26 +144,21 @@ class StoreForm(StoreCreateForm):
         return self._clean_photo("cover")
 
     def clean_colour(self):
-        return self.cleaned_data["colour"] or self.instance.colour
+        colour = self.cleaned_data["colour"] or self.instance.colour
+        # Checked here, before it reaches the store, because the preview draws whatever is there.
+        Store._meta.get_field("colour").run_validators(colour)
+        return colour
 
-    def clean_momo_number(self):
-        number = self.cleaned_data["momo_number"]
-        return clean_phone(number) if number else ""
+    def clean_theme(self):
+        return self.cleaned_data["theme"] or self.instance.theme
 
-    def clean(self):
-        data = super().clean()
-        momo = ["momo_network", "momo_number", "momo_name"]
-        # Half-filled payment details could send a customer's money to the wrong place.
-        if any(data.get(field) for field in momo):
-            for field in momo:
-                if not data.get(field) and field not in self.errors:
-                    self.add_error(field, "Fill in all three Mobile Money details, or leave them all empty.")
-        return data
-
-    def save(self):
+    def remove_ticked(self):
         for photo in self.photos:
             if self.cleaned_data.get(f"remove_{photo}") and photo not in self.changed_data:
                 setattr(self.instance, photo, "")
+
+    def save(self):
+        self.remove_ticked()
         store = super().save()
         for photo, old in self.old.items():
             saved = getattr(store, photo)

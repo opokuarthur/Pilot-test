@@ -41,6 +41,9 @@ img { max-width: 100%; }
 .btn:disabled { border-color: transparent; background: var(--line); color: var(--mute); cursor: default; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: 20px; }
 .actions.end { justify-content: flex-end; margin: 0; }
+.stack { flex: none; display: grid; gap: 6px; text-align: center; }
+.plain-danger { padding: 10px; color: var(--bad); font: var(--t-label); }
+.mini + .tips { margin-block: var(--s4) var(--s5); }
 .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: var(--r1); cursor: pointer; }
 .icon-btn:hover { background: var(--paper); }
 
@@ -389,8 +392,6 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .copyline { display: grid; grid-template-columns: minmax(0, 1fr) 136px; gap: var(--s2); margin-bottom: var(--s3); }
 .copyline input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--paper); color: var(--mute); font-size: .9375rem; text-overflow: ellipsis; }
 .copyline .btn { padding-inline: var(--s2); }
-.shop-cover { display: block; width: 100%; height: 240px; margin-bottom: 18px; border-radius: var(--r1); object-fit: cover; object-position: 50% 25%; background: var(--sand); }
-.shop-logo { display: block; width: auto; height: 56px; margin-bottom: 18px; }
 
 /* Bargaining */
 .offer .ask-price { margin: 14px 0 4px; font-size: 1.75rem; font-weight: 600; letter-spacing: var(--tight); }

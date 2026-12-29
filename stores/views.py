@@ -15,7 +15,7 @@ from config.sites import customer_link
 from orders import reports
 
 from .access import vendor_page
-from .forms import DeliveryZoneForm, StoreCreateForm, StoreForm
+from .forms import DeliveryZoneForm, LookForm, StoreCreateForm, StoreForm
 from .models import DeliveryZone, Store
 from .themes import THEMES
 
@@ -106,6 +106,24 @@ def theme_edit(request):
         messages.success(request, f"Your shop now uses {THEMES[theme]['name']}.")
         return redirect("theme_edit")
     return render(request, "stores/theme_edit.html", {"themes": THEMES, "current": THEMES[request.store.look]})
+
+
+# Colours that suit most shops. The colour box beside them allows any other.
+COLOURS = ["#153d30", "#1b1b1b", "#1f3a5f", "#5b2a6b", "#8a1c3c", "#c2410c", "#c98a9b"]
+
+
+@vendor_page
+def look_edit(request):
+    form = LookForm(request.POST or None, request.FILES or None, instance=request.store)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Saved. Customers see your new look now.")
+        return redirect("look_edit")
+    if form.is_bound:
+        # The form has already written the rejected values onto the store in memory.
+        request.store.refresh_from_db()
+    context = {"form": form, "themes": THEMES, "look": form["theme"].value() or request.store.look, "colours": COLOURS}
+    return render(request, "stores/look_edit.html", context)
 
 
 @vendor_page

@@ -16,14 +16,12 @@
     </ul>
   </section>
   <section class="box line">
-    <div><h2>Your shop's look</h2><p>{% if request.store.theme %}You're using {{ request.store.get_theme_display }}.{% else %}You haven't chosen a theme yet.{% endif %}</p></div>
-    <a class="btn second" href="{% url 'theme_edit' %}">Choose a theme</a>
+    <div><h2>Your shop's look</h2><p>{% if request.store.theme %}You're using {{ request.store.get_theme_display }}.{% else %}Choose a theme, then add your colour, cover photo and logo.{% endif %}</p></div>
+    <span class="actions end"><a class="btn second" href="{% url 'theme_edit' %}">Themes</a><a class="btn" href="{% url 'look_edit' %}">Customise</a></span>
   </section>
   <section class="box">
     <h2>Store details</h2>
-    {% if request.store.logo %}<img class="shop-logo" src="{{ request.store.logo.url }}" alt="Your logo">{% endif %}
-    {% if request.store.cover %}<img class="shop-cover" src="{{ request.store.cover.url }}" alt="Your cover photo">{% endif %}
-    <form method="post" enctype="multipart/form-data" data-loading="Saving your shop">
+    <form method="post" data-loading="Saving your shop">
       {% csrf_token %}
       {% include "stores/form.html" %}
       <button class="btn">Save</button>

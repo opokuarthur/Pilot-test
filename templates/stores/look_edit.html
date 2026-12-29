@@ -1,0 +1,33 @@
+{% extends "stores/base.html" %}
+{% load static themes %}
+
+{% block title %}Customise your shop{% endblock %}
+{% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
+
+{% block content %}
+  <div class="line heading"><h1>Customise your shop</h1><a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
+  <div class="customise">
+    <div class="stand">
+      <div class="sizes2" hidden><button type="button" aria-pressed="true" data-size="phone">Phone</button><button type="button" aria-pressed="false" data-size="wide">Computer</button></div>
+      <div class="glass" id="glass"><iframe id="frame" src="{% url 'shop_preview' %}" title="Your shop, with your changes"></iframe></div>
+    </div>
+    <form method="post" enctype="multipart/form-data" id="look" data-loading="Changing your shop">
+      {% csrf_token %}
+      {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      <fieldset>
+        <legend>Theme</legend>
+        <div class="three">
+          {% for slug, theme in themes.items %}<label><input type="radio" name="theme" value="{{ slug }}" {% if slug == look %}checked{% endif %}><img src="{% theme_photo slug 'phone' %}" alt=""><span>{{ theme.name }}</span></label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="field">
+        <label for="id_colour">Your colour</label>
+        <div class="swatches"><span id="swatches" hidden>{% for colour in colours %}<button type="button" style="background: {{ colour }}" data-colour="{{ colour }}" aria-label="Colour {{ forloop.counter }}"></button>{% endfor %}</span>{{ form.colour }}</div>
+        {{ form.colour.errors }}
+      </div>
+      {% for field in form %}{% if field.name != "theme" and field.name != "colour" %}{% include "includes/field.html" %}{% endif %}{% endfor %}
+      <div class="savebar"><button class="btn wide">Save</button><p class="mute small" id="unsaved" role="status" hidden>Customers don't see your changes until you save.</p></div>
+    </form>
+  </div>
+  <script src="{% static 'js/look.js' %}"></script>
+{% endblock %}

@@ -41,6 +41,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | Order | Store, Customer | number, private token, app, status, payment status, delivery details, fee, total |
 | OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity |
 
+- **Deleting an item never changes past sales.** Items with orders or price requests are only hidden (`deleted_at`);
+  the rest are erased with their photo. See `catalog/services.py`.
 - **Orders copy names and prices,** so editing an item never changes old sales.
 - **One photo is one item.** A black shirt and a white shirt are two items. More photos per item can come later if vendors ask.
 - **Uploaded photos are made again as small JPEGs,** which also removes the location that phones save inside them.

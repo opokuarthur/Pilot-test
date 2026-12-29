@@ -12,6 +12,8 @@ like a new visitor, and so does someone who clears their cookies.
 import time
 from urllib.parse import urlsplit
 
+from stores.themes import THEMES
+
 from .models import LinkTap, clean_app
 
 App = LinkTap.App
@@ -85,9 +87,26 @@ def remember_vendor(request, store):
     "preview" in its address, so a vendor who copies the address shares a normal link.
     """
     request.session["mine"] = [*{*request.session.get("mine", []), store.pk}]
+    if "look" not in request.GET:
+        request.session.pop("trying", None)  # "View my shop" shows the real one.
     query = request.GET.copy()
     del query["from"]
     return "?" + query.urlencode() if query else ""
+
+
+def try_on(request, store):
+    """
+    "Try it on my shop": the vendor sees another theme on every page of their shop until they
+    stop. Only their own browser sees it, and nothing is saved.
+    """
+    if not is_vendor(request, store):
+        return
+    if "look" in request.GET:
+        request.session["trying"] = [store.pk, request.GET["look"]]
+    shop, theme = request.session.get("trying", (None, None))
+    if shop == store.pk and theme in THEMES and theme != store.look:
+        store.trying = THEMES[theme]["name"]
+        store.theme = theme
 
 
 def is_vendor(request, store):

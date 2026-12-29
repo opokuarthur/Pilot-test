@@ -1,18 +1,23 @@
 """Pages that customers see. No login, and never any private numbers."""
 
+from types import SimpleNamespace
+
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import F, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
+from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from stores.access import vendor_page
+from stores.forms import LookForm
 from stores.models import Store
 from stores.phones import whatsapp_link
 from stores.themes import THEMES
 
 from .models import Item, ItemSize, LinkTap, find_public_item
-from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor
+from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor, try_on
 from .templatetags.money import cedis
 
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
@@ -63,8 +68,23 @@ def shop_page(request, store_slug):
     if is_preview(request):
         return redirect(store.get_absolute_url() + remember_vendor(request, store))
     find_source(request, store)  # Remembers the app while they look around.
-    if request.GET.get("look") in THEMES:  # The vendor, trying a theme on. Nothing is saved.
-        store.theme = request.GET["look"]
+    try_on(request, store)
+    return _draw_shop(request, store)
+
+
+@xframe_options_sameorigin
+@vendor_page
+def shop_preview(request):
+    """The vendor's shop with settings they haven't saved, for the Customise page's frame."""
+    store = request.store
+    form = LookForm(request.GET, instance=store)
+    form.is_valid()  # Writes every setting that is allowed onto the store, in memory only.
+    form.remove_ticked()
+    store.is_preview = True
+    return _draw_shop(request, store, new_cover="new_cover" in request.GET)
+
+
+def _draw_shop(request, store, new_cover=False):
     visible = store.items.filter(is_published=True).prefetch_related("sizes")
     on_sale = visible.filter(old_price__gt=F("price"))
 
@@ -85,12 +105,16 @@ def shop_page(request, store_slug):
     # The cover, then the newest items. No cover photo yet? Then only the newest items.
     newest = [item.photo for item in visible[:3]]
     opening = [store.cover, *newest] if store.cover else newest
+    if new_cover and not store.cover:  # Not uploaded yet, so the Customise page fills this in itself.
+        opening = [SimpleNamespace(url="data:,"), *newest]
     context = {
         "store": store,
         "page": page,
         "cover_url": request.build_absolute_uri(opening[0].url) if opening else "",
         "opening": opening[: THEMES[store.look]["photos"]],
-        "show_cover": bool(newest) and not filtered and page.number == 1,
+        "show_cover": bool(opening) and not filtered and page.number == 1,
+        # Thrift shops have one of everything. Saying so once is better than a badge on every photo.
+        "one_offs": _mostly_one_offs(page.object_list),
         "sizes": sizes[:12],
         "has_sale": on_sale.exists(),
         "search": search,
@@ -102,13 +126,19 @@ def shop_page(request, store_slug):
     return render(request, "storefront/shop.html", context)
 
 
+def _mostly_one_offs(items):
+    return len(items) > 1 and sum(item.stock == 1 for item in items) * 2 > len(items)
+
+
 def item_page(request, store_slug, item_slug):
     item = find_public_item(store_slug, item_slug)
     if is_preview(request):
         return redirect(item.get_absolute_url() + remember_vendor(request, item.store))
+    try_on(request, item.store)
     app = find_source(request, item.store)
     _count_view(request, item, app)
 
+    more = list(item.store.items.filter(is_published=True).exclude(pk=item.pk).prefetch_related("sizes")[:4])
     link = request.build_absolute_uri(item.get_absolute_url())
     hello = f"Hello {item.store.name}, I have a question about the {item.name} ({cedis(item.price)}).\n{link}"
     return render(
@@ -117,7 +147,8 @@ def item_page(request, store_slug, item_slug):
         {
             "store": item.store,
             "item": item,
-            "more": item.store.items.filter(is_published=True).exclude(pk=item.pk).prefetch_related("sizes")[:4],
+            "more": more,
+            "one_offs": _mostly_one_offs(more),
             "app": app,
             "link": link,
             "photo_url": request.build_absolute_uri(item.photo.url),

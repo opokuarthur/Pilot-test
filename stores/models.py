@@ -5,6 +5,7 @@ from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.urls import reverse
+from django.utils.functional import cached_property
 from django.utils.text import slugify
 
 from .colours import text_on
@@ -96,6 +97,11 @@ class Store(models.Model):
     def look(self):
         """The theme to draw this shop with."""
         return self.theme or DEFAULT_THEME
+
+    @cached_property
+    def is_small(self):
+        """With only a few items, everything is in view, so search and filters just get in the way."""
+        return self.items.filter(is_published=True).count() < 5
 
     @property
     def text_colour(self):
