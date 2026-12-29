@@ -122,6 +122,16 @@ def clean_app(value):
     return value if value in LinkTap.App.values else LinkTap.App.OTHER.value
 
 
+class StoredPhoto(models.Model):
+    """A photo kept in the database, for the free test version only. See storage.py."""
+
+    name = models.CharField(max_length=100, unique=True)
+    data = models.BinaryField()
+
+    def __str__(self):
+        return self.name
+
+
 def find_public_item(store_slug, item_slug):
     """An item customers may see, or a 404."""
     items = Item.objects.select_related("store")

@@ -5,6 +5,7 @@ from django.urls import include, path
 from django.views.generic import TemplateView
 
 from catalog import storefront
+from catalog.storage import photo
 from offers import storefront as bargaining
 from orders import storefront as ordering
 
@@ -20,6 +21,7 @@ urlpatterns = [
     path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
     path("admin/", admin.site.urls),
+    path("photo/<path:name>", photo, name="photo"),
     # Shows uploaded photos on your own computer. Does nothing when DEBUG is off.
     *static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT),
     # Shop addresses match almost any word, so they must stay last.

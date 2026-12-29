@@ -8,3 +8,7 @@ dj-database-url~=3.2.0
 python-dotenv~=1.2.5
 # Checks and shrinks photos.
 Pillow~=12.0
+# Runs the site online. (runserver is only for your computer.)
+gunicorn~=27.0.1
+# Sends CSS, JavaScript and fonts to visitors on the live site.
+whitenoise~=6.12.0

@@ -52,6 +52,15 @@ Before you commit, run the tests:
 python manage.py test
 ```
 
+## The test version online
+
+`render.yaml` describes a free test version on [Render](https://render.com), and `build.sh` sets it up. It is for trying things out, not for real orders:
+
+- It sleeps when nobody uses it, so the first visit can take about a minute.
+- The free database is deleted after about 30 days.
+- Photos are kept in the database for now (`catalog/storage.py`).
+- Password reset emails aren't sent yet. They show in Render's logs.
+
 ## Where things are
 
 | Path | What it holds |
