@@ -117,7 +117,7 @@
 .figures > :nth-child(2n) { border-right: 0; }
 .figures > :nth-child(n+3) { border-bottom: 0; }
 .figures dt { color: var(--mute); font: var(--t-small); }
-.figures dd { margin-top: var(--s1); font: 600 clamp(1.25rem, .9rem + 2cqi, 1.75rem)/1.2 var(--font); letter-spacing: var(--tight); }
+.figures dd { margin-top: var(--s1); font: 600 clamp(1.125rem, .8rem + 1.4cqi, 1.75rem)/1.2 var(--font); letter-spacing: var(--tight); }
 .rows li { display: flex; align-items: center; gap: var(--s3); padding: var(--s3) 0; border-top: 1px solid var(--line); }
 .rows li:first-child { border-top: 0; }
 .rows li > div { flex: 1; min-width: 0; }
@@ -149,7 +149,7 @@
   .figures > :last-child { border-right: 0; }
   .card { padding: var(--s5); }
   .figures.card { padding: 0; }
-  .figures > div { padding: 20px var(--s5); }
+  .figures > div { padding: 20px var(--s4); }
 }
 
 /* Computer: from 960 px */
