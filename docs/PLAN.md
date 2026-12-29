@@ -31,7 +31,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | Model | Belongs to | Main fields |
 |---|---|---|
 | User | | email, phone, password |
-| Store | User | name, slug, cover photo, WhatsApp number, MoMo details, returns text |
+| Store | User | name, slug, theme, cover photo and words, WhatsApp number, MoMo details, returns text |
 | DeliveryZone | Store | name, fee |
 | Item | Store | photo, name, slug, description, price, old price, cost, can bargain, is published |
 | ItemSize | Item | size, stock. An item without sizes gets one called "One size" |
@@ -44,6 +44,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **Orders copy names and prices,** so editing an item never changes old sales.
 - **One photo is one item.** A black shirt and a white shirt are two items. More photos per item can come later if vendors ask.
 - **Uploaded photos are made again as small JPEGs,** which also removes the location that phones save inside them.
+- **Themes change only how a shop looks.** All shops share the same pages, so changing theme can't lose an item or an
+  order. The three sample shops on Explore are written in code (`catalog/samples.py`), not saved as real shops.
 - **Explore shops lists a shop only if its vendor turns that on.** Everyone else is opened by link or exact name.
 - **Private tokens are long and random,** so nobody can guess another customer's link.
 - **Stock goes down inside a database transaction,** so the last item can't be sold twice.

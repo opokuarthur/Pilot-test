@@ -4,16 +4,21 @@ from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import TemplateView
 
-from catalog import storefront
+from catalog import samples, storefront
 from catalog.storage import photo
 from offers import storefront as bargaining
 from orders import storefront as ordering
+from stores.views import theme_use
 
 PAGES = ["pricing", "about", "help", "contact", "terms", "privacy"]
 
 urlpatterns = [
     path("", storefront.home, name="home"),
     path("shops/", storefront.shops, name="shops"),
+    path("themes/<slug:theme>/", samples.theme_page, name="theme_page"),
+    path("themes/<slug:theme>/shop/", samples.sample_shop, name="sample_shop"),
+    path("themes/<slug:theme>/shop/<slug:item_slug>/", samples.sample_item, name="sample_item"),
+    path("themes/<slug:theme>/use/", theme_use, name="theme_use"),
     *[path(f"{page}/", TemplateView.as_view(template_name=f"pages/{page}.html"), name=page) for page in PAGES],
     path("", include("accounts.urls")),
     path("dashboard/", include("stores.urls")),

@@ -15,6 +15,10 @@
       {% endfor %}
     </ul>
   </section>
+  <section class="box line">
+    <div><h2>Your shop's look</h2><p>{% if request.store.theme %}You're using {{ request.store.get_theme_display }}.{% else %}You haven't chosen a theme yet.{% endif %}</p></div>
+    <a class="btn second" href="{% url 'theme_edit' %}">Choose a theme</a>
+  </section>
   <section class="box">
     <h2>Store details</h2>
     {% if request.store.logo %}<img class="shop-logo" src="{{ request.store.logo.url }}" alt="Your logo">{% endif %}

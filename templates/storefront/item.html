@@ -19,7 +19,8 @@
         <p class="price">{% if item.percent_off %}<s class="mute">{{ item.old_price|cedis }}</s><span class="now">{{ item.price|cedis }}</span>{% else %}{{ item.price|cedis }}{% endif %}</p>
       </div>
       {% if item.stock %}
-        <form action="{% url 'checkout' store.slug item.slug %}">
+        {% if store.is_sample %}<p class="notice" id="sample" role="status">This is a sample shop, so nothing was sent. In a real shop, the order goes straight to the seller.</p>{% endif %}
+        <form action="{% if store.is_sample %}#sample{% else %}{% url 'checkout' store.slug item.slug %}{% endif %}">
           <input type="hidden" name="from" value="{{ app }}">
           {% with sizes=item.sizes.all %}
             {% if sizes|length == 1 and sizes.0.size == "One size" %}
@@ -37,14 +38,14 @@
             {% endif %}
           {% endwith %}
           <button class="btn shop wide">Order now</button>
-          {% if item.can_bargain %}<button class="btn second wide" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
+          {% if item.can_bargain %}<button class="btn second wide" {% if not store.is_sample %}formaction="{% url 'offer_ask' store.slug item.slug %}"{% endif %}>Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
       {% with zones=store.zones.all %}
         <ul class="details">
           <li>{% include "includes/icon.html" with name="delivery" %}<span><b>Delivery</b>{% if zones %}{% if zones.0.fee %}From {{ zones.0.fee|cedis }}{% else %}Free to {{ zones.0.name }}{% endif %}{% else %}Arranged with the seller{% endif %}</span></li>
           <li>{% include "includes/icon.html" with name="pay" %}<span><b>Payment</b>{% if store.momo_number %}Mobile Money or cash{% else %}Cash{% endif %}</span></li>
-          <li>{% include "includes/icon.html" with name="chat" %}<span><b>Questions</b><a href="{{ whatsapp_url }}">Ask on WhatsApp</a></span></li>
+          {% if whatsapp_url %}<li>{% include "includes/icon.html" with name="chat" %}<span><b>Questions</b><a href="{{ whatsapp_url }}">Ask on WhatsApp</a></span></li>{% endif %}
         </ul>
         {% if item.description %}<details class="fold" open><summary>About this item</summary><p>{{ item.description|linebreaksbr }}</p></details>{% endif %}
         {% if zones %}<details class="fold"><summary>Delivery areas</summary><ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul></details>{% endif %}

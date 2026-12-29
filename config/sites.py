@@ -16,7 +16,10 @@ CUSTOMER_PAGES = {
     "shops", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
     "order_track",
 }  # fmt: skip
-SHARED_PAGES = {"home", "photo", "pricing", "about", "help", "contact", "terms", "privacy"}
+SHARED_PAGES = {
+    "home", "photo", "pricing", "about", "help", "contact", "terms", "privacy", "theme_page", "sample_shop",
+    "sample_item",
+}  # fmt: skip
 
 
 def customer_link(request, path):

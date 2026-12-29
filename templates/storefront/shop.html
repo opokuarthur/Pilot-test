@@ -8,33 +8,36 @@
   <main>
     {% if show_cover %}
       <section class="cover">
-        <figure><img src="{{ cover_url }}" alt="" fetchpriority="high"></figure>
+        {% for photo in opening %}<figure><img src="{{ photo.url }}" alt="" {% if forloop.first %}fetchpriority="high"{% else %}loading="lazy"{% endif %}></figure>{% endfor %}
         <div>
-          <h1 class="hero"><span class="sr">{{ store.name }}: </span>New in</h1>
-          {% if store.tagline %}<p>{{ store.tagline }}</p>{% endif %}
-          <div class="actions"><a class="btn on-colour" href="#items">Shop now</a></div>
+          <h1 class="hero"><span class="sr">{{ store.name }}: </span>{{ store.headline|default:"New in" }}</h1>
+          {% if store.tagline %}<p class="tagline">{{ store.tagline }}</p>{% endif %}
+          <a class="btn go" href="#items">Shop now</a>
         </div>
       </section>
+      {% if store.tagline %}<p class="statement">{{ store.tagline }}</p>{% endif %}
       <ul class="facts">
         <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
         {% if store.zones.all %}<li>{% include "includes/icon.html" with name="delivery" %}Delivery to your area</li>{% endif %}
         {% if can_bargain %}<li>{% include "includes/icon.html" with name="items" %}Ask for a better price</li>{% endif %}
-        <li>{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</li>
+        {% if store.whatsapp %}<li>{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</li>{% endif %}
       </ul>
     {% endif %}
     <section id="items">
       {% if not show_cover %}<h1 class="sr">{{ store.name }}</h1>{% endif %}
+      <div class="tools">
       <nav class="tabs" aria-label="Filter">
-        <a href="{% url 'shop_page' store.slug %}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
+        <a href="{{ store.get_absolute_url }}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
         {% if has_sale %}<a href="?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
         {% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}
       </nav>
       <form class="search" role="search"><input id="search" type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn shop">Search</button></form>
+      </div>
       {% if filtered %}<p class="found mute">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} found</p>{% endif %}
       <div class="grid">
-        {% for item in page %}{% include "storefront/card.html" %}{% endfor %}
+        {% for item in page.object_list %}{% include "storefront/card.html" %}{% endfor %}
       </div>
-      {% if not page.object_list %}<p>{% if filtered %}Nothing matches. <a href="{% url 'shop_page' store.slug %}#items">See everything</a>{% else %}Nothing here yet. Check back soon.{% endif %}</p>{% endif %}
+      {% if not page.object_list %}<p>{% if filtered %}Nothing matches. <a href="{{ store.get_absolute_url }}#items">See everything</a>{% else %}Nothing here yet. Check back soon.{% endif %}</p>{% endif %}
       {% include "includes/pages.html" %}
     </section>
     {% if can_bargain %}

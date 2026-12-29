@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load static themes %}
+
+{% block title %}{{ theme.name }}, a TapnBuy theme for {{ theme.for|lower }}{% endblock %}
+{% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
+
+{% block body %}
+  {% include "includes/header.html" %}
+  <main class="theme-page">
+    <div class="demo" id="demo">
+      <div class="sizes2" hidden><button type="button" aria-pressed="true" data-size="wide">Computer</button><button type="button" aria-pressed="false" data-size="phone">Phone</button></div>
+      <iframe src="{% url 'sample_shop' slug %}" title="{{ store.name }}, a sample shop using {{ theme.name }}"></iframe>
+    </div>
+    <div class="pickbar"><p><b>{{ theme.name }}</b> <span class="mute">Free</span></p><a class="btn second" href="{% url 'sample_shop' slug %}">View full screen</a><a class="btn" href="{{ vendor_url }}{% url 'theme_use' slug %}">Use this theme</a></div>
+    <section class="about-theme">
+      <div class="line"><h1>{{ theme.name }}</h1><b>Free</b></div>
+      <p class="lead">{{ theme.line }}</p>
+      <ul class="points">{% for title, text in theme.points %}<li><b>{{ title }}</b><p class="mute">{{ text }}</p></li>{% endfor %}</ul>
+      <h2>Other themes</h2>
+      <div class="themes two">{% for slug, theme in others.items %}{% include "themes/card.html" %}{% endfor %}</div>
+    </section>
+  </main>
+  {% include "includes/footer.html" %}
+  <script src="{% static 'js/themes.js' %}"></script>
+{% endblock %}

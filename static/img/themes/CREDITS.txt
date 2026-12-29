@@ -1,0 +1,30 @@
+Sample shop photos, from Unsplash (free to use, https://unsplash.com/license).
+Each one is https://images.unsplash.com/photo-ID
+
+osu/cover.webp  1506634572416-48cdfe530110
+osu/biker.webp  1487222477894-8943e31ef7b2
+osu/bomber.webp  1591047139829-d91aecb6caea
+osu/tee.webp  1521572163474-6864f9cf17ab
+osu/suit.webp  1594938298603-c8148c4dae35
+osu/chinos.webp  1473966968600-fa801b869a1a
+osu/shirt.webp  1603252109303-2751441dd157
+osu/hoodie.webp  1556821840-3a63f95609a7
+osu/trousers.webp  1624378439575-d8705ad7ae80
+adum/cover.webp  1603808033192-082d6919d3e1
+adum/loafer.webp  1616406432452-07bc5938759d
+adum/boot.webp  1608256246200-53e635b5b65f
+adum/nude.webp  1535043934128-cf0b28d52f95
+adum/chukka.webp  1449505278894-297fdb3edbc1
+adum/floral.webp  1543163521-1bf539c55dd2
+adum/black.webp  1596703263926-eb0762ee17e4
+adum/block.webp  1582897085656-c636d006a246
+adum/navy.webp  1515347619252-60a4bf4fff4f
+labone/cover.webp  1531123897727-8f129e1688ce
+labone/gown.webp  1605763240000-7e93b172d754
+labone/red.webp  1572804013309-59a88b7e92f1
+labone/plum.webp  1585487000160-6ebcfceb0d03
+labone/sea.webp  1539008835657-9e8e9680c956
+labone/skirt.webp  1583496661160-fb5886a0aaaa
+labone/rose.webp  1594633312681-425c7b97ccd1
+labone/romper.webp  1618932260643-eee4a2f652a6
+labone/violet.webp  1566174053879-31528523f8ae

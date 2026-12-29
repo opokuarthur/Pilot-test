@@ -1,11 +1,12 @@
-<section class="box">
-  <h2>Finish setting up</h2>
-  <ul class="steps">
+{% load themes %}<section class="setup">
+  <h2>Start building your shop</h2>
+  <ul>
     {% for step in steps %}
-      <li>
-        <span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>
-        {% if step.done %}{{ step.label }} <span class="mute">Done</span>
-        {% else %}<a href="{% url step.url %}">{{ step.label }}</a>{% endif %}
+      <li class="{% if step.done %}done{% endif %}">
+        <div class="pic2">{% if step.photo %}<img src="{% theme_photo step.photo %}" alt="">{% else %}{% include "includes/icon.html" with name=step.icon %}{% endif %}</div>
+        <h3>{{ step.title }}</h3>
+        <p class="mute">{{ step.text }}</p>
+        {% if step.done %}<span class="status completed">Done</span>{% else %}<a class="btn second" href="{% url step.url %}">{{ step.button }}</a>{% endif %}
       </li>
     {% endfor %}
   </ul>

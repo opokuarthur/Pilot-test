@@ -3,7 +3,9 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Sum
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
@@ -13,6 +15,7 @@ from orders import reports
 from .access import vendor_page
 from .forms import DeliveryZoneForm, StoreCreateForm, StoreForm
 from .models import DeliveryZone, Store
+from .themes import THEMES
 
 
 @login_required
@@ -20,21 +23,31 @@ def store_create(request):
     if Store.objects.filter(owner=request.user).exists():
         return redirect("dashboard")
     # The owner comes from the login, never from the form.
-    form = StoreCreateForm(request.POST or None, instance=Store(owner=request.user))
+    # They may have picked a theme before signing up.
+    theme = request.session.get("theme", "")
+    form = StoreCreateForm(request.POST or None, instance=Store(owner=request.user, theme=theme))
     if request.method == "POST" and form.is_valid():
         form.save()
+        request.session.pop("theme", None)
         return redirect("dashboard")
     return render(request, "stores/store_create.html", {"form": form})
 
 
 @vendor_page
 def dashboard(request):
+    store = request.store
     steps = [
-        {"label": "Post your first item", "done": request.store.items.exists(), "url": "item_add"},
-        {"label": "Add where you deliver", "done": request.store.zones.exists(), "url": "zone_add"},
-        {"label": "Add your Instagram, TikTok and other accounts", "done": bool(request.store.socials), "url": "store_edit"},
-        {"label": "Add your Mobile Money details", "done": bool(request.store.momo_number), "url": "store_edit"},
-    ]
+        {"title": "Add something to sell", "text": "A photo, a price and sizes are enough to start.",
+         "button": "Post an item", "url": "item_add", "done": store.items.exists(), "photo": "labone/plum"},
+        {"title": "Choose your shop's look", "text": "Start with a ready-made theme. You can change it any time.",
+         "button": "Choose a theme", "url": "theme_edit", "done": bool(store.theme), "photo": "adum/desktop"},
+        {"title": "Get paid by Mobile Money", "text": "Customers see your number after they order.",
+         "button": "Add your number", "url": "store_edit", "done": bool(store.momo_number), "icon": "pay"},
+        {"title": "Say where you deliver", "text": "Set a fee for each area, so it is added to the order.",
+         "button": "Add an area", "url": "zone_add", "done": store.zones.exists(), "icon": "delivery"},
+        {"title": "Add your social accounts", "text": "Instagram, TikTok, Snapchat and the others you use.",
+         "button": "Add accounts", "url": "store_edit", "done": bool(store.socials), "icon": "chat"},
+    ]  # fmt: skip
     week = timezone.localdate() - timedelta(days=6)
     taps = LinkTap.objects.filter(item__store=request.store, day__gte=week)
     latest = request.store.orders.prefetch_related("lines__item")[:4]
@@ -64,6 +77,32 @@ def store_edit(request):
         # The form has already written the rejected values onto the store in memory.
         request.store.refresh_from_db()
     return render(request, "stores/store_edit.html", {"form": form})
+
+
+def theme_use(request, theme):
+    """
+    "Use this theme" on the public theme pages. Someone new signs up first, and their
+    choice waits in their session. Someone with a shop still has to confirm it.
+    """
+    if theme not in THEMES:
+        raise Http404
+    if request.user.is_authenticated and Store.objects.filter(owner=request.user).exists():
+        return redirect(f"{reverse('theme_edit')}#{theme}")
+    request.session["theme"] = theme
+    return redirect("store_create" if request.user.is_authenticated else "signup")
+
+
+@vendor_page
+def theme_edit(request):
+    if request.method == "POST":
+        theme = request.POST.get("theme")
+        if theme not in THEMES:
+            raise Http404
+        request.store.theme = theme
+        request.store.save(update_fields=["theme"])
+        messages.success(request, f"Your shop now uses {THEMES[theme]['name']}.")
+        return redirect("theme_edit")
+    return render(request, "stores/theme_edit.html", {"themes": THEMES, "current": THEMES[request.store.look]})
 
 
 @vendor_page

@@ -5,12 +5,11 @@ from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import F, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
-from django.templatetags.static import static
 from django.utils.text import slugify
 
-from stores.colours import text_on
 from stores.models import Store
 from stores.phones import whatsapp_link
+from stores.themes import THEMES
 
 from .models import Item, ItemSize, LinkTap, clean_app, find_public_item
 from .templatetags.money import cedis
@@ -22,24 +21,10 @@ ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsap
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
 
-# Made-up shops, drawn on the front page to show what a shop can look like.
-SAMPLE_SHOPS = [
-    {"name": "Ama's Closet", "colour": "#9a3f22", "ground": "#f6e3da", "photos": ["wrap", "maxi", "teesand"]},
-    {"name": "KOFI WEAR", "colour": "#1d2b4f", "ground": "#dfe5f2", "photos": ["hoodie", "joggers", "teeblack"]},
-    {"name": "Osu Thrift", "colour": "#e8b93c", "ground": "#faf0cf", "photos": ["teesand", "joggers", "wrap"]},
-    {"name": "nana basics", "colour": "#20231f", "ground": "#ecebe6", "photos": ["teeblack", "teesand", "hoodie"]},
-    {"name": "Adwoa & Co", "colour": "#7b2d52", "ground": "#f3dfe8", "photos": ["maxi", "wrap", "teeblack"]},
-]
-
-
 def home(request):
     """The front page, the same on both sites."""
-    samples = [
-        {**shop, "text": text_on(shop["colour"]), "photos": [static(f"img/{photo}.jpg") for photo in shop["photos"]]}
-        for shop in SAMPLE_SHOPS
-    ]
     apps = [("Instagram", "2,140", 100), ("WhatsApp", "1,480", 69), ("Snapchat", "1,000", 47)]
-    return render(request, "home.html", {"samples": samples, "apps": apps})
+    return render(request, "home.html", {"themes": THEMES, "apps": apps})
 
 
 def shops(request):
@@ -60,11 +45,13 @@ def shops(request):
     page = Paginator(found.order_by("-pk"), 24).get_page(request.GET.get("page"))
     for store in page:
         store.picture = store.cover.url if store.cover else default_storage.url(store.newest)
-    return render(request, "storefront/shops.html", {"page": page, "name": name})
+    return render(request, "storefront/shops.html", {"page": page, "name": name, "themes": THEMES})
 
 
 def shop_page(request, store_slug):
     store = get_object_or_404(Store, slug=store_slug)
+    if request.GET.get("look") in THEMES:  # The vendor, trying a theme on. Nothing is saved.
+        store.theme = request.GET["look"]
     visible = store.items.filter(is_published=True).prefetch_related("sizes")
     on_sale = visible.filter(old_price__gt=F("price"))
 
@@ -82,12 +69,14 @@ def shop_page(request, store_slug):
     sizes = sorted(sizes, key=lambda size: USUAL_SIZES.index(size) if size in USUAL_SIZES else len(USUAL_SIZES))
     page = Paginator(found, 24).get_page(request.GET.get("page"))
     filtered = bool(search or size or sale)
-    newest = visible.first()
-    cover = store.cover or (newest.photo if newest else None)  # No cover photo yet? Use the newest item.
+    # The cover, then the newest items. No cover photo yet? Then only the newest items.
+    newest = [item.photo for item in visible[:3]]
+    opening = [store.cover, *newest] if store.cover else newest
     context = {
         "store": store,
         "page": page,
-        "cover_url": request.build_absolute_uri(cover.url) if cover else "",
+        "cover_url": request.build_absolute_uri(opening[0].url) if opening else "",
+        "opening": opening[: THEMES[store.look]["photos"]],
         "show_cover": bool(newest) and not filtered and page.number == 1,
         "sizes": sizes[:12],
         "has_sale": on_sale.exists(),

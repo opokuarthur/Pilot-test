@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static themes %}
 
 {% block title %}TapnBuy: explore shops, or open your own{% endblock %}
 
@@ -15,14 +15,8 @@
           <a class="btn" href="{{ customer_url }}{% url 'shops' %}">Explore shops</a>
         </div>
         <div class="reel" id="reel">
-          <div class="track" role="img" aria-label="Five sample shops, each with its own name, colour and clothes">
-            {% for round in "12" %}{% for shop in samples %}
-              <div class="mock" style="--shop: {{ shop.colour }}; --on-shop: {{ shop.text }}; --ground: {{ shop.ground }}">
-                <b>{{ shop.name }}</b>
-                {% for photo in shop.photos %}<span><img src="{{ photo }}" alt="" width="640" height="800"></span>{% endfor %}
-                <i>Shop now</i>
-              </div>
-            {% endfor %}{% endfor %}
+          <div class="track">
+            {% for round in "1234" %}{% for slug, theme in themes.items %}<a href="{% url 'theme_page' slug %}" {% if round != "1" %}tabindex="-1" aria-hidden="true"{% endif %}><img src="{% theme_photo slug 'phone' %}" alt="{{ theme.name }}, a sample shop for {{ theme.for|lower }}" width="390" height="640"></a>{% endfor %}{% endfor %}
           </div>
         </div>
         <p class="note">Sample shops <button type="button" id="pause" hidden>Pause</button></p>

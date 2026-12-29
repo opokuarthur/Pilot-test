@@ -1,16 +1,46 @@
 {% extends "base.html" %}
+{% load static themes %}
 
 {% block title %}Explore shops, TapnBuy{% endblock %}
 {% block head %}{% endblock %}
+{% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
 
-{% block content %}
-  <h1>Explore shops</h1>
-  <form action="{% url 'shops' %}" class="search">
-    <input name="name" value="{{ name }}" placeholder="Shop name or link" aria-label="Shop name or link" maxlength="100"><button class="btn">Search</button>
-  </form>
-  {% if page.object_list %}
-    <div class="grid shops">{% for store in page %}<a class="card" href="{% url 'shop_page' store.slug %}"><span class="photo"><img src="{{ store.picture }}" alt="" loading="lazy"></span><b>{{ store.name }}</b>{% if store.tagline %}<span class="mute">{{ store.tagline }}</span>{% endif %}</a>{% endfor %}</div>
-    {% if page.has_other_pages %}<p class="actions pages">{% if page.has_previous %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}{% if page.has_next %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.next_page_number }}">More shops</a>{% endif %}</p>{% endif %}
-  {% elif name %}<p role="alert"><b>We can't find “{{ name }}”.</b> Check the spelling, or ask the seller for their link.</p>
-  {% else %}<p>No shops are listed yet. If a seller shared a link with you, tap it or paste it above.</p>{% endif %}
+{% block body %}
+  {% include "includes/header.html" %}
+  <main class="explore">
+    {% if not name %}
+      <div class="intro">
+        <h1>Explore shops</h1>
+        <p>Walk through three sample shops. If you sell, you can make any of them yours.</p>
+      </div>
+      <section class="stage" id="stage" aria-label="Sample shops">
+        <div class="slides">
+          {% for slug, theme in themes.items %}
+            <article class="slide {{ slug }}">
+              <a class="screens" href="{% url 'sample_shop' slug %}" tabindex="-1" aria-hidden="true"><img class="wide-shot" src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280"><img class="phone-shot" src="{% theme_photo slug 'phone' %}" alt="" width="390" height="640"></a>
+              <div class="about"><div><h2>{{ theme.for }}</h2><p>The {{ theme.name }} theme</p></div><a class="btn light" href="{% url 'sample_shop' slug %}">Look around<span class="sr"> the {{ theme.for|lower }} shop</span></a><a class="btn on-colour" href="{% url 'theme_page' slug %}">About this theme<span class="sr">, {{ theme.name }}</span></a></div>
+            </article>
+          {% endfor %}
+        </div>
+        <div class="dots" hidden>{% for slug, theme in themes.items %}<button type="button" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ theme.for }}</button>{% endfor %}<button type="button" class="pause">Pause</button></div>
+      </section>
+    {% endif %}
+    <section class="real">
+      <h2>{% if name %}Shops called “{{ name }}”{% elif page.object_list %}Open now{% else %}Looking for a seller's shop?{% endif %}</h2>
+      <form action="{% url 'shops' %}" class="search"><input name="name" value="{{ name }}" placeholder="Shop name or link" aria-label="Shop name or link" maxlength="100"><button class="btn">Search</button></form>
+      {% if page.object_list %}
+        <div class="grid shops">{% for store in page %}<a class="card" href="{% url 'shop_page' store.slug %}"><span class="photo"><img src="{{ store.picture }}" alt="" loading="lazy"></span><b>{{ store.name }}</b>{% if store.tagline %}<span class="mute">{{ store.tagline }}</span>{% endif %}</a>{% endfor %}</div>
+        {% if page.has_other_pages %}<p class="actions pages">{% if page.has_previous %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.previous_page_number }}">Newer</a>{% endif %}{% if page.has_next %}<a class="btn second" href="?name={{ name|urlencode }}&amp;page={{ page.next_page_number }}">More shops</a>{% endif %}</p>{% endif %}
+      {% elif name %}<p role="alert"><b>We can't find “{{ name }}”.</b> Check the spelling, or ask the seller for their link.</p><p><a href="{% url 'shops' %}">Back to Explore shops</a></p>
+      {% else %}<p class="mute">Type the name they gave you, or paste their link.</p>{% endif %}
+    </section>
+    {% if not name %}
+      <section class="gallery">
+        <div class="line"><div><h2>Choose a look for your own shop</h2><p class="mute">Every theme is free. Change it whenever you like.</p></div>{% if not user.is_authenticated %}<a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a>{% endif %}</div>
+        <div class="themes">{% for slug, theme in themes.items %}{% include "themes/card.html" %}{% endfor %}</div>
+      </section>
+    {% endif %}
+  </main>
+  {% include "includes/footer.html" %}
+  {% if not name %}<script src="{% static 'js/themes.js' %}"></script>{% endif %}
 {% endblock %}

@@ -1,0 +1,4 @@
+{% load themes %}<article class="theme-card" id="{{ slug }}">
+  <a class="shot" href="{% url 'theme_page' slug %}"><img src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280" loading="lazy"></a>
+  <div class="line"><div><b>{{ theme.name }}</b><span class="mute">{{ theme.for }}</span></div><a class="btn second" href="{% url 'theme_page' slug %}">View theme<span class="sr"> {{ theme.name }}</span></a></div>
+</article>

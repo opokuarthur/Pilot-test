@@ -66,24 +66,26 @@ class StoreCreateForm(forms.ModelForm):
 class StoreForm(StoreCreateForm):
     remove_logo = forms.BooleanField(label="remove the logo", required=False)
     remove_cover = forms.BooleanField(label="remove the cover photo", required=False)
-    field_order = ["logo", "remove_logo", "colour", "cover", "remove_cover"]
+    field_order = ["logo", "remove_logo", "colour", "cover", "remove_cover", "headline"]
     photos = ["logo", "cover"]
 
     class Meta(StoreCreateForm.Meta):
-        fields = ["logo", "colour", "cover", "name", "tagline", "whatsapp", *SOCIALS, "most_active",
+        fields = ["logo", "colour", "cover", "headline", "name", "tagline", "whatsapp", *SOCIALS, "most_active",
                   "momo_network", "momo_number", "momo_name", "returns", "is_listed"]  # fmt: skip
         widgets = {
             **StoreCreateForm.Meta.widgets,
             "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
             "colour": forms.TextInput(attrs={"type": "color"}),
             "cover": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "headline": forms.TextInput(attrs={"placeholder": "New in"}),
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
             "logo": "Shown at the top of your shop instead of its name. A wide logo on white works best.",
-            "colour": "Used for the top strip, the cover and the main buttons in your shop.",
+            "colour": "Used for the top strip, badges and main buttons, and the opening screen in the Adum theme.",
             "cover": "The big photo at the top of your shop. Without one, we show your newest item.",
+            "headline": "A few words, such as “New in” or “Weekend sale”.",
             "whatsapp": "Customers will use this to message you.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }

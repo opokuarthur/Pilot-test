@@ -4,10 +4,12 @@ from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.urls import reverse
 from django.utils.text import slugify
 
 from .colours import text_on
 from .socials import SOCIALS
+from .themes import DEFAULT_THEME, THEME_CHOICES
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
 # that one of our own pages uses, or may use later.
@@ -16,7 +18,7 @@ RESERVED_SLUGS = {
     "contact", "dashboard", "find-shop", "help", "home", "item", "items", "login", "logout", "media", "new",
     "offer", "offers", "order", "orders", "password-reset", "photo", "pricing", "privacy", "reset",
     "search", "settings", "shop", "shops", "signup", "start", "static", "store", "stores", "support", "terms",
-    "track", "www",
+    "themes", "track", "www",
 }  # fmt: skip
 
 
@@ -55,7 +57,10 @@ class Store(models.Model):
     slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
     tagline = models.CharField("one line about your shop", max_length=120, blank=True)
     cover = models.ImageField("cover photo", upload_to=cover_path, blank=True)
+    headline = models.CharField("big words on your cover", max_length=40, blank=True)
     logo = models.ImageField("logo", upload_to=logo_path, blank=True)
+    # Empty until the vendor chooses. See themes.py.
+    theme = models.CharField(max_length=20, choices=THEME_CHOICES, blank=True)
     # The pattern matters: this value is written into the page's styles.
     colour = models.CharField(
         "shop colour",
@@ -83,6 +88,14 @@ class Store(models.Model):
         if not self.slug:
             self.slug = make_slug(self.name)
         super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("shop_page", args=[self.slug])
+
+    @property
+    def look(self):
+        """The theme to draw this shop with."""
+        return self.theme or DEFAULT_THEME
 
     @property
     def text_colour(self):
