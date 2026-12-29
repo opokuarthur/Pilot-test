@@ -118,3 +118,28 @@ def cancel_order(store, number):
     for line in order.lines.all():
         ItemSize.objects.filter(pk=line.item_size_id).update(stock=F("stock") + line.quantity)
     return True
+
+
+@transaction.atomic
+def return_items(store, number, line_pk, *, was, quantity, can_resell, reason):
+    """
+    Record that some of a completed order came back. "was" is how many had come back when the
+    vendor opened the page, so a double tap can't record it twice. Returns False if the order
+    has changed since then. No money moves: the vendor gives any refund themselves.
+    """
+    order = store.orders.select_for_update().get(number=number)
+    line = order.lines.get(pk=line_pk)
+    if order.status != Order.Status.COMPLETED or line.returned != was or not 1 <= quantity <= line.kept:
+        return False
+    line.returns.create(quantity=quantity, can_resell=can_resell, reason=reason)
+    line.returned += quantity
+    if can_resell:
+        ItemSize.objects.filter(pk=line.item_size_id).update(stock=F("stock") + quantity)
+    else:
+        line.spoiled += quantity
+    line.save(update_fields=["returned", "spoiled"])
+    order.returned_value += line.price * quantity
+    if not order.lines.filter(returned__lt=F("quantity")).exists():
+        order.status = Order.Status.RETURNED
+    order.save(update_fields=["returned_value", "status"])
+    return True

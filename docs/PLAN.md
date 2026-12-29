@@ -39,10 +39,13 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | Customer | Store | name, phone (unique in the store) |
 | PriceRequest | ItemSize | private token, name, phone, asked price, vendor's price, note, app, status, end time, order |
 | Order | Store, Customer | number, private token, app, status, payment status, delivery details, fee, total |
-| OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity |
+| OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity, how many came back |
+| Return | OrderItem | quantity, reason, can it be sold again, date |
 
 - **Deleting an item never changes past sales.** Items with orders or price requests are only hidden (`deleted_at`);
   the rest are erased with their photo. See `catalog/services.py`.
+- **Returns correct the original sale.** They come off the day it was sold. Damaged returns also cost the seller what they
+  paid for the item. TapnBuy records refunds but never moves money.
 - **Orders copy names and prices,** so editing an item never changes old sales.
 - **One photo is one item.** A black shirt and a white shirt are two items. More photos per item can come later if vendors ask.
 - **Uploaded photos are made again as small JPEGs,** which also removes the location that phones save inside them.

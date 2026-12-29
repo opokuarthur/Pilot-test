@@ -14,6 +14,8 @@
       <h1>This order was cancelled</h1>
       <p>If you don't know why, message {{ store.name }}.</p>
       <p><a class="btn second wide" href="{{ whatsapp_url }}">Message the seller</a></p>
+    {% elif order.status == "returned" %}
+      <h1>You returned this order</h1>
     {% else %}
       <h1>Your order is {{ order.get_status_display|lower }}</h1>
     {% endif %}
@@ -26,13 +28,15 @@
 
     {% if order.status != "cancelled" %}
       <section class="box"><h2>Payment</h2>
-        {% if order.is_paid %}<p>Paid. Thank you.</p>
+        {% if order.returned_value and order.is_paid %}<p>Paid. You paid {{ order.returned_value|cedis }} for what you returned. Agree the refund with {{ store.name }}, who pays it to you directly.</p>
+        {% elif order.status == "returned" %}<p>Nothing to pay.</p>
+        {% elif order.is_paid %}<p>Paid. Thank you.</p>
         {% elif order.payment == "momo" and store.momo_number %}
-          <p>Send <b>{{ order.total|cedis }}</b> to:</p>
+          <p>Send <b>{{ order.after_returns|cedis }}</b> to:</p>
           <p class="address">{{ store.momo_number|local_phone }}</p>
           <p>{{ store.get_momo_network_display }}, {{ store.momo_name }}<br>Reference: {{ order.number }}</p>
           <p class="mute">Check that the name matches before you send. The seller marks your order as paid when it arrives.</p>
-        {% else %}<p>Pay {{ order.total|cedis }} when it arrives.</p>{% endif %}
+        {% else %}<p>Pay {{ order.after_returns|cedis }} when it arrives.</p>{% endif %}
       </section>
     {% endif %}
 

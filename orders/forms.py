@@ -5,12 +5,36 @@ from django import forms
 from catalog.templatetags.money import cedis
 from stores.phones import clean_phone
 
-from .models import Order
+from .models import Order, Return
 
 
 class ZoneField(forms.ModelChoiceField):
     def label_from_instance(self, zone):
         return f"{zone.name}, {cedis(zone.fee)}"
+
+
+class ReturnForm(forms.Form):
+    """What came back. The order page draws one for each line that still has something to return."""
+
+    line = forms.IntegerField(widget=forms.HiddenInput)
+    was = forms.IntegerField(widget=forms.HiddenInput)
+    quantity = forms.IntegerField(label="how many came back?", min_value=1)
+    reason = forms.ChoiceField(label="why?", choices=[("", "Choose a reason"), *Return.Reason.choices])
+    can_resell = forms.ChoiceField(
+        label="can you sell it again?",
+        choices=[("yes", "Yes, put it back in stock"), ("no", "No, it's damaged or worn")],
+        widget=forms.RadioSelect,
+    )
+
+    def __init__(self, *args, line=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if line:
+            self.sold = line
+            self.initial = {"line": line.pk, "was": line.returned, "quantity": line.kept}
+            self.fields["quantity"].widget.attrs.update(max=line.kept, inputmode="numeric")
+
+    def clean_can_resell(self):
+        return self.cleaned_data["can_resell"] == "yes"
 
 
 class CheckoutForm(forms.Form):

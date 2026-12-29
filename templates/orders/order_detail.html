@@ -15,15 +15,31 @@
     <a class="btn second" href="{{ whatsapp_url }}">Message the customer</a>
   </div>
   <section class="box"><h2>Payment</h2>
-    <p>{{ order.get_payment_display }}, <b>{% if order.is_paid %}paid{% else %}not paid yet{% endif %}</b></p>
-    <form method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}
-      {% if order.is_paid %}<button class="btn second">Mark as not paid</button>{% else %}<button class="btn second" name="paid" value="yes">Mark as paid</button>{% endif %}</form>
+    <p>{{ order.get_payment_display }}, <b>{% if order.is_paid %}paid{% elif order.status == "returned" %}never paid{% else %}not paid yet{% endif %}</b></p>
+    {% if order.returned_value and order.is_paid %}<p>They paid {{ order.returned_value|cedis }} for what came back. Give the refund yourself, by Mobile Money or cash. TapnBuy doesn't move money.</p>
+    {% elif order.returned_value and order.status != "returned" %}<p>They now owe {{ order.after_returns|cedis }}.</p>{% endif %}
+    {% if order.status != "returned" or order.is_paid %}<form method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}
+      {% if order.is_paid %}<button class="btn second">Mark as not paid</button>{% else %}<button class="btn second" name="paid" value="yes">Mark as paid</button>{% endif %}</form>{% endif %}
   </section>
   <section class="box"><h2>Send to</h2>
     <p><b>{{ order.name }}</b><br><a href="tel:{{ order.customer.phone }}">{{ order.customer.phone|local_phone }}</a><br>{% if order.zone_name %}{{ order.zone_name }}<br>{% endif %}{{ order.address }}</p>
     {% if order.note %}<p>Message: {{ order.note }}</p>{% endif %}
   </section>
   <section class="box"><h2>Items</h2>{% include "orders/lines.html" %}</section>
+  {% if returns %}
+    <section class="box"><h2>What came back</h2>
+      <ul class="rows">{% for each in returns %}<li><span><b>{{ each.quantity }} x {{ each.line.name }}</b><br><span class="mute">{{ each.get_reason_display }}, {{ each.created_at|date:"j M Y" }}</span></span><span class="mute">{% if each.can_resell %}Back in stock{% else %}Can't be sold again{% endif %}</span></li>{% endfor %}</ul>
+    </section>
+  {% endif %}
+  {% for form in return_forms %}
+    <details><summary>Record a return{% if return_forms|length > 1 %}: {{ form.sold.name }}{% endif %}</summary>
+      <p>For something the customer sent back. It's taken off your sales, and they see it on their order page. You can't undo this.</p>
+      <form method="post" action="{% url 'order_return' order.number %}">{% csrf_token %}{{ form.line }}{{ form.was }}
+        {% if form.sold.kept == 1 %}<input type="hidden" name="quantity" value="1">{% else %}{% include "includes/field.html" with field=form.quantity %}{% endif %}
+        {% include "includes/field.html" with field=form.reason %}
+        <fieldset><legend>Can you sell it again?</legend>{% for choice in form.can_resell %}<label class="check">{{ choice.tag }} <span>{{ choice.choice_label }}</span></label>{% endfor %}</fieldset>
+        <button class="btn">Save the return</button></form></details>
+  {% endfor %}
   {% if order.can_cancel %}
     <details><summary>Cancel this order</summary>
       <p>The items go back in stock, and the customer sees that the order was cancelled. You can't undo this.</p>

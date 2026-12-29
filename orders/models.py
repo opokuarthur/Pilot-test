@@ -1,6 +1,7 @@
 import uuid
 
 from django.db import models
+from django.db.models import F, Q
 from django.urls import reverse
 
 from catalog.models import Item, ItemSize, LinkTap
@@ -30,6 +31,7 @@ class Order(models.Model):
         ON_THE_WAY = "on_the_way", "On the way"
         COMPLETED = "completed", "Completed"
         CANCELLED = "cancelled", "Cancelled"
+        RETURNED = "returned", "Returned"  # Everything came back. Some of it back stays "completed".
 
     class Payment(models.TextChoices):
         MOMO = "momo", "Mobile Money"
@@ -60,6 +62,8 @@ class Order(models.Model):
     note = models.CharField(max_length=200, blank=True)
     fee = models.DecimalField(max_digits=8, decimal_places=2)
     total = models.DecimalField(max_digits=10, decimal_places=2)
+    # The price of what came back. db_default: a site still running older code can go on saving orders.
+    returned_value = models.DecimalField(max_digits=10, decimal_places=2, default=0, db_default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -77,6 +81,10 @@ class Order(models.Model):
     @property
     def can_cancel(self):
         return self.next_status is not None
+
+    @property
+    def after_returns(self):
+        return self.total - self.returned_value
 
     def __str__(self):
         return f"Order {self.number}"
@@ -97,6 +105,20 @@ class OrderItem(models.Model):
     price = models.DecimalField("price paid", max_digits=8, decimal_places=2)
     cost = models.DecimalField(max_digits=8, decimal_places=2)
     quantity = models.PositiveIntegerField()
+    # Totals of this line's returns, kept here so reports can add up sales in one simple step.
+    returned = models.PositiveIntegerField(default=0, db_default=0)
+    spoiled = models.PositiveIntegerField(default=0, db_default=0)  # Came back, but can't be sold again.
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(returned__lte=F("quantity"), spoiled__lte=F("returned")), name="no_more_back_than_was_sold"
+            )
+        ]
+
+    @property
+    def kept(self):
+        return self.quantity - self.returned
 
     @property
     def subtotal(self):
@@ -104,3 +126,26 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Return(models.Model):
+    """Something a customer sent back after their order was completed."""
+
+    class Reason(models.TextChoices):
+        SIZE = "size", "Wrong size"
+        DAMAGED = "damaged", "Damaged or faulty"
+        DIFFERENT = "different", "Not like the photo"
+        MIND = "mind", "Changed their mind"
+        OTHER = "other", "Something else"
+
+    line = models.ForeignKey(OrderItem, on_delete=models.CASCADE, related_name="returns")
+    quantity = models.PositiveIntegerField()
+    can_resell = models.BooleanField()
+    reason = models.CharField(max_length=10, choices=Reason)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]
+
+    def __str__(self):
+        return f"{self.quantity} x {self.line.name}"

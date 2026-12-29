@@ -11,6 +11,7 @@
 
   {% include "orders/figures.html" %}
   <p class="mute small">{{ totals.orders }} order{{ totals.orders|pluralize }}. Sales leave out delivery fees.{% if owed.orders %} {{ owed.orders }} order{{ owed.orders|pluralize }} not paid yet, from any time, delivery included.{% endif %}</p>
+  {% if totals.came_back %}<p class="mute small">{{ totals.came_back }} item{{ totals.came_back|pluralize }} came back, worth {{ totals.came_back_value|cedis }}. That's already taken off{% if totals.lost %}, along with {{ totals.lost|cedis }} for what can't be sold again{% endif %}.</p>{% endif %}
   {% if new_orders %}<p class="notice warning">{{ new_orders }} new order{{ new_orders|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}">Confirm {{ new_orders|pluralize:"it,them" }}</a></p>{% endif %}
 
   {% if chart and totals.orders %}
@@ -38,5 +39,5 @@
       <p class="mute small">The last app that brought someone to your shop gets the credit, for 7 days. “Somewhere else” means we couldn't tell.</p>
     </section>
   {% endif %}
-  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed.</p>
+  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed. Returns are taken off the day of the sale.</p>
 {% endblock %}
