@@ -17,7 +17,7 @@
     {% endwith %}
     <div class="who">
       <b>{{ request.store.name }}</b>
-      <a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">View my shop</a>
+      <a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a>
       <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
     </div>
   </aside>

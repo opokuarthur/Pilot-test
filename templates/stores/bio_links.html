@@ -1,0 +1,5 @@
+<p class="mute">It shows everything you sell. Use each app's own link, so we can tell which one brings buyers.</p>
+{% for bio in bios %}
+  <label class="bio" for="bio-{{ bio.app }}">{{ bio.label }}</label>
+  <div class="copyline"><input id="bio-{{ bio.app }}" readonly value="{{ bio.url }}"><button class="btn second" type="button" data-copy="bio-{{ bio.app }}">Copy link</button></div>
+{% endfor %}

@@ -5,7 +5,7 @@
 {% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
 
 {% block content %}
-  <div class="line heading"><h1>Your shop's look</h1><a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}" target="_blank" rel="noopener">View my shop</a></div>
+  <div class="line heading"><h1>Your shop's look</h1><a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
   <section class="current">
     <img src="{% theme_photo request.store.look 'desktop' %}" alt="" width="1280" height="1280">
     <div class="line"><div><b>{{ current.name }}</b><p>{% if request.store.theme %}The theme your customers see now{% else %}What customers see until you choose{% endif %}</p></div><a class="btn light" href="{% url 'store_edit' %}#id_colour">Change colour and photos</a></div>
@@ -14,12 +14,12 @@
   <div class="themes">
     {% for slug, theme in themes.items %}
       <article class="theme-card" id="{{ slug }}">
-        <a class="shot" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}" target="_blank" rel="noopener"><img src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280"></a>
+        <a class="shot" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}&amp;from=preview" target="_blank" rel="noopener"><img src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280"></a>
         <p><b>{{ theme.name }}</b><span class="mute">{{ theme.for }}</span></p>
         <form method="post" class="actions" data-loading="Changing your shop">
           {% csrf_token %}<input type="hidden" name="theme" value="{{ slug }}">
           {% if slug == request.store.theme %}<span class="status completed">In use</span>{% else %}<button class="btn">Use {{ theme.name }}</button>{% endif %}
-          <a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}" target="_blank" rel="noopener">Try it on my shop</a>
+          <a class="btn second" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}&amp;from=preview" target="_blank" rel="noopener">Try it on my shop</a>
         </form>
       </article>
     {% endfor %}

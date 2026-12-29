@@ -10,6 +10,8 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from catalog.models import LinkTap
+from catalog.sharing import bio_links
+from config.sites import customer_link
 from orders import reports
 
 from .access import vendor_page
@@ -61,6 +63,7 @@ def dashboard(request):
         "best": reports.by_item(request.store, "month")[:4],
         "items": request.store.items.filter(is_published=True)[:4],
         "item_count": request.store.items.count(),
+        "bios": bio_links(store, customer_link(request, store.get_absolute_url())),
         "tap_count": taps.aggregate(total=Sum("count"))["total"] or 0,
     }
     return render(request, "stores/dashboard.html", context)

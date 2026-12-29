@@ -32,9 +32,10 @@
         {% for app in apps %}
           <li><span class="line"><b>{{ app.label }}</b><span>{{ app.sales|cedis }}</span></span>
             <span class="bar" aria-hidden="true"><span style="width: {{ app.width }}%"></span></span>
-            <span class="mute">{{ app.taps }} link tap{{ app.taps|pluralize }}, {{ app.orders }} order{{ app.orders|pluralize }}</span></li>
+            <span class="mute">{{ app.taps }} item view{{ app.taps|pluralize }}, {{ app.orders }} order{{ app.orders|pluralize }}</span></li>
         {% endfor %}
       </ul>
+      <p class="mute small">The last app that brought someone to your shop gets the credit, for 7 days. “Somewhere else” means we couldn't tell.</p>
     </section>
   {% endif %}
   <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed.</p>

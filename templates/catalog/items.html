@@ -12,7 +12,7 @@
           <a class="mini" href="{% url 'item_edit' item.pk %}">
             <img src="{{ item.photo.url }}" alt="" loading="lazy">
             <span><b>{{ item.name }}</b><br>{{ item.price|cedis }}<br>
-              <span class="mute">{% if not item.is_published %}Hidden{% elif item.stock %}{{ item.stock }} left{% else %}Sold out{% endif %}, {{ item.tap_count }} link tap{{ item.tap_count|pluralize }}</span></span>
+              <span class="mute">{% if not item.is_published %}Hidden{% elif item.stock %}{{ item.stock }} left{% else %}Sold out{% endif %}, {{ item.tap_count }} view{{ item.tap_count|pluralize }}</span></span>
           </a>
           <a class="btn second" href="{% url 'item_share' item.pk %}">Share</a>
         </li>

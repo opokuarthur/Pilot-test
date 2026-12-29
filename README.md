@@ -70,6 +70,7 @@ python manage.py test
 `render.yaml` describes a free test version on [Render](https://render.com), and `build.sh` sets it up. It is for trying things out, not for real orders:
 
 - There are two web addresses, one for vendors (`tapbuy-test`) and one for customers (`tapbuy-shop-test`). Those names on Render keep the old spelling, because changing them would create new sites. They run the same code and share one database.
+- "Where buyers come from" credits the last app that brought a visitor to that shop in the past 7 days. The rule, and what it can't know, is at the top of `catalog/sources.py`.
 - It sleeps when nobody uses it, so the first visit can take about a minute.
 - The free database is deleted after about 30 days.
 - Photos are kept in the database for now (`catalog/storage.py`).

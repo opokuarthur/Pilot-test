@@ -37,18 +37,19 @@
   {% if items %}
     <section class="box">
       <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all {{ item_count }} item{{ item_count|pluralize }}</a></div>
-      <p class="mute">{{ tap_count }} link tap{{ tap_count|pluralize }} this week</p>
+      <p class="mute">{{ tap_count }} item view{{ tap_count|pluralize }} this week</p>
       <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
     </section>
   {% endif %}
   <section class="box">
-    <h2>Your shop address</h2>
-    <p class="address"><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">{{ shop_host }}/{{ request.store.slug }}</a></p>
-    <p class="mute">This is the link for your customers. Put it in your bio. The page you're on now is only for you.</p>
+    <div class="line"><h2>Your shop link, for your bio</h2><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
+    <p class="address">{{ shop_host }}/{{ request.store.slug }}</p>
+    {% include "stores/bio_links.html" %}
   </section>
   <section class="box">
     <h2>Put TapnBuy on your phone</h2>
     <p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
     <p><b>Android:</b> open this page in Chrome, tap the three dots, then Add to Home screen.</p>
   </section>
+  <script src="{% static 'js/copy.js' %}"></script>
 {% endblock %}

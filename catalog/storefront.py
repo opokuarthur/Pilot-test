@@ -11,12 +11,9 @@ from stores.models import Store
 from stores.phones import whatsapp_link
 from stores.themes import THEMES
 
-from .models import Item, ItemSize, LinkTap, clean_app, find_public_item
+from .models import Item, ItemSize, LinkTap, find_public_item
+from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor
 from .templatetags.money import cedis
-
-# WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
-ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsapp/")
-
 
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
@@ -63,6 +60,9 @@ def shops(request):
 
 def shop_page(request, store_slug):
     store = get_object_or_404(Store, slug=store_slug)
+    if is_preview(request):
+        return redirect(store.get_absolute_url() + remember_vendor(request, store))
+    find_source(request, store)  # Remembers the app while they look around.
     if request.GET.get("look") in THEMES:  # The vendor, trying a theme on. Nothing is saved.
         store.theme = request.GET["look"]
     visible = store.items.filter(is_published=True).prefetch_related("sizes")
@@ -104,7 +104,10 @@ def shop_page(request, store_slug):
 
 def item_page(request, store_slug, item_slug):
     item = find_public_item(store_slug, item_slug)
-    _count_tap(request, item)
+    if is_preview(request):
+        return redirect(item.get_absolute_url() + remember_vendor(request, item.store))
+    app = find_source(request, item.store)
+    _count_view(request, item, app)
 
     link = request.build_absolute_uri(item.get_absolute_url())
     hello = f"Hello {item.store.name}, I have a question about the {item.name} ({cedis(item.price)}).\n{link}"
@@ -115,7 +118,7 @@ def item_page(request, store_slug, item_slug):
             "store": item.store,
             "item": item,
             "more": item.store.items.filter(is_published=True).exclude(pk=item.pk).prefetch_related("sizes")[:4],
-            "app": clean_app(request.GET.get("from")),
+            "app": app,
             "link": link,
             "photo_url": request.build_absolute_uri(item.photo.url),
             "whatsapp_url": whatsapp_link(item.store.whatsapp, hello),
@@ -123,14 +126,10 @@ def item_page(request, store_slug, item_slug):
     )
 
 
-def _count_tap(request, item):
+def _count_view(request, item, app):
     """Count each visitor once per item and app. The vendor's own visits don't count."""
-    if request.GET.get("from") == "preview":  # The vendor, looking at their own item.
+    if is_robot(request) or is_vendor(request, item.store):
         return
-    browser = request.headers.get("User-Agent", "").lower()
-    if request.user == item.store.owner or any(robot in browser for robot in ROBOTS):
-        return
-    app = clean_app(request.GET.get("from"))
     seen = request.session.get("tapped", [])
     key = f"{item.pk}-{app}"
     if key not in seen:

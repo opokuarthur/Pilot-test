@@ -77,7 +77,7 @@ class VendorSiteTests(SiteTestCase):
         self.client.post(reverse("offer_answer", args=[offer.pk]), {"action": "accept"})
         shop = "https://shop.example.com/ama-fashion/"
 
-        self.assertContains(self.client.get(reverse("dashboard")), f'href="{shop}"')
+        self.assertContains(self.client.get(reverse("dashboard")), f'href="{shop}?from=preview"')
         self.assertContains(self.client.get(reverse("item_share", args=[self.item.pk])), f"{shop}black-shirt/?from=tiktok")
         for url in [reverse("order_detail", args=[placed.number]), reverse("offers")]:
             page = self.client.get(url)

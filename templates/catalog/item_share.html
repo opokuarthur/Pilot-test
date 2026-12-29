@@ -27,8 +27,8 @@
   </section>
   <section class="box">
     <h2>Your shop link, for your bio</h2>
-    <div class="copyline"><input id="link-shop" readonly value="{{ shop_link }}" aria-label="Your shop link"><button class="btn second" type="button" data-copy="link-shop">Copy link</button></div>
-    <p class="mute small">On Instagram, open your profile, tap Edit profile, then Links, and paste it there. It shows everything you sell.</p>
+    {% include "stores/bio_links.html" %}
+    <p class="mute small">On Instagram, open your profile, tap Edit profile, then Links, and paste it there.</p>
   </section>
   <p class="actions"><a class="btn second" href="{{ customer_url }}{{ item.get_absolute_url }}?from=preview" target="_blank" rel="noopener">See it as a customer</a> <a class="btn second" href="{% url 'item_add' %}">Post another</a></p>
   <script src="{% static 'js/copy.js' %}"></script>

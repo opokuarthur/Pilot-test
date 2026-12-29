@@ -96,7 +96,7 @@ class ItemSize(models.Model):
 
 
 class LinkTap(models.Model):
-    """How many people opened an item from each app, per day."""
+    """How many people looked at an item, by the app that brought them, per day. See sources.py."""
 
     class App(models.TextChoices):
         INSTAGRAM = "instagram", "Instagram"

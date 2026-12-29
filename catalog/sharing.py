@@ -52,3 +52,12 @@ def share_guides(item, link):
     if not active:
         guides[0]["open"] = True
     return guides
+
+
+def bio_links(store, link):
+    """The shop's own link for each app this vendor uses, so visits from a bio count for that app."""
+    others = [app for app in STEPS if app != App.WHATSAPP]
+    used = [app for app in others if app.value in store.most_active or getattr(store, app.value, "")]
+    # Every vendor has WhatsApp. Until they tell us more, offer the two most common bios.
+    used = [*(used or [App.INSTAGRAM, App.TIKTOK]), App.WHATSAPP]
+    return [{"app": app.value, "label": app.label, "url": f"{link}?from={app.value}"} for app in used]
