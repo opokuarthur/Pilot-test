@@ -33,8 +33,10 @@ def place_order(
     if earlier:
         return earlier  # The customer tapped twice.
 
+    if size is None:  # The seller has just deleted the item, or this size.
+        raise CannotOrder("Sorry, this is no longer available.")
     item.refresh_from_db()
-    if size is None or not item.is_published or size.stock == 0:
+    if not item.is_published or size.stock == 0:
         raise CannotOrder("Sorry, this has just sold out.")
     if quantity > size.stock:
         raise CannotOrder(f"Only {size.stock} left. Please choose a smaller quantity.")

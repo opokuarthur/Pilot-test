@@ -1,0 +1,20 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}Delete {{ item.name }}{% endblock %}
+
+{% block content %}
+  <h1>Delete this item?</h1>
+  <section class="box">
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}</span></div>
+    <ul class="tips">
+      <li>It leaves your shop, and every link you've shared to it stops working.</li>
+      {% if asking %}<li>{{ asking }} customer{{ asking|pluralize:" is,s are" }} waiting or {{ asking|pluralize:"has,have" }} an agreed price for it. They'll see that it's no longer available.</li>{% endif %}
+      {% if history %}<li>Your past orders, sales and profit stay the same, so we keep its photo and price with them.</li>
+      {% else %}<li>Its photo, sizes and views are deleted too.</li>{% endif %}
+      <li>You can't undo this.</li>
+    </ul>
+    <form method="post" class="actions">{% csrf_token %}<button class="btn danger">Delete item</button><a class="btn second" href="{% url 'items' %}">Keep it</a></form>
+  </section>
+  {% if item.is_published %}<p class="mute">Only want to hide it for a while? <a href="{% url 'item_edit' item.pk %}">Edit it</a> and untick “Customers can see this item”.</p>{% endif %}
+{% endblock %}

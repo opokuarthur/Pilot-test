@@ -10,6 +10,7 @@ from stores.access import vendor_page
 
 from .forms import ItemForm
 from .models import Item
+from .services import delete_item, is_part_of_history
 from .sharing import bio_links, share_guides
 
 
@@ -43,6 +44,22 @@ def _item_form(request, item):
     # On an error the form holds a rejected photo, so show the saved one.
     saved = None if is_new else request.store.items.get(pk=item.pk)
     return render(request, "catalog/item_form.html", {"form": form, "saved": saved})
+
+
+@vendor_page
+def item_delete(request, pk):
+    """Asks first, because this can't be undone."""
+    item = get_object_or_404(request.store.items, pk=pk)
+    if request.method == "POST":
+        delete_item(request.store, pk)
+        messages.success(request, f"{item.name} is deleted.")
+        return redirect("items")
+    context = {
+        "item": item,
+        "history": is_part_of_history(item),
+        "asking": item.offers.filter(status__in=["waiting", "countered", "accepted"]).count(),
+    }
+    return render(request, "catalog/item_delete.html", context)
 
 
 @vendor_page

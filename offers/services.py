@@ -15,7 +15,8 @@ class CannotAnswer(Exception):
 @transaction.atomic
 def ask(*, item, size, form_key, **details):
     # Locking the size makes a double tap wait, and then find the first request.
-    item.sizes.select_for_update().get(pk=size.pk)
+    if item.sizes.select_for_update().filter(pk=size.pk, item__is_published=True).first() is None:
+        raise CannotAnswer("Sorry, this is no longer available.")
     earlier = PriceRequest.objects.filter(form_key=form_key, store=item.store).first()
     if earlier:
         return earlier

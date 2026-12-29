@@ -44,7 +44,9 @@ def _checkout(request, item, size, app, offer=None):
             return redirect(place_order(item=item, size_id=size.pk, app=app, offer=offer, **details))
         except CannotOrder as problem:
             form.add_error(None, str(problem))
-            size.refresh_from_db()
+            size = item.sizes.filter(pk=size.pk).first()
+            if size is None:
+                return redirect(item.store)
             # Show today's price, so ordering again works.
             price = offer.price if offer else item.price
             form.data = {**form.data.dict(), "price_shown": price}

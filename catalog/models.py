@@ -17,6 +17,16 @@ def photo_path(item, filename):
     return f"items/{uuid.uuid4().hex}.jpg"
 
 
+class LiveItems(models.Manager):
+    """
+    Items that aren't deleted. This is the default, so store.items and Item.objects can
+    never show a deleted one by accident. Past orders still reach theirs with line.item.
+    """
+
+    def get_queryset(self):
+        return super().get_queryset().filter(deleted_at=None)
+
+
 class Item(models.Model):
     """One photo a vendor posts. A black shirt and a white shirt are two items."""
 
@@ -39,6 +49,11 @@ class Item(models.Model):
     can_bargain = models.BooleanField("customers can ask for a better price", default=True)
     is_published = models.BooleanField("customers can see this item", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
+    # Only for items with orders or price requests. The rest are really deleted. See services.py.
+    deleted_at = models.DateTimeField(null=True, editable=False)
+
+    objects = LiveItems()
+    everything = models.Manager()
 
     class Meta:
         ordering = ["-created_at", "-pk"]
@@ -50,7 +65,7 @@ class Item(models.Model):
         if not self.slug:
             base = slugify(self.name) or "item"
             slug, number = base, 2
-            while Item.objects.filter(store=self.store, slug=slug).exists():
+            while Item.everything.filter(store=self.store, slug=slug).exists():
                 slug, number = f"{base}-{number}", number + 1
             self.slug = slug
         super().save(*args, **kwargs)

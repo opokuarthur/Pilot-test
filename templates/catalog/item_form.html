@@ -51,5 +51,6 @@
       <button class="btn wide">{% if saved %}Save changes{% else %}Get my link{% endif %}</button>
     </div>
   </form>
+  {% if saved %}<p class="after"><a class="btn danger" href="{% url 'item_delete' saved.pk %}">Delete this item</a></p>{% endif %}
   <script src="{% static 'js/item-form.js' %}"></script>
 {% endblock %}

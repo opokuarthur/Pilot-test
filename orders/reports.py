@@ -14,7 +14,7 @@ from django.db.models import Count, F, Max, Sum
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
-from catalog.models import LinkTap
+from catalog.models import Item, LinkTap
 
 from .models import Order, OrderItem
 
@@ -76,7 +76,7 @@ def by_item(store, period, most="profit"):
     lines = OrderItem.objects.filter(order__in=_orders(store, period))
     rows = lines.values("item").annotate(title=Max("name"), sold=Sum("quantity"), sales=SALES, profit=PROFIT)
     rows = list(rows.order_by("-sold" if most == "sold" else "-profit", "-sales", "title")[:10])
-    items = store.items.in_bulk([row["item"] for row in rows if row["item"]])
+    items = Item.everything.filter(store=store).in_bulk([row["item"] for row in rows if row["item"]])  # Deleted ones too.
     return [{**row, "item": items.get(row["item"])} for row in rows]
 
 
