@@ -1,0 +1,142 @@
+# TapnBuy brand guidelines
+
+**Status: proposal.** The live app still uses the old look until this is approved.
+
+TapnBuy helps independent online sellers in Ghana run their own shop from a link.
+The brand should feel trustworthy, simple and professional: calm green, warm off-white,
+clear type, good photos, and nothing decorative that has no job.
+
+| What | Where |
+| --- | --- |
+| Design tokens (colours, type, spacing, shape) | `static/css/tokens.css` |
+| Components for both sites | `static/css/components.css` |
+| Logo files | `static/brand/` |
+| Font | `static/fonts/inter.woff2` (licence beside it) |
+
+Change a value in `tokens.css` and it changes everywhere. Components never contain their own HEX codes.
+
+## 1. Logo
+
+A shopping bag made of three pieces: a rim with a handle, and two sides. The space between them is a **T**.
+In the name, the "n" is lighter, so "Tap" and "Buy" read as two actions.
+
+| File | Use |
+| --- | --- |
+| `logo.svg` | Main logo, on white or off-white |
+| `logo-light.svg` | On deep green or a dark plain ground |
+| `logo-stacked.svg` | Full name, "TapnBuy Marketplace" |
+| `wordmark.svg` | Name only, where the symbol is already nearby |
+| `logo-ink.svg`, `logo-white.svg` | One colour: receipts, stamps, printing |
+| `mark.svg`, `mark-light.svg` | Symbol only: small headers, loading |
+| `app-icon.svg` | Phone home screen. Square, because phones round the corners |
+| `favicon.svg` | Browser tab. No handle, so the T is clear at 16 px |
+
+- Keep empty space around it of at least half the symbol's width.
+- Smallest height is 24 px. Below that, use `favicon.svg`.
+- Don't recolour, tilt, stretch, outline or add a shadow. Don't place it on a busy photo.
+
+## 2. Colour
+
+| Token | HEX | Use |
+| --- | --- | --- |
+| `--forest` | `#153D30` | Main button, links, charts |
+| `--forest-hover` | `#1F5443` | Main button when pointed at, current menu item |
+| `--deep` | `#0D261E` | Seller menu, dark bands |
+| `--sage` | `#A8B8AA` | Decoration, and text on `--deep` only |
+| `--sage-soft` | `#E4EAE3` | Gentle highlight |
+| `--paper` | `#F8F6F1` | Page background |
+| `--sand` | `#EFEBE2` | Behind photos |
+| `--white` | `#FFFFFF` | Cards, shop pages |
+| `--ink` | `#20231F` | Main text |
+| `--mute` | `#5F645D` | Small and secondary text |
+| `--line` | `#EAE9E4` | Thin dividing lines |
+| `--edge` | `#8A8F87` | Borders of fields and choices |
+
+| Status | Text | Ground | For |
+| --- | --- | --- | --- |
+| Good | `#1F6B47` | `#E3F0E8` | Paid, completed |
+| Waiting | `#7D5200` | `#FBF0D9` | Not paid, low stock |
+| Bad | `#B3261E` | `#FBE9E7` | Cancelled, mistakes, losses |
+| Info | `#2C5282` | `#E6EDF5` | New |
+
+- Text needs a contrast of at least 4.5 to 1. All pairs above pass. Sage on white is 1.9, so never use it for text there.
+- Status always has a word. Colour alone is not enough.
+- No gradients.
+
+## 3. Type
+
+**Inter** everywhere, in weights 400, 500 and 600. Of Inter, Manrope and Geist, it is the only one with ₵, ɛ and ɔ.
+
+| Token | Size | Weight | Use |
+| --- | --- | --- | --- |
+| `--t-display` | 36 to 64 px | 600 | Shop cover, one per page |
+| `--t-h1` | 26 to 32 px | 600 | Page title |
+| `--t-h2` | 20 px | 600 | Section and card titles |
+| `--t-h3` | 16 px | 600 | Names in lists |
+| `--t-body` | 16 px | 400 | Reading text |
+| `--t-label` | 15 px | 500 | Buttons, menus, field names |
+| `--t-small` | 14 px | 400 | Notes and dates |
+
+- Sentence case, no all-capitals.
+- Money is written `GH₵1,280`. Lists of money use class `num`, so digits line up.
+- Lines of reading text stay under about 70 characters.
+
+## 4. Icons
+
+24 px grid, 1.75 px line, rounded ends, no fill, text colour (class `icon`). Menus show icon and word.
+A button with only an icon needs an `aria-label`. No emoji as icons.
+
+## 5. Buttons and forms
+
+- `btn` main action, one per screen. `btn second` other actions. `btn quiet` small actions. `btn danger` deleting.
+- `btn shop` is the main button on a seller's shop and uses the seller's colour.
+- Buttons and fields are 48 px tall, icon buttons 44 px. Button words say what happens: "Post an item", not "Submit".
+- Fields have a label above, help below, and the mistake in words under the field.
+
+## 6. Spacing and layout
+
+`--s1` to `--s9`: 4, 8, 12, 16, 24, 32, 48, 64, 96 px. `--gutter` is the space at the sides of a page, 16 to 48 px.
+
+## 7. Borders, corners and shadows
+
+- Corners: 4 px (`--r1`) for buttons, fields, tags and photos; 8 px (`--r2`) for cards and dialogs.
+- Cards have a 1 px line and no shadow. `--lift` is only for things that float over the page.
+
+## 8. Customer side
+
+The seller's shop comes first and TapnBuy stays in the background.
+
+- Photos are 4:5 on `--sand`. They are the most colourful thing on the page.
+- A seller can set a logo, a cover photo and one colour. The page then sets `--shop` and `--on-shop`:
+  the colour is used only for the top strip, the cover and `btn shop`.
+- `--on-shop` is worked out, not chosen: white if it has at least 4.5 to 1 on the colour, otherwise `--ink`.
+- The cover's words sit beside or under the photo, never on it, so any photo works.
+- Show only promises the app keeps. No ratings, free delivery or returns unless the seller really offers them.
+
+## 9. Seller side
+
+- Order of a page: what needs doing, then numbers, then lists.
+- One chart colour, `--forest`. Start at zero, thin grid lines, and the amount on touch or hover.
+- Tables on wide screens, `rows` lists on phones.
+- Empty pages say what will appear and give one button.
+- Don't show menu items for things that aren't built.
+
+## 10. Screen sizes
+
+Phone first. Put class `view` on the outermost element and layouts follow its width.
+
+| Size | Items across | Seller menu |
+| --- | --- | --- |
+| Phone, up to 639 px | 2 | Top, icon over word |
+| Tablet, 640 px and up | 3 | Top |
+| Computer, 960 px and up | 4 | Left side |
+
+Check every page at 320, 390, 768 and 1280 px. Nothing may scroll sideways.
+
+## 11. Loading
+
+The logo taps and buys: a hand taps the bag, the lid opens, a shirt drops in, the lid closes (class `loader`, 2.2 seconds).
+
+- Show it only after 0.4 seconds, with words such as "Placing your order".
+- Use `loader light` on deep green.
+- With reduced motion switched on, it is a still logo.
