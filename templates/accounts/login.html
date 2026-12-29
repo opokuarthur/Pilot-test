@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+
+{% block title %}Log in{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>Log in</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <input type="hidden" name="next" value="{{ next }}">
+      <button class="btn dark wide">Log in</button>
+    </form>
+    <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
+    <p>New here? <a href="{% url 'signup' %}">Create your shop</a></p>
+  </div>
+{% endblock %}

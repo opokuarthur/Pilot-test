@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+
+{% block title %}Set up your shop{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>Set up your shop</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn dark wide">Create my shop</button>
+    </form>
+  </div>
+{% endblock %}

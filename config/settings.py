@@ -29,6 +29,7 @@ INSTALLED_APPS = [
     "django.contrib.staticfiles",
     # Our apps
     "accounts",
+    "stores",
 ]
 
 MIDDLEWARE = [
@@ -64,6 +65,10 @@ DATABASES = {"default": dj_database_url.parse(os.environ["DATABASE_URL"])}
 # Our own user model, so people log in with an email address.
 AUTH_USER_MODEL = "accounts.User"
 
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "dashboard"
+LOGOUT_REDIRECT_URL = "home"
+
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
@@ -84,3 +89,7 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 # On the live site, only send login cookies over HTTPS.
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
+
+# For now, emails such as password resets are printed in the Terminal.
+# We connect a real email service when we launch.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

@@ -7,6 +7,15 @@
   <link rel="stylesheet" href="{% static 'css/site.css' %}">
 </head>
 <body>
-  <main>{% block content %}{% endblock %}</main>
+{% block body %}
+  <header class="top">
+    <a class="logo" href="{% url 'home' %}">Your Platform</a>
+    <nav>
+      {% if user.is_authenticated %}<a href="{% url 'dashboard' %}">My dashboard</a>
+      {% else %}<a href="{% url 'login' %}">Log in</a>{% endif %}
+    </nav>
+  </header>
+  <main class="page">{% block content %}{% endblock %}</main>
+{% endblock %}
 </body>
 </html>

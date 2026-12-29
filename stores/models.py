@@ -1,0 +1,73 @@
+from django.conf import settings
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models.functions import Lower
+from django.utils.text import slugify
+
+# Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
+# that one of our own pages uses, or may use later.
+RESERVED_SLUGS = {
+    "about", "account", "accounts", "admin", "api", "app", "blog", "buy", "cart", "checkout",
+    "contact", "dashboard", "help", "home", "item", "items", "login", "logout", "media", "new",
+    "offer", "offers", "order", "orders", "password-reset", "pricing", "privacy", "reset",
+    "search", "settings", "shop", "signup", "static", "store", "stores", "support", "terms",
+    "track", "www",
+}  # fmt: skip
+
+
+def make_slug(name):
+    """Turn "Ama Fashion" into "ama-fashion", adding a number if it is taken."""
+    base = slugify(name)[:50].strip("-") or "my-shop"
+    slug, number = base, 2
+    while slug in RESERVED_SLUGS or Store.objects.filter(slug=slug).exists():
+        slug, number = f"{base}-{number}", number + 1
+    return slug
+
+
+class Store(models.Model):
+    """
+    One vendor's business. Everything a vendor owns hangs from their store,
+    which is how we keep vendors apart.
+    """
+
+    class Network(models.TextChoices):
+        MTN = "mtn", "MTN MoMo"
+        TELECEL = "telecel", "Telecel Cash"
+        AT = "at", "AT Money"
+
+    owner = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="store")
+    name = models.CharField("shop name", max_length=60)
+    # Set once. Changing it would break every link the vendor has already shared.
+    slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
+    tagline = models.CharField("one line about your shop", max_length=120, blank=True)
+    whatsapp = models.CharField("WhatsApp number", max_length=20)
+    momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
+    momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)
+    momo_name = models.CharField("name on the Mobile Money account", max_length=80, blank=True)
+    returns = models.TextField("returns and exchanges", max_length=300, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            self.slug = make_slug(self.name)
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return self.name
+
+
+class DeliveryZone(models.Model):
+    """An area the vendor delivers to, and what it costs."""
+
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="zones")
+    name = models.CharField("area", max_length=60)
+    fee = models.DecimalField("delivery fee (GH₵)", max_digits=8, decimal_places=2, validators=[MinValueValidator(0)])
+
+    class Meta:
+        ordering = ["fee", "name"]
+        constraints = [
+            models.UniqueConstraint("store", Lower("name"), name="one_zone_per_name_in_a_store"),
+        ]
+
+    def __str__(self):
+        return self.name

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Create your account{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>Create your account</h1>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn dark wide">Continue</button>
+    </form>
+    <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+{% endblock %}

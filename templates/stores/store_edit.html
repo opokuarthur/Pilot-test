@@ -1,0 +1,25 @@
+{% extends "stores/base.html" %}
+
+{% block title %}My store{% endblock %}
+
+{% block content %}
+  <h1>My store</h1>
+  <section class="box">
+    <div class="line"><h2>Where you deliver</h2><a class="btn" href="{% url 'zone_add' %}">Add an area</a></div>
+    <ul class="rows">
+      {% for zone in request.store.zones.all %}
+        <li><span><b>{{ zone.name }}</b><br>GH₵{{ zone.fee }}</span><a class="btn" href="{% url 'zone_edit' zone.pk %}">Edit</a></li>
+      {% empty %}
+        <li class="mute">No areas yet. Customers will choose one of these when they order.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="box">
+    <h2>Store details</h2>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn dark">Save</button>
+    </form>
+  </section>
+{% endblock %}

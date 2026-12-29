@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block body %}
+<div class="dash">
+  <aside class="side">
+    <a class="logo" href="{% url 'dashboard' %}">{{ request.store.name }}</a>
+    <nav aria-label="Dashboard">
+      <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
+      <a href="{% url 'store_edit' %}" {% if request.resolver_match.url_name != "dashboard" %}aria-current="page"{% endif %}>My store</a>
+    </nav>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+  </aside>
+  <main class="main">
+    {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+</div>
+{% endblock %}

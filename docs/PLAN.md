@@ -22,7 +22,7 @@ Vendors keep selling where they sell now. The platform gives each photo a link, 
 
 One Django project, one PostgreSQL database, HTML templates. Every record belongs to a store, directly or through its parent.
 
-**The most important rule:** vendor pages always start from the logged-in vendor's store, never from an ID in the URL alone. Every vendor page gets a test where another vendor tries to open it and gets a 404.
+**The most important rule:** vendor pages always start from the logged-in vendor's store, never from an ID in the URL alone. `stores/access.py` does this: put `@vendor_page` on every dashboard view and read data through `request.store`. Every vendor page gets a test in `test_isolation.py` where another vendor tries to open it and gets a 404.
 
 ## Models
 
@@ -44,6 +44,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **One photo is one item.** A black shirt and a white shirt are two items.
 - **Private tokens are long and random,** so nobody can guess another customer's link.
 - **Stock goes down inside a database transaction,** so the last item can't be sold twice.
+- **One vendor has one store,** and its address never changes, so shared links keep working.
 - **Money uses decimals,** because floats make rounding mistakes.
 
 ## Phases
@@ -56,7 +57,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | **3. Ordering** | Item page, checkout, tracking, link previews | The last item can't be sold twice |
 | **4. Bargaining** | Price requests and private prices | An agreed price works once, for one customer |
 | **5. Running the shop** | Orders, orders added by hand, customers, reports, CSV | A vendor runs a full day of orders |
-| **6. Launch** | Security review, backups, hosting | The site is live and a backup has been restored |
+| **6. Launch** | Security review, limits on login attempts, real emails, backups, hosting | The site is live and a backup has been restored |
 | **7. Pilot** | Fixes from 5 real vendors | The pilot goal above is met |
 
 ## Still to decide

@@ -1,0 +1,18 @@
+{% extends "stores/base.html" %}
+
+{% block title %}Delivery area{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'store_edit' %}">Back to my store</a></p>
+  <h1>{% if zone.pk %}Edit delivery area{% else %}Add a delivery area{% endif %}</h1>
+  <section class="box">
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn dark">Save</button>
+    </form>
+  </section>
+  {% if zone.pk %}
+    <form method="post" action="{% url 'zone_delete' zone.pk %}">{% csrf_token %}<button class="btn danger">Remove this area</button></form>
+  {% endif %}
+{% endblock %}

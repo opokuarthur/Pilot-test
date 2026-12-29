@@ -1,0 +1,71 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
+
+from .access import vendor_page
+from .forms import DeliveryZoneForm, StoreCreateForm, StoreForm
+from .models import DeliveryZone, Store
+
+
+@login_required
+def store_create(request):
+    if Store.objects.filter(owner=request.user).exists():
+        return redirect("dashboard")
+    # The owner comes from the login, never from the form.
+    form = StoreCreateForm(request.POST or None, instance=Store(owner=request.user))
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("dashboard")
+    return render(request, "stores/store_create.html", {"form": form})
+
+
+@vendor_page
+def dashboard(request):
+    steps = [
+        {"label": "Add where you deliver", "done": request.store.zones.exists(), "url": "zone_add"},
+        {"label": "Add your Mobile Money details", "done": bool(request.store.momo_number), "url": "store_edit"},
+    ]
+    return render(request, "stores/dashboard.html", {"steps": steps, "all_done": all(s["done"] for s in steps)})
+
+
+@vendor_page
+def store_edit(request):
+    form = StoreForm(request.POST or None, instance=request.store)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, "Your store details are saved.")
+        return redirect("store_edit")
+    if form.is_bound:
+        # The form has already written the rejected values onto the store in memory.
+        request.store.refresh_from_db()
+    return render(request, "stores/store_edit.html", {"form": form})
+
+
+@vendor_page
+def zone_add(request):
+    return _zone_form(request, DeliveryZone(store=request.store))
+
+
+@vendor_page
+def zone_edit(request, pk):
+    # Looks only inside this vendor's store. Another vendor's zone gives a 404.
+    return _zone_form(request, get_object_or_404(request.store.zones, pk=pk))
+
+
+def _zone_form(request, zone):
+    form = DeliveryZoneForm(request.POST or None, instance=zone)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"{zone.name} is saved.")
+        return redirect("store_edit")
+    return render(request, "stores/zone_form.html", {"form": form, "zone": zone})
+
+
+@require_POST
+@vendor_page
+def zone_delete(request, pk):
+    zone = get_object_or_404(request.store.zones, pk=pk)
+    zone.delete()
+    messages.success(request, f"{zone.name} is removed.")
+    return redirect("store_edit")

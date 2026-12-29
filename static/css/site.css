@@ -1,21 +1,93 @@
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../fonts/hanken-grotesk-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}
+
+/* Holds the cedi sign. The browser downloads it only when a page needs it. */
+@font-face {
+  font-family: "Hanken Grotesk";
+  src: url("../fonts/hanken-grotesk-latin-ext.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+  unicode-range: U+0100-02BA, U+1E00-1E9F, U+1EF2-1EFF, U+20A0-20AB, U+20AD-20C0;
+}
+
+:root {
+  --ink: #0b0b0c;
+  --mute: #62636a;
+  --line: #e3e3e6;
+  --red: #b3151b;
+  --green: #0c6b4b;
+}
+
+/* Basics */
 * { box-sizing: border-box; }
+body { margin: 0; background: #fff; color: var(--ink); font: 16px/1.5 "Hanken Grotesk", "Helvetica Neue", Arial, sans-serif; }
+h1 { margin: 0 0 20px; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; }
+h2 { margin: 0 0 12px; font-size: 18px; }
+p { margin: 0 0 14px; }
+a { color: inherit; }
+.mute { color: var(--mute); }
+.logo { font-size: 21px; font-weight: 700; letter-spacing: -0.03em; text-decoration: none; overflow-wrap: anywhere; }
+:focus-visible { outline: 2px solid #1d5fd6; outline-offset: 2px; }
 
-body {
-  margin: 0;
-  background: #fff;
-  color: #0b0b0c;
-  font: 17px/1.5 "Helvetica Neue", Arial, sans-serif;
-}
+/* Buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; padding: 0 20px; border: 1px solid #c9c9ce; border-radius: 8px; background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+.btn:hover { border-color: var(--ink); }
+.btn.dark { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn.dark:hover { background: #2a2b2f; }
+.btn.danger { color: var(--red); }
+.btn.wide { width: 100%; }
 
-main {
-  max-width: 1080px;
-  margin: auto;
-  padding: 64px 20px;
-}
+/* Forms */
+.field { margin-bottom: 18px; }
+.field p { margin: 6px 0 0; font-size: 14px; }
+.field label { display: block; margin-bottom: 6px; font-weight: 600; }
+.field label::first-letter { text-transform: uppercase; }
+.field input, .field select, .field textarea { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid #c9c9ce; border-radius: 8px; background: #fff; color: inherit; font: inherit; }
+.field [aria-invalid="true"] { border-color: var(--red); }
+.errorlist { margin: 6px 0 0; padding: 0; list-style: none; color: var(--red); font-size: 14px; font-weight: 600; }
+.alert { margin-bottom: 18px; padding: 12px 16px; border-radius: 8px; background: #fdeceb; }
+.alert .errorlist { margin: 0; }
 
-h1 {
-  margin: 0 0 12px;
-  font-size: clamp(34px, 6vw, 56px);
-  line-height: 1.05;
-  letter-spacing: -0.03em;
+/* Public pages */
+.top { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+.top nav a { display: block; padding: 12px 0; }
+.page { max-width: 1080px; margin: auto; padding: 48px 20px; }
+.narrow { max-width: 420px; margin: auto; }
+.narrow form { margin-bottom: 22px; }
+.hero { max-width: 14ch; font-size: clamp(38px, 8vw, 68px); line-height: 1; letter-spacing: -0.04em; }
+.lead { margin-bottom: 26px; color: var(--mute); font-size: 19px; }
+
+/* Vendor dashboard */
+.dash { display: grid; grid-template-columns: 240px minmax(0, 1fr); min-height: 100vh; }
+.side { display: flex; flex-direction: column; gap: 24px; padding: 24px 14px; background: #16181b; color: #fff; }
+.side .logo { padding: 0 12px; }
+.side nav { display: grid; gap: 4px; }
+.side nav a, .side button { display: block; width: 100%; padding: 11px 12px; border: 0; border-radius: 8px; background: none; color: #d2d3d8; font: inherit; text-align: left; text-decoration: none; cursor: pointer; }
+.side nav a:hover, .side button:hover, .side [aria-current] { background: #2b2e33; color: #fff; }
+.side form { margin-top: auto; }
+.main { max-width: 760px; width: 100%; padding: 32px 28px 60px; }
+.box { margin-bottom: 18px; padding: 22px; border: 1px solid var(--line); border-radius: 12px; }
+.box > :last-child { margin-bottom: 0; }
+.line { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.notice { padding: 12px 16px; border-radius: 8px; background: #e2f4ea; color: var(--green); font-weight: 600; }
+.address { font-size: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.steps, .rows { margin: 0; padding: 0; list-style: none; }
+.steps li { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.tick { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border: 2px solid #c9c9ce; border-radius: 50%; font-size: 14px; }
+.tick.done { border-color: var(--green); background: var(--green); color: #fff; }
+.rows li { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
+.rows li:first-child { border-top: 0; }
+
+@media (max-width: 760px) {
+  .dash { display: block; }
+  .side { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 14px; }
+  .side nav { display: flex; order: 3; width: 100%; }
+  .side nav a { width: auto; }
+  .side form { margin: 0; }
+  .main { padding: 24px 16px 48px; }
+  .box { padding: 18px 16px; }
 }

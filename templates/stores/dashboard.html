@@ -1,0 +1,24 @@
+{% extends "stores/base.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block content %}
+  <h1>Welcome, {{ request.store.name }}</h1>
+  <section class="box">
+    <h2>{% if all_done %}Your shop is set up{% else %}Finish setting up{% endif %}</h2>
+    <ul class="steps">
+      {% for step in steps %}
+        <li>
+          <span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>
+          {% if step.done %}{{ step.label }} <span class="mute">Done</span>
+          {% else %}<a href="{% url step.url %}">{{ step.label }}</a>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  </section>
+  <section class="box">
+    <h2>Your shop address</h2>
+    <p class="address">{{ request.get_host }}/{{ request.store.slug }}</p>
+    <p class="mute">This will open once you can post items. It never changes, so your links keep working.</p>
+  </section>
+{% endblock %}

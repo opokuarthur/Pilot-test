@@ -37,6 +37,15 @@ python manage.py runserver
 - Site: http://localhost:8000
 - Admin: http://localhost:8000/admin/
 
+After you download new changes with `git pull`, update your packages and database:
+
+```bash
+pip install -r requirements.txt
+python manage.py migrate
+```
+
+Password reset emails are printed in Terminal for now, not sent.
+
 Before you commit, run the tests:
 
 ```bash
@@ -48,7 +57,8 @@ python manage.py test
 | Path | What it holds |
 |---|---|
 | `config/` | Settings and the main list of URLs |
-| `accounts/` | Users and login |
+| `accounts/` | Users, sign-up, login and password reset |
+| `stores/` | Each vendor's store, delivery areas and dashboard |
 | `templates/` | HTML pages |
 | `static/` | CSS, JavaScript and images |
 | `.env` | Your private settings. Never commit this file |
