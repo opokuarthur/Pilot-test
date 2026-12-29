@@ -95,6 +95,12 @@ class ShopFilterTests(SiteTestCase):
     def found(self, query):
         return [item.name for item in self.client.get(f"/ama-fashion/?{query}").context["page"]]
 
+    def test_sizes_are_in_their_usual_order(self):
+        for size in ["XL", "42", "S"]:
+            self.store.items.get(name="Red Dress").sizes.create(size=size, stock=1)
+
+        self.assertEqual(self.client.get("/ama-fashion/").context["sizes"], ["S", "M", "L", "XL", "42"])
+
     def test_search_size_and_sale(self):
         self.assertEqual(self.found(""), ["Red Dress", "Black Shirt"])
         self.assertEqual(self.found("q=shirt"), ["Black Shirt"])

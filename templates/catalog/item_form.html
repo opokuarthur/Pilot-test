@@ -15,6 +15,7 @@
         {{ form.photo }}
       </label>
       {{ form.photo.errors }}
+      <ul class="tips"><li>Stand near a window or outside in the shade</li><li>Use a plain wall, floor or bedsheet behind it</li><li>Show the whole item, not only a part</li></ul>
       {% if form.errors and not form.photo.errors and form.files %}<p class="errorlist">Please choose the photo again.</p>{% endif %}
     </div>
     <div>

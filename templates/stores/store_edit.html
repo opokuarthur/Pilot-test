@@ -16,7 +16,8 @@
   </section>
   <section class="box">
     <h2>Store details</h2>
-    <form method="post">
+    {% if request.store.cover %}<img class="shop-cover" src="{{ request.store.cover.url }}" alt="Your cover photo">{% endif %}
+    <form method="post" enctype="multipart/form-data">
       {% csrf_token %}
       {% include "includes/form.html" %}
       <button class="btn dark">Save</button>

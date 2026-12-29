@@ -1,4 +1,8 @@
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
+from django.db import transaction
+
+from catalog.photos import prepare_photo
 
 from .models import DeliveryZone, Store
 from .phones import clean_phone
@@ -21,14 +25,32 @@ class StoreCreateForm(forms.ModelForm):
 
 
 class StoreForm(StoreCreateForm):
+    remove_cover = forms.BooleanField(label="remove the cover photo", required=False)
+    field_order = ["cover", "remove_cover"]
+
     class Meta(StoreCreateForm.Meta):
-        fields = ["name", "tagline", "whatsapp", "momo_network", "momo_number", "momo_name", "returns"]
+        fields = ["cover", "name", "tagline", "whatsapp", "momo_network", "momo_number", "momo_name", "returns"]
         widgets = {
             **StoreCreateForm.Meta.widgets,
+            "cover": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
-        help_texts = {"whatsapp": "Customers will use this to message you."}
+        help_texts = {
+            "cover": "The big photo at the top of your shop. Without one, we show your newest item.",
+            "whatsapp": "Customers will use this to message you.",
+        }
+        error_messages = {"cover": {"invalid_image": "We can't read this photo. Choose a JPG or PNG."}}
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.old_cover = self.instance.cover.name
+        if not self.old_cover:
+            del self.fields["remove_cover"]
+
+    def clean_cover(self):
+        cover = self.cleaned_data["cover"]
+        return prepare_photo(cover) if isinstance(cover, UploadedFile) else cover
 
     def clean_momo_number(self):
         number = self.cleaned_data["momo_number"]
@@ -43,6 +65,15 @@ class StoreForm(StoreCreateForm):
                 if not data.get(field) and field not in self.errors:
                     self.add_error(field, "Fill in all three Mobile Money details, or leave them all empty.")
         return data
+
+    def save(self):
+        if self.cleaned_data.get("remove_cover") and "cover" not in self.changed_data:
+            self.instance.cover = ""
+        store = super().save()
+        if self.old_cover and self.old_cover != store.cover.name:
+            storage, old = store.cover.storage, self.old_cover
+            transaction.on_commit(lambda: storage.delete(old))
+        return store
 
 
 class DeliveryZoneForm(forms.ModelForm):

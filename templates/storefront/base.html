@@ -1,10 +1,23 @@
 {% extends "base.html" %}
+{% load money %}
 
 {% block body %}
-  <header class="top shop-top">
+  {% with zone=store.zones.first %}{% if zone %}<p class="strip">{% if zone.fee %}Delivery from {{ zone.fee|cedis }}{% else %}Free delivery to {{ zone.name }}{% endif %}</p>{% endif %}{% endwith %}
+  <header class="top shop-top {% block header_class %}{% endblock %}">
+    <details class="menu">
+      <summary class="icon" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h16M4 16h16"/></svg></summary>
+      <div>
+        <a href="{% url 'shop_page' store.slug %}#items">All items</a>
+        <a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat on WhatsApp</a>
+        <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop</a>
+      </div>
+    </details>
     <a class="logo" href="{% url 'shop_page' store.slug %}">{{ store.name }}</a>
-    <nav><a class="btn" href="{% url 'shop_page' store.slug %}#items">All items</a> <a class="btn chat" href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat</a></nav>
+    <nav>
+      <a class="icon" href="{% url 'shop_page' store.slug %}#search" aria-label="Search this shop"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/></svg></a>
+      <a class="icon" href="https://wa.me/{{ store.whatsapp|cut:'+' }}" aria-label="Chat on WhatsApp"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg></a>
+    </nav>
   </header>
   {% block content %}{% endblock %}
-  <footer class="foot">{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with Tapbuy</a></p></footer>
+  <footer class="foot"><span class="logo">{{ store.name }}</span>{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with Tapbuy</a></p></footer>
 {% endblock %}

@@ -1,3 +1,5 @@
+import uuid
+
 from django.conf import settings
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -24,6 +26,11 @@ def make_slug(name):
     return slug
 
 
+def cover_path(store, filename):
+    """A random name, for the same reasons as item photos."""
+    return f"covers/{uuid.uuid4().hex}.jpg"
+
+
 class Store(models.Model):
     """
     One vendor's business. Everything a vendor owns hangs from their store,
@@ -40,6 +47,7 @@ class Store(models.Model):
     # Set once. Changing it would break every link the vendor has already shared.
     slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
     tagline = models.CharField("one line about your shop", max_length=120, blank=True)
+    cover = models.ImageField("cover photo", upload_to=cover_path, blank=True)
     whatsapp = models.CharField("WhatsApp number", max_length=20)
     momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
     momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)

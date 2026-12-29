@@ -37,6 +37,18 @@ python manage.py runserver
 - Site: http://localhost:8000
 - Admin: http://localhost:8000/admin/
 
+Both sites share that address on your computer. To run them apart, as they are online, use two Terminal windows:
+
+```bash
+SITE=vendor CUSTOMER_URL=http://127.0.0.1:8001 python manage.py runserver 8000
+```
+
+```bash
+SITE=customer VENDOR_URL=http://localhost:8000 python manage.py runserver 8001
+```
+
+Open vendors at http://localhost:8000 and customers at http://127.0.0.1:8001. The two names differ so that a login on one doesn't replace the login on the other.
+
 After you download new changes with `git pull`, update your packages and database:
 
 ```bash
@@ -56,6 +68,7 @@ python manage.py test
 
 `render.yaml` describes a free test version on [Render](https://render.com), and `build.sh` sets it up. It is for trying things out, not for real orders:
 
+- There are two web addresses, one for vendors (`tapbuy-test`) and one for customers (`tapbuy-shop-test`). They run the same code and share one database.
 - It sleeps when nobody uses it, so the first visit can take about a minute.
 - The free database is deleted after about 30 days.
 - Photos are kept in the database for now (`catalog/storage.py`).
@@ -65,7 +78,7 @@ python manage.py test
 
 | Path | What it holds |
 |---|---|
-| `config/` | Settings and the main list of URLs |
+| `config/` | Settings, the main list of URLs, and which pages belong to which site (`sites.py`) |
 | `accounts/` | Users, sign-up, login and password reset |
 | `stores/` | Each vendor's store, delivery areas and dashboard |
 | `catalog/` | Items, sizes, share links, and the pages customers see (`storefront.py`) |

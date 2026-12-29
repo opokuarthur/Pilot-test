@@ -16,6 +16,9 @@ from .templatetags.money import cedis
 ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsapp/")
 
 
+USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
+
+
 def home(request):
     """The front page. Each site has its own."""
     return render(request, "storefront/home.html" if settings.SITE == "customer" else "home.html")
@@ -45,18 +48,25 @@ def shop_page(request, store_slug):
         found = found.filter(sizes__size__iexact=size, sizes__stock__gt=0)
 
     in_stock = ItemSize.objects.filter(item__store=store, item__is_published=True, stock__gt=0)
-    sizes = in_stock.exclude(size=ItemSize.ONE_SIZE).order_by("position", "size").values_list("size", flat=True)
+    sizes = in_stock.exclude(size=ItemSize.ONE_SIZE).order_by("size").values_list("size", flat=True).distinct()
+    # S, M, L first in their usual order, then anything else, such as shoe sizes.
+    sizes = sorted(sizes, key=lambda size: USUAL_SIZES.index(size) if size in USUAL_SIZES else len(USUAL_SIZES))
+    page = Paginator(found, 24).get_page(request.GET.get("page"))
+    filtered = bool(search or size or sale)
+    newest = visible.first()
+    cover = store.cover or (newest.photo if newest else None)  # No cover photo yet? Use the newest item.
     context = {
         "store": store,
-        "page": Paginator(found, 24).get_page(request.GET.get("page")),
-        "latest": visible[:3],
-        "sizes": list(dict.fromkeys(sizes))[:12],
+        "page": page,
+        "cover_url": request.build_absolute_uri(cover.url) if cover else "",
+        "show_cover": bool(newest) and not filtered and page.number == 1,
+        "sizes": sizes[:12],
         "has_sale": on_sale.exists(),
         "search": search,
         "size": size,
         "sale": sale,
-        "filtered": bool(search or size or sale),
-        "whatsapp_url": whatsapp_link(store.whatsapp, f"Hello {store.name}, I'm looking at your shop."),
+        "filtered": filtered,
+        "can_bargain": visible.filter(can_bargain=True).exists(),
     }
     return render(request, "storefront/shop.html", context)
 

@@ -11,44 +11,50 @@
 
 {% block content %}
   <main class="item">
-    <img class="big" src="{{ item.photo.url }}" alt="{{ item.name }}">
+    <div><img class="big" src="{{ item.photo.url }}" alt="{{ item.name }}"></div>
     <div class="info">
       {% if item.percent_off %}<span class="badge still">{{ item.percent_off }}% off</span>{% endif %}
-      <h1>{{ item.name }}</h1>
-      <p class="price">{% if item.old_price %}<s class="mute">{{ item.old_price|cedis }}</s> {% endif %}{{ item.price|cedis }}</p>
-      {% if item.description %}<p>{{ item.description|linebreaksbr }}</p>{% endif %}
+      <div class="name">
+        <h1>{{ item.name }}</h1>
+        <p class="price">{% if item.percent_off %}<s class="mute">{{ item.old_price|cedis }}</s><span class="now">{{ item.price|cedis }}</span>{% else %}{{ item.price|cedis }}{% endif %}</p>
+      </div>
       {% if item.stock %}
         <form action="{% url 'checkout' store.slug item.slug %}">
           <input type="hidden" name="from" value="{{ app }}">
           {% with sizes=item.sizes.all %}
             {% if sizes|length == 1 and sizes.0.size == "One size" %}
               <input type="hidden" name="size" value="{{ sizes.0.pk }}">
+              {% if sizes.0.stock <= 2 %}<p class="now">Only {{ sizes.0.stock }} left</p>{% endif %}
             {% else %}
               <fieldset>
                 <legend>Choose your size</legend>
                 <div class="sizes">
                   {% for size in sizes %}
-                    <label {% if not size.stock %}class="gone"{% endif %}><input type="radio" name="size" value="{{ size.pk }}" required {% if not size.stock %}disabled{% endif %}><span>{{ size.size }}{% if not size.stock %}<span class="sr"> sold out</span>{% endif %}</span></label>
+                    <label {% if not size.stock %}class="gone"{% endif %}><input type="radio" name="size" value="{{ size.pk }}" required {% if not size.stock %}disabled{% endif %}><span class="size">{{ size.size }}{% if not size.stock %}<span class="sr"> sold out</span>{% elif size.stock <= 2 %}<small>{{ size.stock }} left</small>{% endif %}</span></label>
                   {% endfor %}
                 </div>
               </fieldset>
             {% endif %}
           {% endwith %}
-          <button class="btn main-action wide">Order now</button>
+          <button class="btn dark wide">Order now</button>
           {% if item.can_bargain %}<button class="btn wide second" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
-      <a class="btn chat wide second" href="{{ whatsapp_url }}">Ask a question on WhatsApp</a>
-      {% include "storefront/promises.html" %}
-      {% with zones=store.zones.all %}{% if zones %}
-        <h2>Delivery</h2>
-        <ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul>
-      {% endif %}{% endwith %}
+      {% with zones=store.zones.all %}
+        <ul class="facts">
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg><b>Delivery</b>{% if zones %}{% if zones.0.fee %}From {{ zones.0.fee|cedis }}{% else %}Free to {{ zones.0.name }}{% endif %}{% else %}Arranged with the seller{% endif %}</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18"/></svg><b>Payment</b>{% if store.momo_number %}Mobile Money or cash{% else %}Cash{% endif %}</li>
+          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><b>Questions</b><a href="{{ whatsapp_url }}">Ask on WhatsApp</a></li>
+        </ul>
+        {% if item.description %}<details class="fold" open><summary>About this item</summary><p>{{ item.description|linebreaksbr }}</p></details>{% endif %}
+        {% if zones %}<details class="fold"><summary>Delivery areas</summary><ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul></details>{% endif %}
+        {% if store.returns %}<details class="fold"><summary>Returns</summary><p>{{ store.returns|linebreaksbr }}</p></details>{% endif %}
+      {% endwith %}
     </div>
   </main>
   {% if more %}
     <section class="more">
-      <div class="line"><h2>More from {{ store.name }}</h2><a class="btn" href="{% url 'shop_page' store.slug %}">See all</a></div>
+      <h2>You may also like</h2>
       <div class="grid">{% for item in more %}{% include "storefront/card.html" %}{% endfor %}</div>
     </section>
   {% endif %}

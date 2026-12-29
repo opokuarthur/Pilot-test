@@ -1,10 +1,11 @@
 {% extends "stores/base.html" %}
+{% load money %}
 
 {% block title %}Home{% endblock %}
 
 {% block content %}
   <h1>Welcome, {{ request.store.name }}</h1>
-  <a class="postbig" href="{% url 'item_add' %}"><b>Post an item</b>Add a photo and price, get a link to share</a>
+  <a class="postbig" href="{% url 'item_add' %}"><span><b>Post an item</b>Add a photo and price, get a link to share</span><span class="plus" aria-hidden="true">+</span></a>
   <div class="tiles">
     {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
     <a href="{% url 'orders' %}" {% if new %}class="hot"{% endif %}><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</a>
@@ -13,6 +14,10 @@
     <a href="{% url 'items' %}"><b>{{ item_count }}</b> item{{ item_count|pluralize }} posted</a>
     <a href="{% url 'items' %}"><b>{{ tap_count }}</b> link tap{{ tap_count|pluralize }} this week</a>
   </div>
+  {% if items %}
+    <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all items</a></div>
+    <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
+  {% endif %}
   {% if latest %}
     <section class="box">
       <div class="line"><h2>Latest orders</h2><a href="{% url 'orders' %}">See all</a></div>

@@ -1,17 +1,17 @@
 {% extends "base.html" %}
-{% load static %}
 
 {% block title %}Find a shop, Tapbuy{% endblock %}
 {% block head %}{% endblock %}
 
 {% block body %}
-  <header class="top"><a class="logo" href="{% url 'home' %}">Tapbuy</a><nav><a class="btn" href="{{ vendor_url }}{% if vendor_url %}/{% else %}{% url 'home' %}{% endif %}">I'm a seller</a></nav></header>
+  <header class="top over"><a class="logo" href="{% url 'home' %}">Tapbuy</a><nav><a class="text-link" href="{{ vendor_url }}{% if vendor_url %}/{% else %}{% url 'home' %}{% endif %}">I'm a seller</a></nav></header>
   <main class="cover">
+    {% include "includes/hero.html" %}
     <div>
       <h1 class="hero">Saw it on their story? Get it here.</h1>
       <p>Tap the link the seller shared, or type the name of their shop.</p>
       <form action="{% url 'find_shop' %}" class="find">
-        <input name="name" value="{{ name }}" placeholder="Shop name" aria-label="Shop name" maxlength="100" required {% if not_found %}aria-invalid="true" aria-describedby="none"{% endif %}><button class="btn main-action">Go to shop</button>
+        <input name="name" value="{{ name }}" placeholder="Shop name" aria-label="Shop name" maxlength="100" required {% if not_found %}aria-invalid="true" aria-describedby="none"{% endif %}><button class="btn">Go to shop</button>
       </form>
       {% if not_found %}<p id="none" role="alert"><b>We can't find “{{ name }}”.</b> Check the spelling, or ask the seller for their link.</p>{% endif %}
     </div>

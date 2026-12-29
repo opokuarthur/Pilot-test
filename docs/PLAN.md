@@ -24,12 +24,14 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 **The most important rule:** vendor pages always start from the logged-in vendor's store, never from an ID in the URL alone. `stores/access.py` does this: put `@vendor_page` on every dashboard view and read data through `request.store`. Every vendor page gets a test in `test_isolation.py` where another vendor tries to open it and gets a 404.
 
+**Two websites, one app:** vendors and customers have separate addresses that run the same code on one database, so an order on the customer site shows up at once on the vendor site. `config/sites.py` lists the customer pages. Any page not on that list exists only on the vendor site.
+
 ## Models
 
 | Model | Belongs to | Main fields |
 |---|---|---|
 | User | | email, phone, password |
-| Store | User | name, slug, WhatsApp number, MoMo details, returns text |
+| Store | User | name, slug, cover photo, WhatsApp number, MoMo details, returns text |
 | DeliveryZone | Store | name, fee |
 | Item | Store | photo, name, slug, description, price, old price, cost, can bargain, is published |
 | ItemSize | Item | size, stock. An item without sizes gets one called "One size" |

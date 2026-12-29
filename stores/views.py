@@ -40,6 +40,7 @@ def dashboard(request):
         "steps": steps,
         "all_done": all(step["done"] for step in steps),
         "latest": latest,
+        "items": request.store.items.filter(is_published=True)[:4],
         "item_count": request.store.items.count(),
         "tap_count": taps.aggregate(total=Sum("count"))["total"] or 0,
     }
@@ -48,7 +49,7 @@ def dashboard(request):
 
 @vendor_page
 def store_edit(request):
-    form = StoreForm(request.POST or None, instance=request.store)
+    form = StoreForm(request.POST or None, request.FILES or None, instance=request.store)
     if request.method == "POST" and form.is_valid():
         form.save()
         messages.success(request, "Your store details are saved.")
