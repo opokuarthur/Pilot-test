@@ -12,7 +12,7 @@ Adds up a vendor's sales.
 
 from datetime import datetime, time, timedelta
 
-from django.db.models import Count, F, Max, Q, Sum
+from django.db.models import Case, Count, F, Max, Q, Sum, Value, When
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
@@ -52,7 +52,13 @@ def totals(store, period):
         came_back_value=Sum(F("price") * F("returned"), default=0),
         lost=Sum(F("cost") * F("spoiled"), default=0),
     )
-    return {**sums, "orders": orders.exclude(status=Order.Status.RETURNED).count()}
+    by_hand = lines.filter(order__by_hand=True).aggregate(sales=SALES, orders=Count("order", distinct=True))
+    return {
+        **sums,
+        "orders": orders.exclude(status=Order.Status.RETURNED).count(),
+        "by_hand": by_hand["orders"],
+        "by_hand_sales": by_hand["sales"],
+    }
 
 
 def owed(store):
@@ -87,7 +93,9 @@ def _round_up(amount):
 
 def by_item(store, period, most="profit"):
     lines = OrderItem.objects.filter(order__in=_orders(store, period))
-    rows = lines.values("item").annotate(title=Max("name"), sold=SOLD, sales=SALES, profit=PROFIT)
+    # Things that were never posted have no item, so their name keeps them apart.
+    unposted = Case(When(item=None, then=F("name")), default=Value(""))
+    rows = lines.values("item", unposted=unposted).annotate(title=Max("name"), sold=SOLD, sales=SALES, profit=PROFIT)
     rows = rows.exclude(sold=0, profit=0)  # Everything came back, and nothing was lost.
     rows = list(rows.order_by("-sold" if most == "sold" else "-profit", "-sales", "title")[:10])
     items = Item.everything.filter(store=store).in_bulk([row["item"] for row in rows if row["item"]])  # Deleted ones too.
@@ -98,9 +106,10 @@ def by_app(store, period):
     """Link taps, orders and sales for each app. Apps with nothing to show are left out."""
     lines = OrderItem.objects.filter(order__in=_orders(store, period))
     kept_orders = Count("order", distinct=True, filter=~Q(order__status=Order.Status.RETURNED))
+    by_hand = Count("order", distinct=True, filter=Q(order__by_hand=True) & ~Q(order__status=Order.Status.RETURNED))
     sold = {
         row["order__app"]: row
-        for row in lines.values("order__app").annotate(orders=kept_orders, sales=SALES)
+        for row in lines.values("order__app").annotate(orders=kept_orders, by_hand=by_hand, sales=SALES)
     }
     taps = LinkTap.objects.filter(item__store=store)
     if first_day(period):
@@ -112,6 +121,7 @@ def by_app(store, period):
             "label": app.label,
             "taps": taps.get(app.value, 0),
             "orders": sold.get(app.value, {}).get("orders", 0),
+            "by_hand": sold.get(app.value, {}).get("by_hand", 0),
             "sales": sold.get(app.value, {}).get("sales", 0),
         }
         for app in LinkTap.App

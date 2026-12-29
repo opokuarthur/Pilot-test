@@ -121,6 +121,7 @@ class LinkTap(models.Model):
         FACEBOOK = "facebook", "Facebook"
         X = "x", "X"
         SHOP = "shop", "Your shop page"
+        IN_PERSON = "in_person", "In person"  # Only for orders the vendor adds. Never in a link.
         OTHER = "other", "Somewhere else"
 
     item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="taps")
@@ -142,7 +143,7 @@ class LinkTap(models.Model):
 
 def clean_app(value):
     """The app named in a link. Anything we don't know counts as "other"."""
-    return value if value in LinkTap.App.values else LinkTap.App.OTHER.value
+    return value if value in LinkTap.App.values and value != LinkTap.App.IN_PERSON else LinkTap.App.OTHER.value
 
 
 class StoredPhoto(models.Model):

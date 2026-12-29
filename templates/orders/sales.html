@@ -11,6 +11,7 @@
 
   {% include "orders/figures.html" %}
   <p class="mute small">{{ totals.orders }} order{{ totals.orders|pluralize }}. Sales leave out delivery fees.{% if owed.orders %} {{ owed.orders }} order{{ owed.orders|pluralize }} not paid yet, from any time, delivery included.{% endif %}</p>
+  {% if totals.by_hand %}<p class="mute small">{{ totals.by_hand_sales|cedis }} is from {{ totals.by_hand }} order{{ totals.by_hand|pluralize }} you added yourself.</p>{% endif %}
   {% if totals.came_back %}<p class="mute small">{{ totals.came_back }} item{{ totals.came_back|pluralize }} came back, worth {{ totals.came_back_value|cedis }}. That's already taken off{% if totals.lost %}, along with {{ totals.lost|cedis }} for what can't be sold again{% endif %}.</p>{% endif %}
   {% if new_orders %}<p class="notice warning">{{ new_orders }} new order{{ new_orders|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}">Confirm {{ new_orders|pluralize:"it,them" }}</a></p>{% endif %}
 
@@ -33,7 +34,7 @@
         {% for app in apps %}
           <li><span class="line"><b>{{ app.label }}</b><span>{{ app.sales|cedis }}</span></span>
             <span class="bar" aria-hidden="true"><span style="width: {{ app.width }}%"></span></span>
-            <span class="mute">{{ app.taps }} item view{{ app.taps|pluralize }}, {{ app.orders }} order{{ app.orders|pluralize }}</span></li>
+            <span class="mute">{% if app.taps or not app.by_hand %}{{ app.taps }} item view{{ app.taps|pluralize }}, {% endif %}{{ app.orders }} order{{ app.orders|pluralize }}{% if app.by_hand %} ({{ app.by_hand }} added by you){% endif %}</span></li>
         {% endfor %}
       </ul>
       <p class="mute small">The last app that brought someone to your shop gets the credit, for 7 days. “Somewhere else” means we couldn't tell.</p>

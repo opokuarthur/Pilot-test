@@ -5,9 +5,13 @@ from . import views
 urlpatterns = [
     path("sales/", views.sales, name="sales"),
     path("orders/", views.orders, name="orders"),
+    path("orders/add/", views.order_add, name="order_add"),
+    path("orders/add/other/", views.order_add_details, name="order_add_other"),
+    path("orders/add/<int:pk>/", views.order_add_details, name="order_add_details"),
     path("orders/<int:number>/", views.order_detail, name="order_detail"),
     path("orders/<int:number>/move/", views.order_move, name="order_move"),
     path("orders/<int:number>/cancel/", views.order_cancel, name="order_cancel"),
     path("orders/<int:number>/return/", views.order_return, name="order_return"),
+    path("orders/<int:number>/delete/", views.order_delete, name="order_delete"),
     path("orders/<int:number>/paid/", views.order_paid, name="order_paid"),
 ]

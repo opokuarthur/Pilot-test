@@ -45,14 +45,18 @@ class Order(models.Model):
     }
 
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="orders")
-    customer = models.ForeignKey(Customer, on_delete=models.RESTRICT, related_name="orders")
+    # Empty only when a vendor adds an order without a phone number.
+    customer = models.ForeignKey(Customer, on_delete=models.RESTRICT, null=True, related_name="orders")
     number = models.PositiveIntegerField()  # Counts from 1001 inside each store.
     token = models.CharField(max_length=40, unique=True, default=make_token, editable=False)
     # Made when the checkout page opens. Sending the same page twice gives one order.
     form_key = models.UUIDField(unique=True, default=uuid.uuid4, editable=False)
 
     status = models.CharField(max_length=12, choices=Status, default=Status.NEW)
-    payment = models.CharField(max_length=5, choices=Payment)
+    # Added by the vendor, for a sale made in a chat or in person. We only have their word for it,
+    # so these are always shown as "Added by you".
+    by_hand = models.BooleanField(default=False, db_default=False)
+    payment = models.CharField(max_length=5, choices=Payment, blank=True)  # Empty: added by hand, not paid yet.
     is_paid = models.BooleanField(default=False)
     app = models.CharField("came from", max_length=10, choices=LinkTap.App, default=LinkTap.App.OTHER)
 
@@ -83,6 +87,15 @@ class Order(models.Model):
         return self.next_status is not None
 
     @property
+    def can_delete(self):
+        """A vendor can take back what they typed, but never an order a customer placed."""
+        return self.by_hand and not self.returned_value and not self.lines.filter(returned__gt=0).exists()
+
+    @property
+    def paid_with(self):
+        return "Cash" if self.by_hand and self.payment == self.Payment.CASH else self.get_payment_display()
+
+    @property
     def after_returns(self):
         return self.total - self.returned_value
 
@@ -105,6 +118,8 @@ class OrderItem(models.Model):
     price = models.DecimalField("price paid", max_digits=8, decimal_places=2)
     cost = models.DecimalField(max_digits=8, decimal_places=2)
     quantity = models.PositiveIntegerField()
+    # False when the vendor added the order and had already counted it off their stock.
+    from_stock = models.BooleanField(default=True, db_default=True)
     # Totals of this line's returns, kept here so reports can add up sales in one simple step.
     returned = models.PositiveIntegerField(default=0, db_default=0)
     spoiled = models.PositiveIntegerField(default=0, db_default=0)  # Came back, but can't be sold again.

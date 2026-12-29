@@ -10,7 +10,7 @@ from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
 from . import reports, services
-from .forms import ReturnForm
+from .forms import AddOrderForm, ReturnForm
 from .models import Order
 
 
@@ -41,6 +41,44 @@ def sales(request):
 
 
 @vendor_page
+def order_add(request):
+    """First, which item was it?"""
+    search = request.GET.get("q", "")[:80].strip()
+    items = request.store.items.prefetch_related("sizes")
+    if search:
+        items = items.filter(name__icontains=search)
+    page = Paginator(items, 24).get_page(request.GET.get("page"))
+    return render(request, "orders/order_add.html", {"page": page, "search": search})
+
+
+@vendor_page
+def order_add_details(request, pk=None):
+    """Then the rest. Without a pk, it's something they never posted."""
+    item = get_object_or_404(request.store.items, pk=pk) if pk else None
+    form = AddOrderForm(request.POST or None, item=item)
+    if request.method == "POST" and form.is_valid():
+        try:
+            order = services.add_order(request.store, **form.details())
+        except services.CannotOrder as problem:
+            form.add_error(None, str(problem))
+        else:
+            messages.success(request, "Order added. It counts in your sales now.")
+            return redirect("order_detail", order.number)
+    return render(request, "orders/order_add_details.html", {"form": form, "item": item})
+
+
+@require_POST
+@vendor_page
+def order_delete(request, number):
+    get_object_or_404(request.store.orders, number=number)
+    if not services.delete_order(request.store, number):
+        messages.warning(request, "This order can't be deleted.")
+        return redirect("order_detail", number)
+    messages.success(request, f"Order {number} is deleted.")
+    return redirect("orders")
+
+
+@vendor_page
 def order_detail(request, number):
     order = get_object_or_404(request.store.orders.select_related("customer"), number=number)
     link = customer_link(request, order.get_absolute_url())
@@ -52,7 +90,7 @@ def order_detail(request, number):
         "lines": lines,
         "returns": [each for line in lines for each in line.returns.all()],
         "return_forms": [ReturnForm(line=line, auto_id=f"return-{line.pk}-%s") for line in lines if can_return and line.kept],
-        "whatsapp_url": whatsapp_link(order.customer.phone, hello),
+        "whatsapp_url": whatsapp_link(order.customer.phone, hello) if order.customer else "",
     }
     return render(request, "orders/order_detail.html", context)
 
@@ -95,7 +133,9 @@ def order_return(request, number):
     details = form.cleaned_data
     line = get_object_or_404(order.lines, pk=details.pop("line"))  # Only from this order.
     if services.return_items(request.store, number, line.pk, **details):
-        stock = "It's back in stock." if details["can_resell"] else "What it cost you is taken off your profit."
+        stock = "It's back in stock." if line.item_size_id else "Your sales are corrected."
+        if not details["can_resell"]:
+            stock = "What it cost you is taken off your profit."
         messages.success(request, f"Return saved. {stock}")
     else:
         messages.warning(request, "Nothing was saved, because this order had changed. Here is how it looks now.")

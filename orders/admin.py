@@ -22,8 +22,8 @@ class OrderItemInline(ReadOnly, admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(ReadOnly, admin.ModelAdmin):
-    list_display = ["number", "store", "name", "status", "is_paid", "total", "created_at"]
-    list_filter = ["status", "is_paid"]
+    list_display = ["number", "store", "name", "status", "is_paid", "by_hand", "total", "created_at"]
+    list_filter = ["status", "is_paid", "by_hand"]
     list_select_related = ["store"]
     search_fields = ["number", "name", "customer__phone", "store__name"]
     exclude = ["token", "form_key"]  # With the token, anyone could open the customer's page.

@@ -3,11 +3,11 @@
 {% block title %}Orders{% endblock %}
 
 {% block content %}
-  <h1>Orders</h1>
+  <div class="line heading"><h1>Orders</h1><a class="btn" href="{% url 'order_add' %}">{% include "includes/icon.html" with name="plus" %}Add an order</a></div>
   <section class="box">
     <ul class="rows">
       {% for order in page %}{% include "orders/row.html" %}
-      {% empty %}<li>No orders yet. Share an item's link, and orders will show up here.</li>{% endfor %}
+      {% empty %}<li>No orders yet. Share an item's link, and orders will show up here. Sold something in a chat or in person? Add it yourself.</li>{% endfor %}
     </ul>
   </section>
   {% include "includes/pages.html" %}

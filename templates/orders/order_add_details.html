@@ -1,0 +1,26 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}Add an order{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'order_add' %}">Choose a different item</a></p>
+  <h1>Add an order</h1>
+  <section class="box">
+    {% if item %}<div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}</span></div>{% endif %}
+    <form method="post" class="after" data-loading="Adding your order">
+      {% csrf_token %}{{ form.form_key }}
+      {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% if item %}
+        <fieldset><legend>Which size?</legend>
+          <div class="sizes">{% for choice in form.size %}<label>{{ choice.tag }}<span class="size">{{ choice.choice_label }}</span></label>{% endfor %}</div>
+          {{ form.size.errors }}</fieldset>
+      {% endif %}
+      {% for field in form.main_fields %}{% include "includes/field.html" %}{% endfor %}
+      <details class="fold" {% if form.phone.errors or form.fee.errors %}open{% endif %}><summary>Customer and delivery</summary>
+        <div><p class="mute small">With their phone number, you can send them their order page on WhatsApp.</p>
+        {% for field in form.customer_fields %}{% include "includes/field.html" %}{% endfor %}</div></details>
+      <button class="btn wide after">Add this order</button>
+    </form>
+  </section>
+{% endblock %}

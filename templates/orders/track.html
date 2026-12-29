@@ -31,12 +31,12 @@
         {% if order.returned_value and order.is_paid %}<p>Paid. You paid {{ order.returned_value|cedis }} for what you returned. Agree the refund with {{ store.name }}, who pays it to you directly.</p>
         {% elif order.status == "returned" %}<p>Nothing to pay.</p>
         {% elif order.is_paid %}<p>Paid. Thank you.</p>
-        {% elif order.payment == "momo" and store.momo_number %}
+        {% elif order.payment != "cash" and store.momo_number %}
           <p>Send <b>{{ order.after_returns|cedis }}</b> to:</p>
           <p class="address">{{ store.momo_number|local_phone }}</p>
           <p>{{ store.get_momo_network_display }}, {{ store.momo_name }}<br>Reference: {{ order.number }}</p>
           <p class="mute">Check that the name matches before you send. The seller marks your order as paid when it arrives.</p>
-        {% else %}<p>Pay {{ order.after_returns|cedis }} when it arrives.</p>{% endif %}
+        {% else %}<p>Pay {{ order.after_returns|cedis }}{% if order.status == "completed" %} to {{ store.name }}{% else %} when it arrives{% endif %}.</p>{% endif %}
       </section>
     {% endif %}
 

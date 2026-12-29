@@ -1,0 +1,21 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}Add an order{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'orders' %}">Back to orders</a></p>
+  <h1>What did you sell?</h1>
+  <p class="mute">For sales in a chat or in person. Orders from your links are added for you.</p>
+  {% if search or page.paginator.num_pages > 1 %}<form class="search" role="search"><input type="search" name="q" value="{{ search }}" placeholder="Search your items" aria-label="Search your items"><button class="btn">Search</button></form>{% endif %}
+  <section class="box">
+    <ul class="rows">
+      {% for item in page %}
+        <li><a class="mini" href="{% url 'order_add_details' item.pk %}"><img src="{{ item.photo.url }}" alt="" loading="lazy"><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}<br><span class="mute">{{ item.stock }} left</span></span></a>{% include "includes/icon.html" with name="next" %}</li>
+      {% empty %}{% if search %}<li>Nothing matches. <a href="{% url 'order_add' %}">See all your items</a></li>{% endif %}
+      {% endfor %}
+      <li><a class="mini" href="{% url 'order_add_other' %}"><span><b>Something else</b><br><span class="mute">Not in your items</span></span></a>{% include "includes/icon.html" with name="next" %}</li>
+    </ul>
+  </section>
+  {% include "includes/pages.html" %}
+{% endblock %}
