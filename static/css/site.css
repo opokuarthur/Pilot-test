@@ -165,7 +165,10 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 /* Front page. The pictures are drawn with real parts, so they stay sharp on every screen. */
 .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .door { display: grid; grid-template-rows: auto 1fr auto; min-width: 0; padding: clamp(40px, 5vw, 72px) 0 var(--s4); background: var(--paper); }
-.door.sell { background: var(--sage-soft); }
+.door.sell { background: var(--deep); color: var(--white); }
+.sell .say p, .sell .note { color: var(--sage); }
+.sell .note button { color: var(--white); }
+.sell .float { color: var(--ink); }
 .say { padding: 0 var(--gutter); }
 .say h2 { max-width: 7.5em; margin-bottom: var(--s4); font: 500 clamp(2.25rem, 1.1rem + 3.4vw, 4rem)/1.05 var(--font); letter-spacing: -.04em; }
 .say p { max-width: 38ch; margin-bottom: var(--s5); color: var(--mute); font-size: 1.125rem; }
@@ -177,25 +180,21 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @keyframes reel { to { transform: translateX(-50%); } }
 .track a { flex: none; margin-right: var(--s4); border-radius: var(--r2); overflow: hidden; box-shadow: var(--lift); }
 .track img { display: block; width: 264px; height: auto; }
-.build { position: relative; align-self: center; width: min(520px, 100% - 2 * var(--gutter)); height: 412px; margin: var(--s7) auto var(--s4); }
-.window { position: absolute; inset: 0 8% 0 8%; display: grid; grid-template-rows: 48px 1fr 118px; border-radius: var(--r2); overflow: hidden; background: var(--white); box-shadow: var(--lift); }
-.roof { display: grid; place-items: center; font: 400 1.375rem Georgia, "Times New Roman", serif; }
-.roof b { font-weight: 400; }
-.wall { display: grid; grid-template-columns: 1fr 1fr; min-height: 0; background: #b4472a; color: var(--white); }
-.wall p { align-self: center; margin: 0; padding-left: 12%; font: 500 clamp(1.5rem, 1rem + 1.6vw, 2.5rem)/1 var(--font); letter-spacing: -.04em; }
-.wall img { width: 100%; height: 100%; min-height: 0; object-fit: cover; }
-.shelf3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding-top: 4px; }
-.shelf3 img { width: 100%; height: 114px; object-fit: cover; }
+.build { position: relative; align-self: end; width: min(620px, 100% - 2 * var(--gutter)); height: clamp(330px, 32vw, 430px); margin: var(--s7) auto var(--s3); }
+.look { position: absolute; inset: 0; visibility: hidden; opacity: 0; transition: opacity .6s, visibility .6s; }
+.look.on { visibility: visible; opacity: 1; }
+.window { position: absolute; inset: 0 0 24px; display: block; overflow: hidden; border-radius: var(--r2); box-shadow: 0 18px 48px rgb(0 0 0 / 38%); }
+.window img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: top; }
+.pick { display: flex; flex-wrap: wrap; gap: 0 var(--s5); padding: 0 var(--gutter); }
+.pick button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--sage); font: var(--t-label); cursor: pointer; }
+.pick [aria-pressed="true"] { border-color: var(--white); color: var(--white); }
 .float { position: absolute; padding: var(--s3) var(--s4); border-radius: var(--r2); background: var(--white); box-shadow: var(--lift); }
 .float small { display: block; color: var(--mute); font-size: .8125rem; }
-.colours { top: 34px; left: 0; display: flex; gap: var(--s2); }
-.colours i { width: 26px; height: 26px; border-radius: var(--r1); }
-.colours .on { outline: 2px solid var(--ink); outline-offset: 2px; }
-.profit { right: 0; bottom: 84px; width: 184px; }
+.profit { right: -12px; bottom: -4px; width: 176px; }
 .profit b { font-size: 1.5rem; letter-spacing: var(--tight); }
-.ups { display: flex; align-items: flex-end; gap: 5px; height: 48px; margin-top: var(--s2); }
+.ups { display: flex; align-items: flex-end; gap: 5px; height: 34px; margin-top: var(--s2); }
 .ups i { flex: 1; border-radius: 2px 2px 0 0; background: var(--forest); }
-.order { bottom: 24px; left: 0; display: flex; align-items: center; gap: var(--s3); }
+.order { bottom: 0; left: -12px; display: flex; align-items: center; gap: var(--s3); }
 .order img { width: 40px; height: 50px; border-radius: var(--r1); object-fit: cover; }
 .try { display: grid; grid-template-columns: repeat(2, minmax(0, 400px)); justify-content: center; gap: var(--s5); margin-top: var(--s7); }
 .phone { display: flex; flex-direction: column; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r2); background: var(--white); }
@@ -420,7 +419,7 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @media (prefers-reduced-motion: reduce) { .loader * { animation: none !important; } .loader :is(.finger, .ring, .drop) { opacity: 0; } }
 .loading { position: fixed; inset: 0; z-index: 20; display: grid; justify-items: center; align-content: center; gap: var(--s5); background: var(--paper); text-align: center; }
 .loading p { margin: 0; font: var(--t-h3); }
-@media (prefers-reduced-motion: reduce) { .track { animation: none; } .reel { overflow-x: auto; } html { scroll-behavior: auto; } .card img { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .track { animation: none; } .look { transition: none; } .reel { overflow-x: auto; } html { scroll-behavior: auto; } .card img { transition: none; } }
 
 @media (max-width: 1100px) { .halves { grid-template-columns: minmax(0, 1fr); gap: 0; } }
 
@@ -490,5 +489,6 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .social > :first-child { grid-column: 1 / -1; margin-bottom: -4px; }
 }
 
-@media (max-width: 419px) { .enter .quiet { display: none; } .begin { flex-direction: column; } .window { inset-inline: 0; } .colours { left: 8px; } .order { left: 8px; } .profit { right: 8px; bottom: 96px; } }
-@media (max-width: 359px) { .top { gap: var(--s1); } .enter .btn { padding-inline: 14px; } .side nav a { padding-inline: 1px; font-size: .6875rem; } }
+@media (max-width: 419px) { .enter .quiet { display: none; } .begin { flex-direction: column; } }
+@media (max-width: 419px), (min-width: 761px) and (max-width: 1000px) { .order { left: -6px; gap: var(--s2); padding: 10px; } .profit { right: -6px; width: 140px; } .order small { max-width: 92px; } }
+@media (max-width: 359px) { .profit { width: 126px; padding-inline: var(--s3); } .profit b { font-size: 1.25rem; } .top { gap: var(--s1); } .enter .btn { padding-inline: 10px; white-space: nowrap; } .side nav a { padding-inline: 1px; font-size: .6875rem; } }

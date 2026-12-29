@@ -21,10 +21,23 @@ ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsap
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
 
+# What the front page shows a seller: each theme with a made-up order and profit.
+SAMPLE_SALES = {
+    "osu": ("suit", "Three-Piece Suit, L", "GH₵3,120", [30, 46, 38, 64, 55, 82, 100]),
+    "adum": ("floral", "Floral Court Heels, 39", "GH₵1,840", [52, 40, 66, 48, 74, 100, 88]),
+    "labone": ("gown", "Marigold Kaftan, M", "GH₵2,460", [24, 42, 58, 50, 78, 72, 100]),
+}
+
+
 def home(request):
     """The front page, the same on both sites."""
     apps = [("Instagram", "2,140", 100), ("WhatsApp", "1,480", 69), ("Snapchat", "1,000", 47)]
-    return render(request, "home.html", {"themes": THEMES, "apps": apps})
+    looks = [
+        {"slug": slug, "name": THEMES[slug]["name"], "for": THEMES[slug]["for"], "photo": photo, "item": item,
+         "profit": profit, "bars": bars}
+        for slug, (photo, item, profit, bars) in SAMPLE_SALES.items()
+    ]  # fmt: skip
+    return render(request, "home.html", {"themes": THEMES, "looks": looks, "apps": apps})
 
 
 def shops(request):
