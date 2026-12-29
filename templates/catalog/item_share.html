@@ -17,6 +17,6 @@
     {% endfor %}
     <p class="mute">On Instagram and Snapchat, post your photo as usual and add this with the link sticker. Each app has its own link, so you can see which one brings buyers.</p>
   </section>
-  <p><a class="btn" href="{{ item.get_absolute_url }}">See it as a customer</a> <a class="btn" href="{% url 'item_add' %}">Post another</a></p>
+  <p><a class="btn" href="{{ customer_url }}{{ item.get_absolute_url }}?from=preview" target="_blank" rel="noopener">See it as a customer</a> <a class="btn" href="{% url 'item_add' %}">Post another</a></p>
   <script src="{% static 'js/copy.js' %}"></script>
 {% endblock %}

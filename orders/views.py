@@ -5,6 +5,7 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
+from config.sites import customer_link
 from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
@@ -21,7 +22,7 @@ def orders(request):
 @vendor_page
 def order_detail(request, number):
     order = get_object_or_404(request.store.orders.select_related("customer"), number=number)
-    link = request.build_absolute_uri(order.get_absolute_url())
+    link = customer_link(request, order.get_absolute_url())
     hello = f"Hello {order.name}, this is {request.store.name} about your order {order.number}.\n{link}"
     context = {
         "order": order,

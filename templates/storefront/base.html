@@ -1,7 +1,10 @@
 {% extends "base.html" %}
 
 {% block body %}
-  <header class="top"><a class="logo" href="{% url 'shop_page' store.slug %}">{{ store.name }}</a></header>
+  <header class="top shop-top">
+    <a class="logo" href="{% url 'shop_page' store.slug %}">{{ store.name }}</a>
+    <nav><a class="btn" href="{% url 'shop_page' store.slug %}#items">All items</a> <a class="btn chat" href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat</a></nav>
+  </header>
   {% block content %}{% endblock %}
-  <footer class="foot">{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Made with <a href="{% url 'home' %}">Tapbuy</a></p></footer>
+  <footer class="foot">{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with Tapbuy</a></p></footer>
 {% endblock %}

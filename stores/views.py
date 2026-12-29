@@ -1,7 +1,13 @@
+from datetime import timedelta
+
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db.models import Sum
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
+
+from catalog.models import LinkTap
 
 from .access import vendor_page
 from .forms import DeliveryZoneForm, StoreCreateForm, StoreForm
@@ -27,8 +33,17 @@ def dashboard(request):
         {"label": "Add where you deliver", "done": request.store.zones.exists(), "url": "zone_add"},
         {"label": "Add your Mobile Money details", "done": bool(request.store.momo_number), "url": "store_edit"},
     ]
+    week = timezone.localdate() - timedelta(days=6)
+    taps = LinkTap.objects.filter(item__store=request.store, day__gte=week)
     latest = request.store.orders.prefetch_related("lines__item")[:5]
-    return render(request, "stores/dashboard.html", {"steps": steps, "all_done": all(s["done"] for s in steps), "latest": latest})
+    context = {
+        "steps": steps,
+        "all_done": all(step["done"] for step in steps),
+        "latest": latest,
+        "item_count": request.store.items.count(),
+        "tap_count": taps.aggregate(total=Sum("count"))["total"] or 0,
+    }
+    return render(request, "stores/dashboard.html", context)
 
 
 @vendor_page

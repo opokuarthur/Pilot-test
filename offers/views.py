@@ -6,6 +6,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from catalog.templatetags.money import cedis
+from config.sites import customer_link
 from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
@@ -43,7 +44,7 @@ def offer_answer(request, pk):
 
 
 def _answer_message(request, offer):
-    link = request.build_absolute_uri(offer.get_absolute_url())
+    link = customer_link(request, offer.get_absolute_url())
     words = {
         Status.ACCEPTED: f"yes, you can have the {offer.item.name} for {cedis(offer.answer or 0)}. Order here within 24 hours:",
         Status.COUNTERED: f"I can do {cedis(offer.answer or 0)} for the {offer.item.name}. Answer here within 24 hours:",

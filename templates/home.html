@@ -1,7 +1,49 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block content %}
-  <h1 class="hero">Post a photo. Get a link. Take orders.</h1>
-  <p class="lead">For people who sell on Instagram, Snapchat, WhatsApp and TikTok.</p>
-  {% if not user.is_authenticated %}<a class="btn dark" href="{% url 'signup' %}">Create your shop</a>{% endif %}
+{% block title %}Tapbuy, for people who sell online{% endblock %}
+
+{% block body %}
+  <header class="top">
+    <a class="logo" href="{% url 'home' %}">Tapbuy</a>
+    <nav>{% if user.is_authenticated %}<a class="btn dark" href="{% url 'dashboard' %}">My dashboard</a>{% else %}<a class="btn" href="{% url 'login' %}">Log in</a> <a class="btn main-action wide-only" href="{% url 'signup' %}">Create your shop</a>{% endif %}</nav>
+  </header>
+  <main>
+    <section class="cover">
+      <div>
+        <h1 class="hero">Post a photo. Get a link. Take orders.</h1>
+        <p>For people who sell on Instagram, Snapchat, WhatsApp and TikTok.</p>
+        <div class="actions">{% if user.is_authenticated %}<a class="btn main-action" href="{% url 'item_add' %}">Post an item</a>{% else %}<a class="btn main-action" href="{% url 'signup' %}">Create your shop</a>{% endif %} <a class="btn glass" href="#how">See how it works</a></div>
+      </div>
+    </section>
+
+    <section class="band" id="how">
+      <h2>From your story to a sale</h2>
+      <ol class="how">
+        <li><img src="{% static 'img/hoodie.jpg' %}" alt="" loading="lazy"><b>Post the photo you already have</b><span>Add your price and sizes. It takes about a minute.</span></li>
+        <li><div class="mock"><small>Your link for Instagram</small><p>Washed Hoodie</p><span class="pill">Link copied</span></div><b>Share its link</b><span>Put it on your story, status or bio. It opens that exact item.</span></li>
+        <li><div class="mock"><small>New order from Snapchat</small><p>Washed Hoodie, size L</p><p>East Legon, Mobile Money</p><span class="pill">Confirm order</span></div><b>Get the full order</b><span>Size, phone and delivery area arrive together, with no long chat.</span></li>
+      </ol>
+    </section>
+
+    <section class="band dark-band">
+      <div>
+        <h2>“Last price?” is a button now</h2>
+        <p>Customers send you the price they want. You see what you'd still make, then accept, suggest another price or say no. Everyone else keeps seeing your normal price.</p>
+        {% if not user.is_authenticated %}<a class="btn main-action" href="{% url 'signup' %}">Create your shop</a>{% endif %}
+      </div>
+      <div class="mock light"><small>Price request, black shirt</small><p class="deal">GH₵170 <s>GH₵200</s></p><p class="gain">You would still make GH₵60</p><span class="pill">Accept</span> <span class="pill plain">Suggest a price</span></div>
+    </section>
+
+    <section class="band">
+      <h2>What you get</h2>
+      <ul class="gets">
+        <li><b>Your own shop page</b>Everything you post, in one place for your bio</li>
+        <li><b>Stock that counts itself</b>The last one can't be sold twice</li>
+        <li><b>Which app sells</b>See if buyers came from Instagram, Snapchat, WhatsApp or TikTok</li>
+        <li><b>Your customers stay yours</b>Other sellers can't see your orders or customers</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="foot"><p>Here to buy something? <a href="{{ customer_url }}{% url 'find_shop' %}">Find a shop</a></p></footer>
 {% endblock %}

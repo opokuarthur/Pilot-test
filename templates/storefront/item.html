@@ -13,6 +13,7 @@
   <main class="item">
     <img class="big" src="{{ item.photo.url }}" alt="{{ item.name }}">
     <div class="info">
+      {% if item.percent_off %}<span class="badge still">{{ item.percent_off }}% off</span>{% endif %}
       <h1>{{ item.name }}</h1>
       <p class="price">{% if item.old_price %}<s class="mute">{{ item.old_price|cedis }}</s> {% endif %}{{ item.price|cedis }}</p>
       {% if item.description %}<p>{{ item.description|linebreaksbr }}</p>{% endif %}
@@ -33,15 +34,22 @@
               </fieldset>
             {% endif %}
           {% endwith %}
-          <button class="btn dark wide">Order now</button>
+          <button class="btn main-action wide">Order now</button>
           {% if item.can_bargain %}<button class="btn wide second" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
-      <p class="ask"><a href="{{ whatsapp_url }}">Ask a question on WhatsApp</a></p>
+      <a class="btn chat wide second" href="{{ whatsapp_url }}">Ask a question on WhatsApp</a>
+      {% include "storefront/promises.html" %}
       {% with zones=store.zones.all %}{% if zones %}
         <h2>Delivery</h2>
         <ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul>
       {% endif %}{% endwith %}
     </div>
   </main>
+  {% if more %}
+    <section class="more">
+      <div class="line"><h2>More from {{ store.name }}</h2><a class="btn" href="{% url 'shop_page' store.slug %}">See all</a></div>
+      <div class="grid">{% for item in more %}{% include "storefront/card.html" %}{% endfor %}</div>
+    </section>
+  {% endif %}
 {% endblock %}

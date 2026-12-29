@@ -6,16 +6,34 @@
 
 {% block content %}
   <main>
-    <div class="intro"><h1>{{ store.name }}</h1>{% if store.tagline %}<p class="mute">{{ store.tagline }}</p>{% endif %}</div>
-    <div class="grid">
-      {% for item in page %}
-        <a class="card" href="{{ item.get_absolute_url }}?from=shop">
-          <img src="{{ item.photo.url }}" alt="" loading="lazy">
-          <b>{{ item.name }}</b>
-          <span>{% if item.old_price %}<s class="mute">{{ item.old_price|cedis }}</s> {% endif %}{{ item.price|cedis }}{% if not item.stock %} <span class="mute">Sold out</span>{% endif %}</span>
-        </a>
-      {% empty %}<p class="intro">Nothing here yet. Check back soon.</p>{% endfor %}
-    </div>
-    {% include "includes/pages.html" %}
+    {% if latest and not filtered and page.number == 1 %}
+      <section class="front">
+        <div class="words">
+          <h1>{{ store.name }}</h1>
+          <p>{% if store.tagline %}{{ store.tagline }}{% else %}See something you like? Order it here in a minute.{% endif %}</p>
+          <div class="actions"><a class="btn main-action" href="#items">Shop now</a> <a class="btn chat" href="{{ whatsapp_url }}">Chat on WhatsApp</a></div>
+        </div>
+        <div class="collage n{{ latest|length }}">{% for item in latest %}<a href="{{ item.get_absolute_url }}?from=shop"><img src="{{ item.photo.url }}" alt="{{ item.name }}"><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
+      </section>
+      {% include "storefront/promises.html" %}
+    {% endif %}
+    <section id="items">
+      <div class="finder">
+        <h2>{% if filtered %}{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} found{% else %}All items{% endif %}</h2>
+        <form role="search"><input type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn dark">Search</button></form>
+        {% if sizes or has_sale %}
+          <nav class="chipset" aria-label="Filter">
+            <a href="{% url 'shop_page' store.slug %}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
+            {% if has_sale %}<a href="?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
+            {% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}
+          </nav>
+        {% endif %}
+      </div>
+      <div class="grid">
+        {% for item in page %}{% include "storefront/card.html" %}
+        {% empty %}<p class="intro">{% if filtered %}Nothing matches. <a href="{% url 'shop_page' store.slug %}#items">See everything</a>{% else %}Nothing here yet. Check back soon.{% endif %}</p>{% endfor %}
+      </div>
+      {% include "includes/pages.html" %}
+    </section>
   </main>
 {% endblock %}

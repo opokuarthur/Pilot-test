@@ -23,6 +23,13 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",
 if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
+# Vendors and customers each have their own website. See config/sites.py.
+SITE = os.environ.get("SITE", "")  # "vendor", "customer", or empty for both together.
+if SITE not in ("", "vendor", "customer"):
+    raise ValueError("SITE must be vendor, customer or empty.")
+VENDOR_URL = os.environ.get("VENDOR_URL", "").rstrip("/")
+CUSTOMER_URL = os.environ.get("CUSTOMER_URL", "").rstrip("/")
+
 INSTALLED_APPS = [
     "django.contrib.admin",
     "django.contrib.auth",
@@ -47,6 +54,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
+    "config.sites.KeepSitesApart",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -62,6 +70,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "config.sites.addresses",
             ],
         },
     },

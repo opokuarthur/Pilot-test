@@ -1,6 +1,7 @@
 # Tells Render how to run the free test version.
 # The free database is deleted after about 30 days, so only keep test data in it.
 services:
+  # Where vendors log in and work.
   - type: web
     name: tapbuy-test
     runtime: python
@@ -11,6 +12,41 @@ services:
     # Threads let one small server answer several people at once.
     startCommand: gunicorn config.wsgi --workers 1 --threads 4 --timeout 60
     envVars:
+      - key: SITE
+        value: vendor
+      - key: CUSTOMER_URL
+        fromService:
+          type: web
+          name: tapbuy-shop-test
+          envVarKey: RENDER_EXTERNAL_URL
+      - key: SECRET_KEY
+        generateValue: true
+      - key: DEBUG
+        value: "False"
+      - key: PHOTOS_IN_DATABASE
+        value: "True"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tapbuy-test-db
+          property: connectionString
+
+  # Where customers shop. The same code and the same database.
+  - type: web
+    name: tapbuy-shop-test
+    runtime: python
+    plan: free
+    region: frankfurt
+    autoDeployTrigger: "off"
+    buildCommand: ./build.sh
+    startCommand: gunicorn config.wsgi --workers 1 --threads 4 --timeout 60
+    envVars:
+      - key: SITE
+        value: customer
+      - key: VENDOR_URL
+        fromService:
+          type: web
+          name: tapbuy-test
+          envVarKey: RENDER_EXTERNAL_URL
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG

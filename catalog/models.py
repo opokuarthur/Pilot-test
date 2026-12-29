@@ -64,6 +64,12 @@ class Item(models.Model):
         return sum(size.stock for size in self.sizes.all())
 
     @property
+    def percent_off(self):
+        if not self.old_price or self.old_price <= self.price:
+            return 0
+        return round((self.old_price - self.price) / self.old_price * 100)
+
+    @property
     def tap_count(self):
         return sum(tap.count for tap in self.taps.all())
 

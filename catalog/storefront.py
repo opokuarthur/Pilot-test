@@ -1,23 +1,64 @@
 """Pages that customers see. No login, and never any private numbers."""
 
+from django.conf import settings
 from django.core.paginator import Paginator
-from django.shortcuts import get_object_or_404, render
+from django.db.models import F
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.text import slugify
 
 from stores.models import Store
 from stores.phones import whatsapp_link
 
-from .models import LinkTap, clean_app, find_public_item
+from .models import ItemSize, LinkTap, clean_app, find_public_item
 from .templatetags.money import cedis
 
 # WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
 ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsapp/")
 
 
+def home(request):
+    """The front page. Each site has its own."""
+    return render(request, "storefront/home.html" if settings.SITE == "customer" else "home.html")
+
+
+def find_shop(request):
+    """Opens a shop by its name. We never list shops: a vendor's customers are their own."""
+    name = request.GET.get("name", "")[:100].strip()
+    # People may type the name, or paste the whole address.
+    slug = slugify(name.rstrip("/").rpartition("/")[2])
+    if slug and Store.objects.filter(slug=slug).exists():
+        return redirect("shop_page", slug)
+    return render(request, "storefront/home.html", {"name": name, "not_found": bool(name)})
+
+
 def shop_page(request, store_slug):
     store = get_object_or_404(Store, slug=store_slug)
     visible = store.items.filter(is_published=True).prefetch_related("sizes")
-    page = Paginator(visible, 24).get_page(request.GET.get("page"))
-    return render(request, "storefront/shop.html", {"store": store, "page": page})
+    on_sale = visible.filter(old_price__gt=F("price"))
+
+    search, size = request.GET.get("q", "")[:80].strip(), request.GET.get("size", "")[:20]
+    sale = "sale" in request.GET
+    found = on_sale if sale else visible
+    if search:
+        found = found.filter(name__icontains=search)
+    if size:
+        found = found.filter(sizes__size__iexact=size, sizes__stock__gt=0)
+
+    in_stock = ItemSize.objects.filter(item__store=store, item__is_published=True, stock__gt=0)
+    sizes = in_stock.exclude(size=ItemSize.ONE_SIZE).order_by("position", "size").values_list("size", flat=True)
+    context = {
+        "store": store,
+        "page": Paginator(found, 24).get_page(request.GET.get("page")),
+        "latest": visible[:3],
+        "sizes": list(dict.fromkeys(sizes))[:12],
+        "has_sale": on_sale.exists(),
+        "search": search,
+        "size": size,
+        "sale": sale,
+        "filtered": bool(search or size or sale),
+        "whatsapp_url": whatsapp_link(store.whatsapp, f"Hello {store.name}, I'm looking at your shop."),
+    }
+    return render(request, "storefront/shop.html", context)
 
 
 def item_page(request, store_slug, item_slug):
@@ -32,6 +73,7 @@ def item_page(request, store_slug, item_slug):
         {
             "store": item.store,
             "item": item,
+            "more": item.store.items.filter(is_published=True).exclude(pk=item.pk).prefetch_related("sizes")[:4],
             "app": clean_app(request.GET.get("from")),
             "link": link,
             "photo_url": request.build_absolute_uri(item.photo.url),
@@ -42,6 +84,8 @@ def item_page(request, store_slug, item_slug):
 
 def _count_tap(request, item):
     """Count each visitor once per item and app. The vendor's own visits don't count."""
+    if request.GET.get("from") == "preview":  # The vendor, looking at their own item.
+        return
     browser = request.headers.get("User-Agent", "").lower()
     if request.user == item.store.owner or any(robot in browser for robot in ROBOTS):
         return

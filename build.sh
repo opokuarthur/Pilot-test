@@ -4,4 +4,8 @@ set -o errexit
 
 pip install -r requirements.txt
 python manage.py collectstatic --no-input
-python manage.py migrate
+
+# Both sites share one database, so only one of them updates it.
+if [ "$SITE" != "customer" ]; then
+  python manage.py migrate
+fi

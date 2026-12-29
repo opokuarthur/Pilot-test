@@ -8,7 +8,7 @@ from django.utils.text import slugify
 # that one of our own pages uses, or may use later.
 RESERVED_SLUGS = {
     "about", "account", "accounts", "admin", "api", "app", "blog", "buy", "cart", "checkout",
-    "contact", "dashboard", "help", "home", "item", "items", "login", "logout", "media", "new",
+    "contact", "dashboard", "find-shop", "help", "home", "item", "items", "login", "logout", "media", "new",
     "offer", "offers", "order", "orders", "password-reset", "photo", "pricing", "privacy", "reset",
     "search", "settings", "shop", "signup", "static", "store", "stores", "support", "terms",
     "track", "www",

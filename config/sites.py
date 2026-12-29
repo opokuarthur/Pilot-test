@@ -1,0 +1,53 @@
+"""
+One app, two websites: one for vendors and one for customers.
+
+Both run this same code and share one database. The SITE setting says which one
+this copy is. A page asked for on the wrong site is sent to the right one, so
+nobody can wander from selling into buying. With SITE empty (tests, and your own
+computer) one address serves both.
+"""
+
+from django.conf import settings
+from django.http import Http404
+from django.shortcuts import redirect
+
+# Every other page belongs to vendors, so a new page is private unless we add it here.
+CUSTOMER_PAGES = {
+    "find_shop", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
+    "order_track",
+}  # fmt: skip
+SHARED_PAGES = {"home", "photo"}
+
+
+def customer_link(request, path):
+    """A full link to a customer page, to copy or send to someone."""
+    return settings.CUSTOMER_URL + path if settings.CUSTOMER_URL else request.build_absolute_uri(path)
+
+
+def addresses(request):
+    """Lets every template link to the other site."""
+    return {
+        "vendor_url": settings.VENDOR_URL,
+        "customer_url": settings.CUSTOMER_URL,
+        "shop_host": settings.CUSTOMER_URL.partition("://")[2] or request.get_host(),
+    }
+
+
+class KeepSitesApart:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        return self.get_response(request)
+
+    def process_view(self, request, view, args, kwargs):
+        page = request.resolver_match.url_name
+        if not settings.SITE or page in SHARED_PAGES:
+            return None
+        right_site = "customer" if page in CUSTOMER_PAGES else "vendor"
+        if right_site == settings.SITE:
+            return None
+        other = settings.CUSTOMER_URL if right_site == "customer" else settings.VENDOR_URL
+        if other and request.method in ("GET", "HEAD"):
+            return redirect(other + request.get_full_path())
+        raise Http404

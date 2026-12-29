@@ -5,12 +5,14 @@
 {% block content %}
   <h1>Welcome, {{ request.store.name }}</h1>
   <a class="postbig" href="{% url 'item_add' %}"><b>Post an item</b>Add a photo and price, get a link to share</a>
-  {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count %}{% if new or waiting %}
-    <div class="todo">
-      {% if waiting %}<a href="{% url 'offers' %}"><b>{{ waiting }}</b> price request{{ waiting|pluralize }} to answer</a>{% endif %}
-      {% if new %}<a href="{% url 'orders' %}"><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</a>{% endif %}
-    </div>
-  {% endif %}{% endwith %}
+  <div class="tiles">
+    {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
+    <a href="{% url 'orders' %}" {% if new %}class="hot"{% endif %}><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</a>
+    <a href="{% url 'offers' %}" {% if waiting %}class="hot"{% endif %}><b>{{ waiting }}</b> price request{{ waiting|pluralize }} to answer</a>
+    {% endwith %}
+    <a href="{% url 'items' %}"><b>{{ item_count }}</b> item{{ item_count|pluralize }} posted</a>
+    <a href="{% url 'items' %}"><b>{{ tap_count }}</b> link tap{{ tap_count|pluralize }} this week</a>
+  </div>
   {% if latest %}
     <section class="box">
       <div class="line"><h2>Latest orders</h2><a href="{% url 'orders' %}">See all</a></div>
@@ -31,8 +33,8 @@
   </section>
   <section class="box">
     <h2>Your shop address</h2>
-    <p class="address"><a href="{% url 'shop_page' request.store.slug %}">{{ request.get_host }}/{{ request.store.slug }}</a></p>
-    <p class="mute">Everything you post, in one place. Put it in your bio.</p>
+    <p class="address"><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">{{ shop_host }}/{{ request.store.slug }}</a></p>
+    <p class="mute">This is the link for your customers. Put it in your bio. The page you're on now is only for you.</p>
   </section>
   <section class="box">
     <h2>Put Tapbuy on your phone</h2>
