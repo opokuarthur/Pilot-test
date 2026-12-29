@@ -1,0 +1,7 @@
+{% load money %}
+<dl class="figures">
+  <div><dt>Sales{% if label %}, {{ label }}{% endif %}</dt><dd>{{ totals.sales|cedis }}</dd></div>
+  <div><dt>{% if totals.profit < 0 %}Lost{% else %}Profit{% endif %}</dt><dd {% if totals.profit < 0 %}class="loss"{% endif %}>{{ totals.profit|cedis }}</dd></div>
+  <div><dt>Items sold</dt><dd>{{ totals.sold }}</dd></div>
+  <div><dt>Not paid yet</dt><dd>{{ owed.total|cedis }}</dd></div>
+</dl>

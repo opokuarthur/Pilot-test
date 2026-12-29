@@ -1,3 +1,5 @@
+from functools import partial
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
@@ -25,32 +27,52 @@ class StoreCreateForm(forms.ModelForm):
 
 
 class StoreForm(StoreCreateForm):
+    remove_logo = forms.BooleanField(label="remove the logo", required=False)
     remove_cover = forms.BooleanField(label="remove the cover photo", required=False)
-    field_order = ["cover", "remove_cover"]
+    field_order = ["logo", "remove_logo", "colour", "cover", "remove_cover"]
+    photos = ["logo", "cover"]
 
     class Meta(StoreCreateForm.Meta):
-        fields = ["cover", "name", "tagline", "whatsapp", "momo_network", "momo_number", "momo_name", "returns"]
+        fields = ["logo", "colour", "cover", "name", "tagline", "whatsapp", "momo_network", "momo_number", "momo_name", "returns"]
         widgets = {
             **StoreCreateForm.Meta.widgets,
+            "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+            "colour": forms.TextInput(attrs={"type": "color"}),
             "cover": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
+            "logo": "Shown at the top of your shop instead of its name. A wide logo on white works best.",
+            "colour": "Used for the top strip, the cover and the main buttons in your shop.",
             "cover": "The big photo at the top of your shop. Without one, we show your newest item.",
             "whatsapp": "Customers will use this to message you.",
         }
-        error_messages = {"cover": {"invalid_image": "We can't read this photo. Choose a JPG or PNG."}}
+        error_messages = {
+            "logo": {"invalid_image": "We can't read this logo. Choose a JPG or PNG."},
+            "cover": {"invalid_image": "We can't read this photo. Choose a JPG or PNG."},
+        }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.old_cover = self.instance.cover.name
-        if not self.old_cover:
-            del self.fields["remove_cover"]
+        self.fields["colour"].required = False
+        self.old = {photo: getattr(self.instance, photo).name for photo in self.photos}
+        for photo, name in self.old.items():
+            if not name:
+                del self.fields[f"remove_{photo}"]
+
+    def _clean_photo(self, name):
+        photo = self.cleaned_data[name]
+        return prepare_photo(photo) if isinstance(photo, UploadedFile) else photo
+
+    def clean_logo(self):
+        return self._clean_photo("logo")
 
     def clean_cover(self):
-        cover = self.cleaned_data["cover"]
-        return prepare_photo(cover) if isinstance(cover, UploadedFile) else cover
+        return self._clean_photo("cover")
+
+    def clean_colour(self):
+        return self.cleaned_data["colour"] or self.instance.colour
 
     def clean_momo_number(self):
         number = self.cleaned_data["momo_number"]
@@ -67,12 +89,14 @@ class StoreForm(StoreCreateForm):
         return data
 
     def save(self):
-        if self.cleaned_data.get("remove_cover") and "cover" not in self.changed_data:
-            self.instance.cover = ""
+        for photo in self.photos:
+            if self.cleaned_data.get(f"remove_{photo}") and photo not in self.changed_data:
+                setattr(self.instance, photo, "")
         store = super().save()
-        if self.old_cover and self.old_cover != store.cover.name:
-            storage, old = store.cover.storage, self.old_cover
-            transaction.on_commit(lambda: storage.delete(old))
+        for photo, old in self.old.items():
+            saved = getattr(store, photo)
+            if old and old != saved.name:
+                transaction.on_commit(partial(saved.storage.delete, old))
         return store
 
 

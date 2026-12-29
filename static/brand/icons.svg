@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+<symbol id="home" viewBox="0 0 24 24"><path d="M4 11 12 4l8 7v9h-5.5v-6h-5v6H4z"/></symbol>
+<symbol id="items" viewBox="0 0 24 24"><path d="M12.5 3.5H20V11l-9 9-7.5-7.5z"/><path d="M16 8h.01"/></symbol>
+<symbol id="orders" viewBox="0 0 24 24"><path d="M5 8.5h14l1 12H4z"/><path d="M8.5 11V7a3.5 3.5 0 0 1 7 0v4"/></symbol>
+<symbol id="requests" viewBox="0 0 24 24"><path d="M4 5h16v11.5h-8.5L7 20v-3.5H4z"/><path d="M8.5 10.7h7"/></symbol>
+<symbol id="sales" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="m8 14.5 3.5-4 3 2.5L20 7"/></symbol>
+<symbol id="store" viewBox="0 0 24 24"><path d="M4.5 10.5V20h15v-9.5M3.5 9 5.5 4h13l2 5a2.8 2.8 0 0 1-5.6 0 2.8 2.8 0 0 1-5.7 0 2.8 2.8 0 0 1-5.7 0z"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path d="M4 8h16M4 16h16"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4M8.5 11 6 13.5a3.2 3.2 0 0 0 4.5 4.5L13 15.5M11 8.5 13.5 6a3.2 3.2 0 0 1 4.5 4.5L15.5 13"/></symbol>
+<symbol id="delivery" viewBox="0 0 24 24"><path d="M3 6h11v11H3zM14 10h4l3 3.5V17h-7z"/><circle cx="7.5" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></symbol>
+<symbol id="pay" viewBox="0 0 24 24"><rect x="6.5" y="3" width="11" height="18" rx="2"/><path d="M10.5 17.5h3M9.5 10l2 2 3.5-4"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 20l1.3-4A8 8 0 1 1 8.3 19z"/><path d="M9 12h.01M12 12h.01M15 12h.01"/></symbol>
+<symbol id="photo" viewBox="0 0 24 24"><path d="M3.5 7.5H8L9.5 5h5L16 7.5h4.5v12h-17z"/><circle cx="12" cy="13" r="3.5"/></symbol>
+<symbol id="done" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+<symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+<symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+</svg>

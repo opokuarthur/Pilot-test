@@ -11,6 +11,7 @@ Adds up a vendor's sales.
 from datetime import datetime, time, timedelta
 
 from django.db.models import Count, F, Max, Sum
+from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from catalog.models import LinkTap
@@ -46,6 +47,29 @@ def owed(store):
     """What customers still have to pay, delivery included. Not tied to a period: old debts matter most."""
     unpaid = store.orders.exclude(status__in=NOT_COUNTED).filter(is_paid=False)
     return unpaid.aggregate(total=Sum("total", default=0), orders=Count("pk"))
+
+
+def by_day(store, period):
+    """Sales for every day of the period, quiet days included, ready to draw. None for all time."""
+    first = first_day(period)
+    if first is None:
+        return None
+    lines = OrderItem.objects.filter(order__in=_orders(store, period))
+    sales = dict(lines.annotate(day=TruncDate("order__created_at")).values_list("day").annotate(sales=SALES))
+    top = _round_up(max(sales.values(), default=0))
+    days = [first + timedelta(days=n) for n in range(PERIODS[period][1])]
+    days = [{"day": day, "sales": sales.get(day, 0), "height": round(sales.get(day, 0) * 100 / top, 1)} for day in days]
+    return {"top": top, "middle": top / 2, "days": days}
+
+
+def _round_up(amount):
+    """The chart's top line: the next number out of 10, 20, 40, 60, 100, 200, 400 and so on."""
+    size = 10
+    while True:
+        for step in (1, 2, 4, 6):
+            if step * size >= amount:
+                return step * size
+        size *= 10
 
 
 def by_item(store, period, most="profit"):

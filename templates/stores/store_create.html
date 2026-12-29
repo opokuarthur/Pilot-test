@@ -5,10 +5,10 @@
 {% block content %}
   <div class="narrow">
     <h1>Set up your shop</h1>
-    <form method="post">
+    <form method="post" data-loading="Creating your shop">
       {% csrf_token %}
       {% include "includes/form.html" %}
-      <button class="btn dark wide">Create my shop</button>
+      <button class="btn wide">Create my shop</button>
     </form>
   </div>
 {% endblock %}

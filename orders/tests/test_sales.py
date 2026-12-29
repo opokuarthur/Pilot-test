@@ -100,6 +100,25 @@ class SalesTests(OrderTestCase):
         self.assertEqual(self.totals(period="all"), (0, 0, 0, 0))
         self.assertEqual((context["owed"]["total"], context["items"], context["apps"]), (0, [], []))
 
+    def test_chart_has_every_day_and_adds_up(self):
+        self.size.stock = 5
+        self.size.save()
+        old = order(self.item, quantity=1)
+        Order.objects.filter(pk=old.pk).update(status="completed", created_at=timezone.now() - timedelta(days=3))
+
+        chart = self.page().context["chart"]
+
+        self.assertEqual([day["sales"] for day in chart["days"]], [0, 0, 0, 200, 0, 0, 400])
+        self.assertEqual((chart["top"], chart["days"][-1]["height"]), (400, 100))
+        self.assertEqual(len(self.page(period="month").context["chart"]["days"]), 30)
+        self.assertIsNone(self.page(period="all").context["chart"])
+
+    def test_chart_is_empty_for_another_vendor(self):
+        self.client.force_login(make_store("Kofi Wear", "kofi@example.com").owner)
+
+        for url in [reverse("sales"), reverse("dashboard")]:
+            self.assertEqual({day["sales"] for day in self.client.get(url).context["chart"]["days"]}, {0})
+
     def test_opening_the_page_with_no_sales(self):
         Order.objects.all().delete()
 

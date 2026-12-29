@@ -1,4 +1,4 @@
-# Tapbuy plan
+# TapnBuy plan
 
 ## The idea
 
@@ -64,4 +64,4 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 ## Still to decide
 
-- The final name. Tapbuy is a working name: a French checkout company already uses it, so check before launch.
+- Before launch, check that the name TapnBuy is free: business register, web address and trade marks.

@@ -1,7 +1,5 @@
 # TapnBuy brand guidelines
 
-**Status: proposal.** The live app still uses the old look until this is approved.
-
 TapnBuy helps independent online sellers in Ghana run their own shop from a link.
 The brand should feel trustworthy, simple and professional: calm green, warm off-white,
 clear type, good photos, and nothing decorative that has no job.
@@ -9,7 +7,7 @@ clear type, good photos, and nothing decorative that has no job.
 | What | Where |
 | --- | --- |
 | Design tokens (colours, type, spacing, shape) | `static/css/tokens.css` |
-| Components for both sites | `static/css/components.css` |
+| Components for both sites | `static/css/site.css` |
 | Logo files | `static/brand/` |
 | Font | `static/fonts/inter.woff2` (licence beside it) |
 
@@ -30,6 +28,7 @@ In the name, the "n" is lighter, so "Tap" and "Buy" read as two actions.
 | `mark.svg`, `mark-light.svg` | Symbol only: small headers, loading |
 | `app-icon.svg` | Phone home screen. Square, because phones round the corners |
 | `favicon.svg` | Browser tab. No handle, so the T is clear at 16 px |
+| `icons.svg` | All the icons. Use `includes/icon.html` |
 
 - Keep empty space around it of at least half the symbol's width.
 - Smallest height is 24 px. Below that, use `favicon.svg`.
@@ -78,12 +77,12 @@ In the name, the "n" is lighter, so "Tap" and "Buy" read as two actions.
 | `--t-small` | 14 px | 400 | Notes and dates |
 
 - Sentence case, no all-capitals.
-- Money is written `GH₵1,280`. Lists of money use class `num`, so digits line up.
+- Money is written `GH₵1,280`. Amounts in lists use class `amount`, so digits line up on the right.
 - Lines of reading text stay under about 70 characters.
 
 ## 4. Icons
 
-24 px grid, 1.75 px line, rounded ends, no fill, text colour (class `icon`). Menus show icon and word.
+24 px grid, 1.75 px line, rounded ends, no fill, text colour (`{% include "includes/icon.html" with name="orders" %}`). Menus show icon and word.
 A button with only an icon needs an `aria-label`. No emoji as icons.
 
 ## 5. Buttons and forms
@@ -91,6 +90,7 @@ A button with only an icon needs an `aria-label`. No emoji as icons.
 - `btn` main action, one per screen. `btn second` other actions. `btn quiet` small actions. `btn danger` deleting.
 - `btn shop` is the main button on a seller's shop and uses the seller's colour.
 - Buttons and fields are 48 px tall, icon buttons 44 px. Button words say what happens: "Post an item", not "Submit".
+- A `box` is a card. A `card` is one item for sale.
 - Fields have a label above, help below, and the mistake in words under the field.
 
 ## 6. Spacing and layout
@@ -108,8 +108,8 @@ The seller's shop comes first and TapnBuy stays in the background.
 
 - Photos are 4:5 on `--sand`. They are the most colourful thing on the page.
 - A seller can set a logo, a cover photo and one colour. The page then sets `--shop` and `--on-shop`:
-  the colour is used only for the top strip, the cover and `btn shop`.
-- `--on-shop` is worked out, not chosen: white if it has at least 4.5 to 1 on the colour, otherwise `--ink`.
+  the colour is used only for the top strip, the cover, sale badges and `btn shop`.
+- `--on-shop` is worked out, not chosen: white if it has at least 4.5 to 1 on the colour, otherwise black, which then always has it (`stores/colours.py`).
 - The cover's words sit beside or under the photo, never on it, so any photo works.
 - Show only promises the app keeps. No ratings, free delivery or returns unless the seller really offers them.
 
@@ -117,19 +117,18 @@ The seller's shop comes first and TapnBuy stays in the background.
 
 - Order of a page: what needs doing, then numbers, then lists.
 - One chart colour, `--forest`. Start at zero, thin grid lines, and the amount on touch or hover.
-- Tables on wide screens, `rows` lists on phones.
+- Lists use `rows` inside a `box`. The four main numbers use `figures`.
 - Empty pages say what will appear and give one button.
 - Don't show menu items for things that aren't built.
 
 ## 10. Screen sizes
 
-Phone first. Put class `view` on the outermost element and layouts follow its width.
+Most customers come on a phone, so check that size first.
 
 | Size | Items across | Seller menu |
 | --- | --- | --- |
-| Phone, up to 639 px | 2 | Top, icon over word |
-| Tablet, 640 px and up | 3 | Top |
-| Computer, 960 px and up | 4 | Left side |
+| Phone, up to 760 px | 2 | Top, icon over word |
+| Wider | As many as fit, 3 to 5 | Left side |
 
 Check every page at 320, 390, 768 and 1280 px. Nothing may scroll sideways.
 
@@ -137,6 +136,7 @@ Check every page at 320, 390, 768 and 1280 px. Nothing may scroll sideways.
 
 The logo taps and buys: a hand taps the bag, the lid opens, a shirt drops in, the lid closes (class `loader`, 2.2 seconds).
 
-- Show it only after 0.4 seconds, with words such as "Placing your order".
-- Use `loader light` on deep green.
+- `static/js/loading.js` shows it by itself after 0.4 seconds, for links and forms. Say what is happening with
+  `data-loading="Placing your order"` on the form.
+- On deep green, use `{% include "includes/loader.html" with look="light" %}`.
 - With reduced motion switched on, it is a still logo.

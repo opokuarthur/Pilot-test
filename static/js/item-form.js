@@ -111,8 +111,8 @@ showSizes();
 
 // Stop a double tap from posting the same item twice.
 form.addEventListener("submit", () => {
-  form.querySelector(".btn.dark").disabled = true;
+  form.querySelector(".btn.wide").disabled = true;
 });
 addEventListener("pageshow", () => {
-  form.querySelector(".btn.dark").disabled = false;
+  form.querySelector(".btn.wide").disabled = false;
 });

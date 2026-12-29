@@ -36,12 +36,15 @@ def dashboard(request):
     ]
     week = timezone.localdate() - timedelta(days=6)
     taps = LinkTap.objects.filter(item__store=request.store, day__gte=week)
-    latest = request.store.orders.prefetch_related("lines__item")[:5]
+    latest = request.store.orders.prefetch_related("lines__item")[:4]
     context = {
         "steps": steps,
         "all_done": all(step["done"] for step in steps),
         "latest": latest,
-        "week": reports.totals(request.store, "week"),
+        "month": reports.totals(request.store, "month"),
+        "owed": reports.owed(request.store),
+        "chart": reports.by_day(request.store, "month"),
+        "best": reports.by_item(request.store, "month")[:4],
         "items": request.store.items.filter(is_published=True)[:4],
         "item_count": request.store.items.count(),
         "tap_count": taps.aggregate(total=Sum("count"))["total"] or 0,

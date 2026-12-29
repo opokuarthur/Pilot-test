@@ -9,11 +9,11 @@
     {% if order.status == "new" %}
       <h1>Thank you, your order is in</h1>
       <p>Send it to {{ store.name }} on WhatsApp so they see it right away.</p>
-      <p><a class="btn dark wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a></p>
+      <p><a class="btn shop wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a></p>
     {% elif order.status == "cancelled" %}
       <h1>This order was cancelled</h1>
       <p>If you don't know why, message {{ store.name }}.</p>
-      <p><a class="btn wide" href="{{ whatsapp_url }}">Message the seller</a></p>
+      <p><a class="btn second wide" href="{{ whatsapp_url }}">Message the seller</a></p>
     {% else %}
       <h1>Your order is {{ order.get_status_display|lower }}</h1>
     {% endif %}

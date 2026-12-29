@@ -1,0 +1,7 @@
+{% load money %}
+<ol class="rows">
+  {% for row in items %}
+    <li><span class="mini">{% if row.item %}<img src="{{ row.item.photo.url }}" alt="" loading="lazy">{% endif %}<span><b>{{ row.title }}</b><br><span class="mute small">{{ row.sold }} sold for {{ row.sales|cedis }}</span></span></span>
+      <span class="amount"><b class="{% if row.profit < 0 %}loss{% endif %}">{{ row.profit|cedis }}</b><br><span class="mute small">{% if row.profit < 0 %}lost{% else %}profit{% endif %}</span></span></li>
+  {% endfor %}
+</ol>

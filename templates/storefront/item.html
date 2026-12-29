@@ -36,15 +36,15 @@
               </fieldset>
             {% endif %}
           {% endwith %}
-          <button class="btn dark wide">Order now</button>
-          {% if item.can_bargain %}<button class="btn wide second" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
+          <button class="btn shop wide">Order now</button>
+          {% if item.can_bargain %}<button class="btn second wide" formaction="{% url 'offer_ask' store.slug item.slug %}">Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
       {% with zones=store.zones.all %}
-        <ul class="facts">
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6h12v10H2zM14 9h4l4 4v3h-8"/><circle cx="7" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/></svg><b>Delivery</b>{% if zones %}{% if zones.0.fee %}From {{ zones.0.fee|cedis }}{% else %}Free to {{ zones.0.name }}{% endif %}{% else %}Arranged with the seller{% endif %}</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3zM3 10h18"/></svg><b>Payment</b>{% if store.momo_number %}Mobile Money or cash{% else %}Cash{% endif %}</li>
-          <li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H11l-4 4v-4H4z"/></svg><b>Questions</b><a href="{{ whatsapp_url }}">Ask on WhatsApp</a></li>
+        <ul class="details">
+          <li>{% include "includes/icon.html" with name="delivery" %}<span><b>Delivery</b>{% if zones %}{% if zones.0.fee %}From {{ zones.0.fee|cedis }}{% else %}Free to {{ zones.0.name }}{% endif %}{% else %}Arranged with the seller{% endif %}</span></li>
+          <li>{% include "includes/icon.html" with name="pay" %}<span><b>Payment</b>{% if store.momo_number %}Mobile Money or cash{% else %}Cash{% endif %}</span></li>
+          <li>{% include "includes/icon.html" with name="chat" %}<span><b>Questions</b><a href="{{ whatsapp_url }}">Ask on WhatsApp</a></span></li>
         </ul>
         {% if item.description %}<details class="fold" open><summary>About this item</summary><p>{{ item.description|linebreaksbr }}</p></details>{% endif %}
         {% if zones %}<details class="fold"><summary>Delivery areas</summary><ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul></details>{% endif %}

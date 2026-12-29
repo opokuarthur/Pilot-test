@@ -5,13 +5,13 @@
 
 {% block content %}
   <div class="line top-line"><h1>{% if saved %}Edit item{% else %}Post an item{% endif %}</h1>
-    {% if saved %}<a class="btn" href="{% url 'item_share' saved.pk %}">Share</a>{% endif %}</div>
-  <form method="post" enctype="multipart/form-data" class="postform" id="item-form">
+    {% if saved %}<a class="btn second" href="{% url 'item_share' saved.pk %}">Share</a>{% endif %}</div>
+  <form method="post" enctype="multipart/form-data" class="postform" data-loading="{% if saved %}Saving your item{% else %}Posting your item{% endif %}" id="item-form">
     {% csrf_token %}
     <div>
       <label class="drop">
         <img id="preview" alt="Your photo" {% if saved %}src="{{ saved.photo.url }}"{% else %}hidden{% endif %}>
-        <span {% if saved %}hidden{% endif %}><b>Add the photo you'd post</b></span>
+        <span {% if saved %}hidden{% endif %}>{% include "includes/icon.html" with name="photo" %}<b>Add the photo you'd post</b></span>
         {{ form.photo }}
       </label>
       {{ form.photo.errors }}
@@ -31,7 +31,7 @@
           <button type="button" data-size="S">S</button><button type="button" data-size="M">M</button><button type="button" data-size="L">L</button><button type="button" data-size="XL">XL</button><button type="button" data-size="XXL">XXL</button>
           <button type="button" id="other-size">Other size</button>
         </div>
-        <div class="other" id="other" hidden><input id="other-name" maxlength="20" placeholder="42" aria-label="Other size"><button type="button" class="btn" id="other-add">Add size</button></div>
+        <div class="other" id="other" hidden><input id="other-name" maxlength="20" placeholder="42" aria-label="Other size"><button type="button" class="btn second" id="other-add">Add size</button></div>
         <div class="stocks" id="stocks">
           {% for size, stock, was in form.size_rows %}
             <label class="stock"><span>{{ size }}</span><input type="hidden" name="size" value="{{ size }}"><input type="hidden" name="was" value="{{ was }}"><input type="number" name="stock" value="{{ stock }}" min="0" max="9999" inputmode="numeric" required></label>
@@ -48,7 +48,7 @@
         {% include "includes/field.html" with field=form.old_price %}
         {% if form.is_published %}<label class="check">{{ form.is_published }} <span>Customers can see this item<br><span class="mute">Untick to hide it. Its link stops working until you tick it again.</span></span></label>{% endif %}
       </details>
-      <button class="btn dark wide">{% if saved %}Save changes{% else %}Get my link{% endif %}</button>
+      <button class="btn wide">{% if saved %}Save changes{% else %}Get my link{% endif %}</button>
     </div>
   </form>
   <script src="{% static 'js/item-form.js' %}"></script>

@@ -30,6 +30,7 @@ def sales(request):
         "most": most,
         "totals": reports.totals(request.store, period),
         "owed": reports.owed(request.store),
+        "chart": reports.by_day(request.store, period),
         "new_orders": request.store.new_order_count,
         "items": reports.by_item(request.store, period, most),
         "apps": reports.by_app(request.store, period),

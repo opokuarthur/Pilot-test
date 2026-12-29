@@ -9,12 +9,12 @@
     <p><a href="{{ item.get_absolute_url }}">Back to the item</a></p>
     <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{{ item.price|cedis }}</span></div>
     <h1 class="after">Ask for a better price</h1>
-    <form method="post">
+    <form method="post" data-loading="Sending your price request">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {{ form.form_key }}
       {% for field in form.visible_fields %}{% include "includes/field.html" %}{% endfor %}
-      <button class="btn dark wide">Send price request</button>
+      <button class="btn shop wide">Send price request</button>
       <p class="mute after">The seller can accept, suggest another price or say no. You only pay if you order.</p>
     </form>
   </main>

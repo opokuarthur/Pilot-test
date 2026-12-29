@@ -1,49 +1,53 @@
 {% extends "stores/base.html" %}
-{% load money %}
+{% load static money %}
 
 {% block title %}Home{% endblock %}
 
 {% block content %}
-  <h1>Welcome, {{ request.store.name }}</h1>
-  <a class="postbig" href="{% url 'item_add' %}"><span><b>Post an item</b>Add a photo and price, get a link to share</span><span class="plus" aria-hidden="true">+</span></a>
-  <div class="tiles">
-    {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
-    <a href="{% url 'orders' %}" {% if new %}class="hot"{% endif %}><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</a>
-    <a href="{% url 'offers' %}" {% if waiting %}class="hot"{% endif %}><b>{{ waiting }}</b> price request{{ waiting|pluralize }} to answer</a>
-    {% endwith %}
-    <a href="{% url 'items' %}"><b>{{ item_count }}</b> item{{ item_count|pluralize }} posted</a>
-    <a href="{% url 'items' %}"><b>{{ tap_count }}</b> link tap{{ tap_count|pluralize }} this week</a>
+  <div class="line heading">
+    <h1>Welcome, {{ request.store.name }}</h1>
+    <a class="btn" href="{% url 'item_add' %}">{% include "includes/icon.html" with name="plus" %}Post an item</a>
   </div>
-  {% if latest %}<a class="week" href="{% url 'sales' %}"><span><b>{{ week.sales|cedis }}</b> sales</span><span>{% if week.profit < 0 %}<b class="loss">{{ week.profit|cedis }}</b> lost{% else %}<b class="gain">{{ week.profit|cedis }}</b> profit{% endif %}</span><span class="mute">Last 7 days</span></a>{% endif %}
-  {% if items %}
-    <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all items</a></div>
-    <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
-  {% endif %}
+  {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
+    {% if new or waiting %}
+      <ul class="todo">
+        {% if new %}<li><a href="{% url 'orders' %}">{% include "includes/icon.html" with name="orders" %}<span><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
+        {% if waiting %}<li><a href="{% url 'offers' %}">{% include "includes/icon.html" with name="requests" %}<span><b>{{ waiting }}</b> price request{{ waiting|pluralize }} to answer</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
+      </ul>
+    {% endif %}
+  {% endwith %}
+  {% if not all_done %}{% include "stores/steps.html" %}{% endif %}
   {% if latest %}
+    {% include "orders/figures.html" with totals=month label="30 days" %}
     <section class="box">
-      <div class="line"><h2>Latest orders</h2><a href="{% url 'orders' %}">See all</a></div>
-      <ul class="rows">{% for order in latest %}{% include "orders/row.html" %}{% endfor %}</ul>
+      <div class="line"><h2>Sales each day</h2><a href="{% url 'sales' %}">See more</a></div>
+      {% include "includes/chart.html" %}
+    </section>
+    <div class="halves">
+      <section class="box">
+        <div class="line"><h2>Latest orders</h2><a href="{% url 'orders' %}">See all</a></div>
+        <ul class="rows">{% for order in latest %}{% include "orders/row.html" %}{% endfor %}</ul>
+      </section>
+      <section class="box">
+        <div class="line"><h2>Most profit</h2><a href="{% url 'sales' %}?period=month">See all</a></div>
+        {% if best %}{% include "orders/best.html" with items=best %}{% else %}<p class="mute">Orders count here once you confirm them.</p>{% endif %}
+      </section>
+    </div>
+  {% endif %}
+  {% if items %}
+    <section class="box">
+      <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all {{ item_count }} item{{ item_count|pluralize }}</a></div>
+      <p class="mute">{{ tap_count }} link tap{{ tap_count|pluralize }} this week</p>
+      <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
     </section>
   {% endif %}
-  <section class="box">
-    <h2>{% if all_done %}Your shop is set up{% else %}Finish setting up{% endif %}</h2>
-    <ul class="steps">
-      {% for step in steps %}
-        <li>
-          <span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>
-          {% if step.done %}{{ step.label }} <span class="mute">Done</span>
-          {% else %}<a href="{% url step.url %}">{{ step.label }}</a>{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-  </section>
   <section class="box">
     <h2>Your shop address</h2>
     <p class="address"><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">{{ shop_host }}/{{ request.store.slug }}</a></p>
     <p class="mute">This is the link for your customers. Put it in your bio. The page you're on now is only for you.</p>
   </section>
   <section class="box">
-    <h2>Put Tapbuy on your phone</h2>
+    <h2>Put TapnBuy on your phone</h2>
     <p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
     <p><b>Android:</b> open this page in Chrome, tap the three dots, then Add to Home screen.</p>
   </section>

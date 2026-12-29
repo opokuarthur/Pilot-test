@@ -1,8 +1,9 @@
-# Tapbuy (working name)
+# TapnBuy
 
 Vendors post a photo and a price, get a link, and share it on Instagram, Snapchat, WhatsApp or TikTok. Customers open the link and order, or ask for a better price, without logging in.
 
 - [The plan](docs/PLAN.md): scope, data models and phases
+- [Brand guidelines](BRAND_GUIDELINES.md): logo, colours, type and components
 - [The prototype](prototype/README.md): what we are building towards
 
 ## Set up on a Mac (once)
@@ -68,7 +69,7 @@ python manage.py test
 
 `render.yaml` describes a free test version on [Render](https://render.com), and `build.sh` sets it up. It is for trying things out, not for real orders:
 
-- There are two web addresses, one for vendors (`tapbuy-test`) and one for customers (`tapbuy-shop-test`). They run the same code and share one database.
+- There are two web addresses, one for vendors (`tapbuy-test`) and one for customers (`tapbuy-shop-test`). Those names on Render keep the old spelling, because changing them would create new sites. They run the same code and share one database.
 - It sleeps when nobody uses it, so the first visit can take about a minute.
 - The free database is deleted after about 30 days.
 - Photos are kept in the database for now (`catalog/storage.py`).
@@ -86,5 +87,5 @@ python manage.py test
 | `offers/` | Bargaining: price requests, the vendor's answers, private prices |
 | `media/` | Photos you upload while testing. Never committed |
 | `templates/` | HTML pages |
-| `static/` | CSS, JavaScript and images |
+| `static/` | CSS (colours and sizes in `css/tokens.css`), JavaScript, logos and images |
 | `.env` | Your private settings. Never commit this file |

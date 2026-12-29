@@ -9,24 +9,19 @@
     {% for key, each in periods.items %}<a href="{% querystring period=key %}" {% if key == period %}aria-current="true"{% endif %}>{{ each.0 }}</a>{% endfor %}
   </nav>
 
-  <div class="tiles money">
-    <div><b>{{ totals.sales|cedis }}</b> sales, without delivery</div>
-    <div><b class="{% if totals.profit < 0 %}loss{% else %}gain{% endif %}">{{ totals.profit|cedis }}</b> {% if totals.profit < 0 %}lost{% else %}profit{% endif %}</div>
-    <div><b>{{ totals.orders }}</b> order{{ totals.orders|pluralize }}, {{ totals.sold }} item{{ totals.sold|pluralize }} sold</div>
-    <div {% if owed.orders %}class="hot"{% endif %}><b>{{ owed.total|cedis }}</b> not paid yet, {{ owed.orders }} order{{ owed.orders|pluralize }} in all</div>
-  </div>
+  {% include "orders/figures.html" %}
+  <p class="mute small">{{ totals.orders }} order{{ totals.orders|pluralize }}. Sales leave out delivery fees.{% if owed.orders %} {{ owed.orders }} order{{ owed.orders|pluralize }} not paid yet, from any time, delivery included.{% endif %}</p>
   {% if new_orders %}<p class="notice warning">{{ new_orders }} new order{{ new_orders|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}">Confirm {{ new_orders|pluralize:"it,them" }}</a></p>{% endif %}
+
+  {% if chart and totals.orders %}
+    <section class="box"><h2>Sales each day</h2>{% include "includes/chart.html" %}</section>
+  {% endif %}
 
   {% if items %}
     <section class="box">
       <div class="line"><h2>Your best items</h2>
         <span class="switch">{% if most == "sold" %}<a href="{% querystring most=None %}">Most profit</a> <b>Most sold</b>{% else %}<b>Most profit</b> <a href="{% querystring most='sold' %}">Most sold</a>{% endif %}</span></div>
-      <ol class="rows">
-        {% for row in items %}
-          <li><span class="mini">{% if row.item %}<img src="{{ row.item.photo.url }}" alt="" loading="lazy">{% endif %}<span><b>{{ row.title }}</b><br><span class="mute">{{ row.sold }} sold for {{ row.sales|cedis }}</span></span></span>
-            <span class="amount {% if row.profit < 0 %}loss{% else %}gain{% endif %}">{{ row.profit|cedis }}<br><span class="mute">{% if row.profit < 0 %}lost{% else %}profit{% endif %}</span></span></li>
-        {% endfor %}
-      </ol>
+      {% include "orders/best.html" %}
     </section>
   {% else %}<section class="box"><p>No sales {% if period == "all" %}yet{% else %}in this period{% endif %}. An order counts here once you confirm it.</p></section>{% endif %}
 

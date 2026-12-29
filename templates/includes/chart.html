@@ -1,0 +1,8 @@
+{% load l10n money %}
+<div class="chart">
+  <div class="scale" aria-hidden="true"><span>{{ chart.top|cedis }}</span><span>{{ chart.middle|cedis }}</span><span>0</span></div>
+  <ol class="days">
+    {% for day in chart.days %}<li><span class="tip">{{ day.day|date:"j M" }}: {{ day.sales|cedis }}</span>{% if day.sales %}<span class="day" style="height: {{ day.height|unlocalize }}%"></span>{% endif %}</li>{% endfor %}
+  </ol>
+  <p class="dates" aria-hidden="true"><span>{{ chart.days.0.day|date:"j M" }}</span><span>{% with last=chart.days|last %}{{ last.day|date:"j M" }}{% endwith %}</span></p>
+</div>

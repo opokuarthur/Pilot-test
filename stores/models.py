@@ -1,10 +1,12 @@
 import uuid
 
 from django.conf import settings
-from django.core.validators import MinValueValidator
+from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
 from django.utils.text import slugify
+
+from .colours import text_on
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
 # that one of our own pages uses, or may use later.
@@ -31,6 +33,10 @@ def cover_path(store, filename):
     return f"covers/{uuid.uuid4().hex}.jpg"
 
 
+def logo_path(store, filename):
+    return f"logos/{uuid.uuid4().hex}.jpg"
+
+
 class Store(models.Model):
     """
     One vendor's business. Everything a vendor owns hangs from their store,
@@ -48,6 +54,14 @@ class Store(models.Model):
     slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
     tagline = models.CharField("one line about your shop", max_length=120, blank=True)
     cover = models.ImageField("cover photo", upload_to=cover_path, blank=True)
+    logo = models.ImageField("logo", upload_to=logo_path, blank=True)
+    # The pattern matters: this value is written into the page's styles.
+    colour = models.CharField(
+        "shop colour",
+        max_length=7,
+        default="#153d30",
+        validators=[RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Choose a colour.")],
+    )
     whatsapp = models.CharField("WhatsApp number", max_length=20)
     momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
     momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)
@@ -59,6 +73,11 @@ class Store(models.Model):
         if not self.slug:
             self.slug = make_slug(self.name)
         super().save(*args, **kwargs)
+
+    @property
+    def text_colour(self):
+        """What to write with on top of the shop's colour."""
+        return text_on(self.colour)
 
     @property
     def new_order_count(self):

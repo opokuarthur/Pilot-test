@@ -1,0 +1,4 @@
+{% load static %}<header class="top">
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="135" height="32"></a>
+  <nav>{% if user.is_authenticated %}<a class="btn quiet" href="{% url 'dashboard' %}">My dashboard</a>{% else %}<a class="btn quiet" href="{% url 'login' %}">Log in</a>{% endif %}</nav>
+</header>

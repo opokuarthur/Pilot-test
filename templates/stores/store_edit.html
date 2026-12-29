@@ -1,14 +1,15 @@
 {% extends "stores/base.html" %}
+{% load money %}
 
 {% block title %}My store{% endblock %}
 
 {% block content %}
   <h1>My store</h1>
   <section class="box">
-    <div class="line"><h2>Where you deliver</h2><a class="btn" href="{% url 'zone_add' %}">Add an area</a></div>
+    <div class="line"><h2>Where you deliver</h2><a class="btn second" href="{% url 'zone_add' %}">Add an area</a></div>
     <ul class="rows">
       {% for zone in request.store.zones.all %}
-        <li><span><b>{{ zone.name }}</b><br>GH₵{{ zone.fee }}</span><a class="btn" href="{% url 'zone_edit' zone.pk %}">Edit</a></li>
+        <li><span><b>{{ zone.name }}</b><br>{{ zone.fee|cedis }}</span><a class="btn second" href="{% url 'zone_edit' zone.pk %}">Edit</a></li>
       {% empty %}
         <li class="mute">No areas yet. Customers will choose one of these when they order.</li>
       {% endfor %}
@@ -16,11 +17,12 @@
   </section>
   <section class="box">
     <h2>Store details</h2>
+    {% if request.store.logo %}<img class="shop-logo" src="{{ request.store.logo.url }}" alt="Your logo">{% endif %}
     {% if request.store.cover %}<img class="shop-cover" src="{{ request.store.cover.url }}" alt="Your cover photo">{% endif %}
-    <form method="post" enctype="multipart/form-data">
+    <form method="post" enctype="multipart/form-data" data-loading="Saving your shop">
       {% csrf_token %}
       {% include "includes/form.html" %}
-      <button class="btn dark">Save</button>
+      <button class="btn">Save</button>
     </form>
   </section>
 {% endblock %}

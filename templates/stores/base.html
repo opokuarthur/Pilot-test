@@ -1,23 +1,25 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block body %}
 <div class="dash">
   <aside class="side">
-    <span class="who">Seller side</span>
-    <a class="logo" href="{% url 'dashboard' %}">{{ request.store.name }}</a>
-    <a class="btn light post" href="{% url 'item_add' %}">Post an item</a>
-    {% with page_name=request.resolver_match.url_name %}
+    <a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'brand/logo-light.svg' %}" alt="TapnBuy" width="135" height="32"></a>
+    {% with page_name=request.resolver_match.url_name new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
     <nav aria-label="Dashboard">
-      <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
-      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>Items</a>
-      <a href="{% url 'orders' %}" {% if "order" in page_name %}aria-current="page"{% endif %}>Orders{% with new=request.store.new_order_count %}{% if new %} <b class="count">{{ new }}</b>{% endif %}{% endwith %}</a>
-      <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>Requests{% with waiting=request.store.waiting_offer_count %}{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}{% endwith %}</a>
-      <a href="{% url 'sales' %}" {% if page_name == "sales" %}aria-current="page"{% endif %}>Sales</a>
-      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>Store</a>
+      <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}<span>Home</span></a>
+      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="items" %}<span>Items</span></a>
+      <a href="{% url 'orders' %}" {% if "order" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="orders" %}<span>Orders</span>{% if new %} <b class="count">{{ new }}</b>{% endif %}</a>
+      <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="requests" %}<span>Requests</span>{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}</a>
+      <a href="{% url 'sales' %}" {% if page_name == "sales" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="sales" %}<span>Sales</span></a>
+      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="store" %}<span>Store</span></a>
     </nav>
     {% endwith %}
-    <a class="btn clear" href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">View my shop</a>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+    <div class="who">
+      <b>{{ request.store.name }}</b>
+      <a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}" target="_blank" rel="noopener">View my shop</a>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+    </div>
   </aside>
   <main class="main">
     {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
