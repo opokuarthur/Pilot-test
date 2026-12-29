@@ -1,0 +1,85 @@
+"""
+Adds up a vendor's sales.
+
+- An order counts once the vendor confirms it. New orders might be a mistake or a
+  joke, and cancelled ones never happened.
+- Sales and profit leave out the delivery fee, because that usually goes to the rider.
+- The numbers come from the prices and costs copied into each order, so editing an
+  item later never changes the past.
+"""
+
+from datetime import datetime, time, timedelta
+
+from django.db.models import Count, F, Max, Sum
+from django.utils import timezone
+
+from catalog.models import LinkTap
+
+from .models import Order, OrderItem
+
+PERIODS = {"week": ("7 days", 7), "month": ("30 days", 30), "all": ("All time", None)}
+NOT_COUNTED = [Order.Status.NEW, Order.Status.CANCELLED]
+
+SALES = Sum(F("price") * F("quantity"), default=0)
+PROFIT = Sum((F("price") - F("cost")) * F("quantity"), default=0)
+
+
+def first_day(period):
+    """The first day of the period, with today as its last day. None means no limit."""
+    days = PERIODS[period][1]
+    return timezone.localdate() - timedelta(days=days - 1) if days else None
+
+
+def _orders(store, period):
+    orders = store.orders.exclude(status__in=NOT_COUNTED)
+    day = first_day(period)
+    return orders.filter(created_at__gte=timezone.make_aware(datetime.combine(day, time.min))) if day else orders
+
+
+def totals(store, period):
+    orders = _orders(store, period)
+    lines = OrderItem.objects.filter(order__in=orders)
+    return {**lines.aggregate(sales=SALES, profit=PROFIT, sold=Sum("quantity", default=0)), "orders": orders.count()}
+
+
+def owed(store):
+    """What customers still have to pay, delivery included. Not tied to a period: old debts matter most."""
+    unpaid = store.orders.exclude(status__in=NOT_COUNTED).filter(is_paid=False)
+    return unpaid.aggregate(total=Sum("total", default=0), orders=Count("pk"))
+
+
+def by_item(store, period, most="profit"):
+    lines = OrderItem.objects.filter(order__in=_orders(store, period))
+    rows = lines.values("item").annotate(title=Max("name"), sold=Sum("quantity"), sales=SALES, profit=PROFIT)
+    rows = list(rows.order_by("-sold" if most == "sold" else "-profit", "-sales", "title")[:10])
+    items = store.items.in_bulk([row["item"] for row in rows if row["item"]])
+    return [{**row, "item": items.get(row["item"])} for row in rows]
+
+
+def by_app(store, period):
+    """Link taps, orders and sales for each app. Apps with nothing to show are left out."""
+    lines = OrderItem.objects.filter(order__in=_orders(store, period))
+    sold = {
+        row["order__app"]: row
+        for row in lines.values("order__app").annotate(orders=Count("order", distinct=True), sales=SALES)
+    }
+    taps = LinkTap.objects.filter(item__store=store)
+    if first_day(period):
+        taps = taps.filter(day__gte=first_day(period))
+    taps = dict(taps.values_list("app").annotate(Sum("count")))
+
+    rows = [
+        {
+            "label": app.label,
+            "taps": taps.get(app.value, 0),
+            "orders": sold.get(app.value, {}).get("orders", 0),
+            "sales": sold.get(app.value, {}).get("sales", 0),
+        }
+        for app in LinkTap.App
+    ]
+    rows = [row for row in rows if row["taps"] or row["orders"]]
+    rows.sort(key=lambda row: (row["sales"], row["taps"]), reverse=True)
+    best = max((row["sales"] for row in rows), default=0)
+    for row in rows:
+        row["width"] = round(row["sales"] * 100 / best) if best else 0
+    return rows

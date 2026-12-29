@@ -1,0 +1,46 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}Sales and profit{% endblock %}
+
+{% block content %}
+  <h1>Sales and profit</h1>
+  <nav class="tabs" aria-label="Period">
+    {% for key, each in periods.items %}<a href="{% querystring period=key %}" {% if key == period %}aria-current="true"{% endif %}>{{ each.0 }}</a>{% endfor %}
+  </nav>
+
+  <div class="tiles money">
+    <div><b>{{ totals.sales|cedis }}</b> sales, without delivery</div>
+    <div><b class="{% if totals.profit < 0 %}loss{% else %}gain{% endif %}">{{ totals.profit|cedis }}</b> {% if totals.profit < 0 %}lost{% else %}profit{% endif %}</div>
+    <div><b>{{ totals.orders }}</b> order{{ totals.orders|pluralize }}, {{ totals.sold }} item{{ totals.sold|pluralize }} sold</div>
+    <div {% if owed.orders %}class="hot"{% endif %}><b>{{ owed.total|cedis }}</b> not paid yet, {{ owed.orders }} order{{ owed.orders|pluralize }} in all</div>
+  </div>
+  {% if new_orders %}<p class="notice warning">{{ new_orders }} new order{{ new_orders|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}">Confirm {{ new_orders|pluralize:"it,them" }}</a></p>{% endif %}
+
+  {% if items %}
+    <section class="box">
+      <div class="line"><h2>Your best items</h2>
+        <span class="switch">{% if most == "sold" %}<a href="{% querystring most=None %}">Most profit</a> <b>Most sold</b>{% else %}<b>Most profit</b> <a href="{% querystring most='sold' %}">Most sold</a>{% endif %}</span></div>
+      <ol class="rows">
+        {% for row in items %}
+          <li><span class="mini">{% if row.item %}<img src="{{ row.item.photo.url }}" alt="" loading="lazy">{% endif %}<span><b>{{ row.title }}</b><br><span class="mute">{{ row.sold }} sold for {{ row.sales|cedis }}</span></span></span>
+            <span class="amount {% if row.profit < 0 %}loss{% else %}gain{% endif %}">{{ row.profit|cedis }}<br><span class="mute">{% if row.profit < 0 %}lost{% else %}profit{% endif %}</span></span></li>
+        {% endfor %}
+      </ol>
+    </section>
+  {% else %}<section class="box"><p>No sales {% if period == "all" %}yet{% else %}in this period{% endif %}. An order counts here once you confirm it.</p></section>{% endif %}
+
+  {% if apps %}
+    <section class="box">
+      <h2>Where buyers come from</h2>
+      <ul class="bars">
+        {% for app in apps %}
+          <li><span class="line"><b>{{ app.label }}</b><span>{{ app.sales|cedis }}</span></span>
+            <span class="bar" aria-hidden="true"><span style="width: {{ app.width }}%"></span></span>
+            <span class="mute">{{ app.taps }} link tap{{ app.taps|pluralize }}, {{ app.orders }} order{{ app.orders|pluralize }}</span></li>
+        {% endfor %}
+      </ul>
+    </section>
+  {% endif %}
+  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed.</p>
+{% endblock %}

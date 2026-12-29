@@ -244,6 +244,19 @@ main.cover { min-height: 100vh; min-height: 100svh; }
 .tiles a:hover { background: #e9e7e2; }
 .tiles b { display: block; font-size: 34px; font-weight: 500; line-height: 1.2; }
 .tiles .hot b { color: var(--red); }
+.tiles.money { grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 20px 0; }
+.tiles div { padding: 16px; background: var(--paper); font-size: 15px; line-height: 1.3; }
+.tiles .gain { color: var(--green); }
+.tiles .loss { color: var(--red); }
+.week { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 20px; margin: -12px 0 28px; padding: 14px 16px; border: 1px solid var(--line); text-decoration: none; }
+.week:hover { border-color: var(--ink); }
+.week b { font-size: 19px; }
+.switch { display: flex; gap: 14px; font-size: 15px; }
+.amount { flex: none; text-align: right; }
+.amount .mute { font-weight: 400; font-size: 14px; }
+.bars { display: grid; gap: 18px; margin: 0; padding: 0; list-style: none; }
+.bar { display: block; height: 10px; margin: 6px 0 4px; background: var(--paper); }
+.bar > span { display: block; height: 100%; background: var(--ink); }
 .shelf { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin: 0 0 30px; }
 .tag { display: inline-block; padding: 2px 10px; border-radius: 99px; background: #eeeef1; color: #4b4c53; font-size: 13px; font-weight: 600; }
 .tag.new { background: var(--red); color: #fff; }
@@ -322,6 +335,10 @@ main.cover { min-height: 100vh; min-height: 100svh; }
   .main { padding: 24px 16px 48px; }
   .box { padding: 18px 16px; }
   .tiles { grid-template-columns: 1fr 1fr; }
+  .tiles b { font-size: 28px; }
+  .tiles.money b { font-size: clamp(19px, 6.2vw, 26px); }
+  .tiles.money div { padding: 14px 12px; }
+  .line:has(.switch) { flex-wrap: wrap; gap: 6px 16px; }
   .shelf { grid-template-columns: 1fr 1fr; gap: 20px 12px; }
   .answered li { display: grid; }
   .answered .actions.end { justify-content: flex-start; }
@@ -329,4 +346,8 @@ main.cover { min-height: 100vh; min-height: 100svh; }
   .drop { max-height: 340px; width: 100%; }
   .sharelink { grid-template-columns: minmax(0, 1fr) auto; }
   .sharelink label { grid-column: 1 / -1; margin-bottom: -4px; }
+}
+
+@media (max-width: 370px) {
+  .side nav a { padding: 14px 1px; font-size: 12px; letter-spacing: 0; }
 }

@@ -9,7 +9,7 @@ from config.sites import customer_link
 from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
-from . import services
+from . import reports, services
 
 
 @vendor_page
@@ -17,6 +17,24 @@ def orders(request):
     all_orders = request.store.orders.prefetch_related("lines__item")
     page = Paginator(all_orders, 30).get_page(request.GET.get("page"))
     return render(request, "orders/orders.html", {"page": page})
+
+
+@vendor_page
+def sales(request):
+    period = request.GET.get("period")
+    period = period if period in reports.PERIODS else "week"
+    most = "sold" if request.GET.get("most") == "sold" else "profit"
+    context = {
+        "periods": reports.PERIODS,
+        "period": period,
+        "most": most,
+        "totals": reports.totals(request.store, period),
+        "owed": reports.owed(request.store),
+        "new_orders": request.store.new_order_count,
+        "items": reports.by_item(request.store, period, most),
+        "apps": reports.by_app(request.store, period),
+    }
+    return render(request, "orders/sales.html", context)
 
 
 @vendor_page

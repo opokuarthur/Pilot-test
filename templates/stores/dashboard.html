@@ -14,6 +14,7 @@
     <a href="{% url 'items' %}"><b>{{ item_count }}</b> item{{ item_count|pluralize }} posted</a>
     <a href="{% url 'items' %}"><b>{{ tap_count }}</b> link tap{{ tap_count|pluralize }} this week</a>
   </div>
+  {% if latest %}<a class="week" href="{% url 'sales' %}"><span><b>{{ week.sales|cedis }}</b> sales</span><span>{% if week.profit < 0 %}<b class="loss">{{ week.profit|cedis }}</b> lost{% else %}<b class="gain">{{ week.profit|cedis }}</b> profit{% endif %}</span><span class="mute">Last 7 days</span></a>{% endif %}
   {% if items %}
     <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all items</a></div>
     <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>

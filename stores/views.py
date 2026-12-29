@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from catalog.models import LinkTap
+from orders import reports
 
 from .access import vendor_page
 from .forms import DeliveryZoneForm, StoreCreateForm, StoreForm
@@ -40,6 +41,7 @@ def dashboard(request):
         "steps": steps,
         "all_done": all(step["done"] for step in steps),
         "latest": latest,
+        "week": reports.totals(request.store, "week"),
         "items": request.store.items.filter(is_published=True)[:4],
         "item_count": request.store.items.count(),
         "tap_count": taps.aggregate(total=Sum("count"))["total"] or 0,
