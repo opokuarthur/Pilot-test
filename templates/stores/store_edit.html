@@ -21,7 +21,7 @@
     {% if request.store.cover %}<img class="shop-cover" src="{{ request.store.cover.url }}" alt="Your cover photo">{% endif %}
     <form method="post" enctype="multipart/form-data" data-loading="Saving your shop">
       {% csrf_token %}
-      {% include "includes/form.html" %}
+      {% include "stores/form.html" %}
       <button class="btn">Save</button>
     </form>
   </section>

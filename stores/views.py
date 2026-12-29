@@ -32,6 +32,7 @@ def dashboard(request):
     steps = [
         {"label": "Post your first item", "done": request.store.items.exists(), "url": "item_add"},
         {"label": "Add where you deliver", "done": request.store.zones.exists(), "url": "zone_add"},
+        {"label": "Add your Instagram, TikTok and other accounts", "done": bool(request.store.socials), "url": "store_edit"},
         {"label": "Add your Mobile Money details", "done": bool(request.store.momo_number), "url": "store_edit"},
     ]
     week = timezone.localdate() - timedelta(days=6)

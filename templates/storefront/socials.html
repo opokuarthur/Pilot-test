@@ -1,0 +1,7 @@
+{% with socials=store.socials %}{% if socials or "whatsapp" in store.most_active %}
+  <section class="follow">
+    <h2>Find {{ store.name }} on</h2>
+    <ul>{% for each in socials %}<li><a href="{{ each.url }}" target="_blank" rel="noopener nofollow"><b>{{ each.label }}</b> <span>@{{ each.name }}</span>{% if each.active %} <span class="status completed">Most active here</span>{% endif %}</a></li>{% endfor %}
+      {% if "whatsapp" in store.most_active %}<li><a href="https://wa.me/{{ store.whatsapp|cut:'+' }}"><b>WhatsApp</b> <span>Chat with us</span> <span class="status completed">Most active here</span></a></li>{% endif %}</ul>
+  </section>
+{% endif %}{% endwith %}

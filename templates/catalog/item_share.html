@@ -10,12 +10,25 @@
     <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}</span></div>
   </section>
   <section class="box">
-    <h2>Copy the link for where you post</h2>
-    {% for link in links %}
-      <div class="sharelink"><label for="link-{{ link.app }}">{{ link.app.label }}</label>
-        <input id="link-{{ link.app }}" readonly value="{{ link.url }}"><button class="btn second" type="button" data-copy="link-{{ link.app }}" aria-label="Copy {{ link.app.label }} link">Copy</button></div>
+    <h2>Where are you posting it?</h2>
+    <p class="mute">Each app has its own link, so you can see which one brings buyers.</p>
+    {% for guide in guides %}
+      <details class="fold" {% if guide.open %}open{% endif %}>
+        <summary>{{ guide.app.label }}</summary>
+        <div>
+          <ol class="how">{% for step in guide.steps %}<li>{{ step }}</li>{% endfor %}</ol>
+          {% if guide.send %}<p><a class="btn" href="{{ guide.send }}" target="_blank" rel="noopener">Send on WhatsApp</a></p>{% endif %}
+          <div class="copyline"><input id="link-{{ guide.app }}" readonly value="{{ guide.url }}" aria-label="{{ guide.app.label }} link"><button class="btn second" type="button" data-copy="link-{{ guide.app }}">Copy link</button></div>
+          {% if guide.caption %}<div class="copyline"><input id="caption-{{ guide.app }}" readonly value="{{ guide.caption }}" aria-label="{{ guide.app.label }} caption"><button class="btn second" type="button" data-copy="caption-{{ guide.app }}">Copy caption</button></div>{% endif %}
+          {% if guide.note %}<p class="mute small">{{ guide.note }}</p>{% endif %}
+        </div>
+      </details>
     {% endfor %}
-    <p class="mute">On Instagram and Snapchat, post your photo as usual and add this with the link sticker. Each app has its own link, so you can see which one brings buyers.</p>
+  </section>
+  <section class="box">
+    <h2>Your shop link, for your bio</h2>
+    <div class="copyline"><input id="link-shop" readonly value="{{ shop_link }}" aria-label="Your shop link"><button class="btn second" type="button" data-copy="link-shop">Copy link</button></div>
+    <p class="mute small">On Instagram, open your profile, tap Edit profile, then Links, and paste it there. It shows everything you sell.</p>
   </section>
   <p class="actions"><a class="btn second" href="{{ customer_url }}{{ item.get_absolute_url }}?from=preview" target="_blank" rel="noopener">See it as a customer</a> <a class="btn second" href="{% url 'item_add' %}">Post another</a></p>
   <script src="{% static 'js/copy.js' %}"></script>

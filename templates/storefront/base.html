@@ -20,6 +20,7 @@
     </nav>
   </header>
   {% block content %}{% endblock %}
+  {% include "storefront/socials.html" %}
   <footer class="foot"><b>{{ store.name }}</b>{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with TapnBuy</a></p></footer>
 </div>
 {% endblock %}

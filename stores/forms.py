@@ -8,14 +8,17 @@ from catalog.photos import prepare_photo
 
 from .models import DeliveryZone, Store
 from .phones import clean_phone
+from .socials import ACTIVE_CHOICES, SOCIALS, clean_handle
 
 
 class StoreCreateForm(forms.ModelForm):
     """Only what we need on day one. The rest can wait."""
 
+    most_active = forms.MultipleChoiceField(choices=ACTIVE_CHOICES, required=False)
+
     class Meta:
         model = Store
-        fields = ["name", "whatsapp"]
+        fields = ["name", "whatsapp", *SOCIALS, "most_active"]
         widgets = {"whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"})}
         help_texts = {
             "name": "Your shop address is made from this name and stays the same afterwards.",
@@ -25,6 +28,39 @@ class StoreCreateForm(forms.ModelForm):
     def clean_whatsapp(self):
         return clean_phone(self.cleaned_data["whatsapp"])
 
+    def clean(self):
+        data = super().clean()
+        for app, (label, _, _) in SOCIALS.items():
+            try:
+                data[app] = clean_handle(app, data[app]) if data.get(app) else ""
+            except forms.ValidationError as error:
+                self.add_error(app, error)
+            else:
+                if app in data.get("most_active", []) and not data[app] and app not in self.errors:
+                    self.add_error(app, f"You ticked {label}. Add your {label} name too.")
+        return data
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for app in SOCIALS:
+            # Pasted links are longer than names. clean_handle checks the length of what we keep.
+            attrs = {"placeholder": "@yourname", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
+            widget = forms.TextInput(attrs=attrs)
+            self.fields[app] = forms.CharField(label=SOCIALS[app][0], max_length=300, required=False, widget=widget)
+
+    @property
+    def plain_fields(self):
+        return [field for field in self if field.name not in SOCIALS and field.name != "most_active"]
+
+    @property
+    def social_rows(self):
+        """Each app's box and its "most active" tick, side by side."""
+        ticked = self["most_active"].value() or []
+        return [
+            {"app": app, "label": label, "field": self[app] if app in SOCIALS else None, "ticked": app in ticked}
+            for app, label in ACTIVE_CHOICES
+        ]
+
 
 class StoreForm(StoreCreateForm):
     remove_logo = forms.BooleanField(label="remove the logo", required=False)
@@ -33,7 +69,8 @@ class StoreForm(StoreCreateForm):
     photos = ["logo", "cover"]
 
     class Meta(StoreCreateForm.Meta):
-        fields = ["logo", "colour", "cover", "name", "tagline", "whatsapp", "momo_network", "momo_number", "momo_name", "returns"]
+        fields = ["logo", "colour", "cover", "name", "tagline", "whatsapp", *SOCIALS, "most_active",
+                  "momo_network", "momo_number", "momo_name", "returns"]  # fmt: skip
         widgets = {
             **StoreCreateForm.Meta.widgets,
             "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),

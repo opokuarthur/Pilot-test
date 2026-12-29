@@ -3,12 +3,14 @@
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 
 from config.sites import customer_link
 from stores.access import vendor_page
 
 from .forms import ItemForm
-from .models import Item, LinkTap
+from .models import Item
+from .sharing import share_guides
 
 
 @vendor_page
@@ -47,6 +49,5 @@ def _item_form(request, item):
 def item_share(request, pk):
     item = get_object_or_404(request.store.items, pk=pk)
     link = customer_link(request, item.get_absolute_url())
-    apps = [LinkTap.App.INSTAGRAM, LinkTap.App.SNAPCHAT, LinkTap.App.WHATSAPP, LinkTap.App.TIKTOK]
-    links = [{"app": app, "url": f"{link}?from={app.value}"} for app in apps]
-    return render(request, "catalog/item_share.html", {"item": item, "links": links})
+    shop_link = customer_link(request, reverse("shop_page", args=[request.store.slug]))
+    return render(request, "catalog/item_share.html", {"item": item, "guides": share_guides(item, link), "shop_link": shop_link})

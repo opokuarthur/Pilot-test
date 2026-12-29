@@ -7,6 +7,7 @@ from django.db.models.functions import Lower
 from django.utils.text import slugify
 
 from .colours import text_on
+from .socials import SOCIALS
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
 # that one of our own pages uses, or may use later.
@@ -63,6 +64,13 @@ class Store(models.Model):
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Choose a colour.")],
     )
     whatsapp = models.CharField("WhatsApp number", max_length=20)
+    # Names only, such as "ama.fashion". See socials.py.
+    instagram = models.CharField("Instagram", max_length=60, blank=True)
+    tiktok = models.CharField("TikTok", max_length=60, blank=True)
+    snapchat = models.CharField("Snapchat", max_length=60, blank=True)
+    facebook = models.CharField("Facebook", max_length=60, blank=True)
+    x = models.CharField("X", max_length=60, blank=True)
+    most_active = models.JSONField(default=list, blank=True)  # Such as ["instagram", "whatsapp"].
     momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
     momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)
     momo_name = models.CharField("name on the Mobile Money account", max_length=80, blank=True)
@@ -78,6 +86,18 @@ class Store(models.Model):
     def text_colour(self):
         """What to write with on top of the shop's colour."""
         return text_on(self.colour)
+
+    @property
+    def socials(self):
+        """The accounts to show customers, with the ones the vendor uses most at the front."""
+        accounts = [
+            {"app": app, "label": label, "name": getattr(self, app), "url": url.format(getattr(self, app))}
+            for app, (label, url, _) in SOCIALS.items()
+            if getattr(self, app)
+        ]
+        for account in accounts:
+            account["active"] = account["app"] in self.most_active
+        return sorted(accounts, key=lambda account: not account["active"])
 
     @property
     def new_order_count(self):

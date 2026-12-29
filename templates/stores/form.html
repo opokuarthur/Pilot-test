@@ -1,0 +1,15 @@
+{% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% for field in form.plain_fields %}{% include "includes/field.html" %}{% endfor %}
+<fieldset class="socials">
+  <legend>Your social media</legend>
+  <p class="mute small">Add the ones you use, and tick where you're most active. Customers see these on your shop.</p>
+  {% for row in form.social_rows %}
+    <div class="social">
+      {% if row.field %}<label for="{{ row.field.id_for_label }}">{{ row.label }}</label>{{ row.field }}
+      {% else %}<b>{{ row.label }}</b><span class="mute small">Your number above</span>{% endif %}
+      <label class="tickbox"><input type="checkbox" name="most_active" value="{{ row.app }}" {% if row.ticked %}checked{% endif %}><span>Most active<span class="sr"> on {{ row.label }}</span></span></label>
+      {{ row.field.errors }}
+    </div>
+  {% endfor %}
+  {{ form.most_active.errors }}
+</fieldset>

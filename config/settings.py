@@ -11,6 +11,8 @@ from pathlib import Path
 import dj_database_url
 from dotenv import load_dotenv
 
+from config.addresses import full_address
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
@@ -27,8 +29,8 @@ if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
 SITE = os.environ.get("SITE", "")  # "vendor", "customer", or empty for both together.
 if SITE not in ("", "vendor", "customer"):
     raise ValueError("SITE must be vendor, customer or empty.")
-VENDOR_URL = os.environ.get("VENDOR_URL", "").rstrip("/")
-CUSTOMER_URL = os.environ.get("CUSTOMER_URL", "").rstrip("/")
+VENDOR_URL = full_address(os.environ.get("VENDOR_URL", ""))
+CUSTOMER_URL = full_address(os.environ.get("CUSTOMER_URL", ""))
 
 INSTALLED_APPS = [
     "django.contrib.admin",

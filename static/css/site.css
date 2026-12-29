@@ -50,7 +50,7 @@ input, select, textarea { border-radius: var(--r1); font: inherit; color: inheri
 .field p { margin: 6px 0 0; font: var(--t-small); }
 .field label { display: block; margin-bottom: 6px; font: var(--t-label); }
 .field label::first-letter { text-transform: uppercase; }
-.field input, .field select, .field textarea, .sharelink input, .counter input, .search input, .stock input, .other input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--white); }
+.field input, .field select, .field textarea, .counter input, .search input, .stock input, .other input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--white); }
 .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--forest); outline: 2px solid var(--forest); outline-offset: -1px; }
 .field input[type="color"] { width: 96px; padding: 5px; cursor: pointer; }
 .field [aria-invalid="true"] { border-color: var(--bad); }
@@ -66,6 +66,13 @@ legend { padding: 0; font: var(--t-label); }
 .radios input { width: 20px; min-height: 20px; margin: 0; accent-color: var(--forest); }
 .check { display: flex; gap: var(--s3); margin-bottom: 20px; }
 .check input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--forest); }
+.social { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: var(--s2) var(--s3); align-items: center; margin-bottom: var(--s3); }
+.social > :first-child { font: var(--t-label); }
+.social > input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--white); }
+.social > input:focus { border-color: var(--forest); outline: 2px solid var(--forest); outline-offset: -1px; }
+.social .errorlist { grid-column: 1 / -1; margin: 0; }
+.tickbox { display: flex; align-items: center; gap: var(--s2); min-height: 44px; font-size: .9375rem; cursor: pointer; }
+.tickbox input { width: 22px; height: 22px; margin: 0; accent-color: var(--forest); }
 summary { padding: var(--s3) 0; font-weight: 600; cursor: pointer; }
 
 /* Status: always a word, never colour alone */
@@ -190,6 +197,13 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .badge.gone { background: var(--ink); color: var(--white); }
 .badge.still { position: static; display: inline-block; margin-bottom: var(--s3); }
 
+/* The vendor's own accounts, on every page of their shop */
+.follow { padding: var(--s6) var(--gutter); border-top: 1px solid var(--line); }
+.follow ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.follow a { display: flex; flex-wrap: wrap; align-items: center; gap: 2px var(--s2); min-height: 52px; padding: var(--s2) var(--s4); border: 1px solid var(--line); border-radius: var(--r1); overflow-wrap: anywhere; text-decoration: none; }
+.follow a:hover { border-color: var(--ink); }
+.follow .status { margin-left: auto; }
+
 /* Item page */
 .item { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); gap: clamp(24px, 5vw, 64px); max-width: 1180px; margin: auto; padding: var(--s6) var(--gutter); }
 .big { position: sticky; top: 88px; display: block; width: 100%; max-height: 82vh; border-radius: var(--r1); object-fit: contain; background: var(--sand); }
@@ -286,9 +300,11 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .stock { width: 92px; font-size: .875rem; overflow-wrap: anywhere; }
 .stock input { font-size: 1rem; }
 .other input { width: 110px; }
-.sharelink { display: grid; grid-template-columns: 90px minmax(0, 1fr) auto; gap: var(--s2); align-items: center; margin-bottom: 10px; font: var(--t-label); }
-.sharelink input { color: var(--mute); font-size: .875rem; }
-.sharelink .btn { min-width: 88px; }
+.how { margin: 0 0 var(--s4); padding-left: 20px; }
+.how li { margin-bottom: 6px; }
+.copyline { display: grid; grid-template-columns: minmax(0, 1fr) 136px; gap: var(--s2); margin-bottom: var(--s3); }
+.copyline input { width: 100%; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--paper); color: var(--mute); font-size: .9375rem; text-overflow: ellipsis; }
+.copyline .btn { padding-inline: var(--s2); }
 .shop-cover { display: block; width: 100%; height: 240px; margin-bottom: 18px; border-radius: var(--r1); object-fit: cover; object-position: 50% 25%; background: var(--sand); }
 .shop-logo { display: block; width: auto; height: 56px; margin-bottom: 18px; }
 
@@ -372,8 +388,9 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .answered .actions.end { justify-content: flex-start; }
   .postform { grid-template-columns: minmax(0, 1fr); gap: var(--s5); padding: var(--s4); }
   .drop { width: 100%; max-height: 340px; }
-  .sharelink { grid-template-columns: minmax(0, 1fr) auto; }
-  .sharelink label { grid-column: 1 / -1; margin-bottom: -4px; }
+  .copyline { grid-template-columns: minmax(0, 1fr) 124px; }
+  .social { grid-template-columns: minmax(0, 1fr) auto; }
+  .social > :first-child { grid-column: 1 / -1; margin-bottom: -4px; }
 }
 
 @media (max-width: 359px) { .side nav a { padding-inline: 1px; font-size: .6875rem; } }

@@ -103,6 +103,8 @@ class LinkTap(models.Model):
         SNAPCHAT = "snapchat", "Snapchat"
         WHATSAPP = "whatsapp", "WhatsApp"
         TIKTOK = "tiktok", "TikTok"
+        FACEBOOK = "facebook", "Facebook"
+        X = "x", "X"
         SHOP = "shop", "Your shop page"
         OTHER = "other", "Somewhere else"
 
