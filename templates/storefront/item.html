@@ -1,0 +1,33 @@
+{% extends "storefront/base.html" %}
+{% load money %}
+
+{% block title %}{{ item.name }}, {{ store.name }}{% endblock %}
+{% block head %}<meta property="og:title" content="{{ item.name }}, {{ item.price|cedis }}">
+  <meta property="og:description" content="{{ store.name }}">
+  <meta property="og:image" content="{{ photo_url }}">
+  <meta property="og:url" content="{{ link }}">
+  <meta property="og:type" content="website">
+  <link rel="canonical" href="{{ link }}">{% endblock %}
+
+{% block content %}
+  <main class="item">
+    <img class="big" src="{{ item.photo.url }}" alt="{{ item.name }}">
+    <div class="info">
+      <h1>{{ item.name }}</h1>
+      <p class="price">{% if item.old_price %}<s class="mute">{{ item.old_price|cedis }}</s> {% endif %}{{ item.price|cedis }}</p>
+      {% if item.description %}<p>{{ item.description|linebreaksbr }}</p>{% endif %}
+      {% with sizes=item.sizes.all %}
+        {% if sizes|length > 1 or sizes.0.size != "One size" %}
+          <h2>Sizes</h2>
+          <ul class="sizes">{% for size in sizes %}<li {% if not size.stock %}class="gone"{% endif %}>{{ size.size }}{% if not size.stock %}<span class="sr"> sold out</span>{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+      {% endwith %}
+      {% if item.stock %}<a class="btn dark wide" href="{{ whatsapp_url }}">Order on WhatsApp</a>
+      {% else %}<p><b>Sold out</b></p><a class="btn wide" href="{{ whatsapp_url }}">Message the seller</a>{% endif %}
+      {% with zones=store.zones.all %}{% if zones %}
+        <h2>Delivery</h2>
+        <ul class="rows">{% for zone in zones %}<li><span>{{ zone.name }}</span><span>{{ zone.fee|cedis }}</span></li>{% endfor %}</ul>
+      {% endif %}{% endwith %}
+    </div>
+  </main>
+{% endblock %}

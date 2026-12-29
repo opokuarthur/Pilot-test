@@ -1,0 +1,51 @@
+"""Pages where a vendor manages their items."""
+
+from django.contrib import messages
+from django.core.paginator import Paginator
+from django.shortcuts import get_object_or_404, redirect, render
+
+from stores.access import vendor_page
+
+from .forms import ItemForm
+from .models import Item, LinkTap
+
+
+@vendor_page
+def items(request):
+    # prefetch_related loads all sizes and taps in two queries, not two for every item.
+    all_items = request.store.items.prefetch_related("sizes", "taps")
+    page = Paginator(all_items, 30).get_page(request.GET.get("page"))
+    return render(request, "catalog/items.html", {"page": page})
+
+
+@vendor_page
+def item_add(request):
+    return _item_form(request, Item(store=request.store))
+
+
+@vendor_page
+def item_edit(request, pk):
+    return _item_form(request, get_object_or_404(request.store.items, pk=pk))
+
+
+def _item_form(request, item):
+    is_new = item.pk is None
+    form = ItemForm(request.POST or None, request.FILES or None, instance=item)
+    if request.method == "POST" and form.is_valid():
+        item = form.save()
+        if is_new:
+            return redirect("item_share", item.pk)
+        messages.success(request, f"{item.name} is saved.")
+        return redirect("items")
+    # On an error the form holds a rejected photo, so show the saved one.
+    saved = None if is_new else request.store.items.get(pk=item.pk)
+    return render(request, "catalog/item_form.html", {"form": form, "saved": saved})
+
+
+@vendor_page
+def item_share(request, pk):
+    item = get_object_or_404(request.store.items, pk=pk)
+    link = request.build_absolute_uri(item.get_absolute_url())
+    apps = [LinkTap.App.INSTAGRAM, LinkTap.App.SNAPCHAT, LinkTap.App.WHATSAPP, LinkTap.App.TIKTOK]
+    links = [{"app": app, "url": f"{link}?from={app.value}"} for app in apps]
+    return render(request, "catalog/item_share.html", {"item": item, "links": links})

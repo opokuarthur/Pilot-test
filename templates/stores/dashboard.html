@@ -4,6 +4,7 @@
 
 {% block content %}
   <h1>Welcome, {{ request.store.name }}</h1>
+  <a class="postbig" href="{% url 'item_add' %}"><b>Post an item</b>Add a photo and price, get a link to share</a>
   <section class="box">
     <h2>{% if all_done %}Your shop is set up{% else %}Finish setting up{% endif %}</h2>
     <ul class="steps">
@@ -18,7 +19,12 @@
   </section>
   <section class="box">
     <h2>Your shop address</h2>
-    <p class="address">{{ request.get_host }}/{{ request.store.slug }}</p>
-    <p class="mute">This will open once you can post items. It never changes, so your links keep working.</p>
+    <p class="address"><a href="{% url 'shop_page' request.store.slug %}">{{ request.get_host }}/{{ request.store.slug }}</a></p>
+    <p class="mute">Everything you post, in one place. Put it in your bio.</p>
+  </section>
+  <section class="box">
+    <h2>Put Tapbuy on your phone</h2>
+    <p><b>iPhone:</b> open this page in Safari, tap Share, then Add to Home Screen.</p>
+    <p><b>Android:</b> open this page in Chrome, tap the three dots, then Add to Home screen.</p>
   </section>
 {% endblock %}

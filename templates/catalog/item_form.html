@@ -1,0 +1,52 @@
+{% extends "stores/base.html" %}
+{% load static %}
+
+{% block title %}{% if saved %}Edit item{% else %}Post an item{% endif %}{% endblock %}
+
+{% block content %}
+  <div class="line top-line"><h1>{% if saved %}Edit item{% else %}Post an item{% endif %}</h1>
+    {% if saved %}<a class="btn" href="{% url 'item_share' saved.pk %}">Share</a>{% endif %}</div>
+  <form method="post" enctype="multipart/form-data" class="postform" id="item-form">
+    {% csrf_token %}
+    <div>
+      <label class="drop">
+        <img id="preview" alt="Your photo" {% if saved %}src="{{ saved.photo.url }}"{% else %}hidden{% endif %}>
+        <span {% if saved %}hidden{% endif %}><b>Add the photo you'd post</b></span>
+        {{ form.photo }}
+      </label>
+      {{ form.photo.errors }}
+      {% if form.errors and not form.photo.errors and form.files %}<p class="errorlist">Please choose the photo again.</p>{% endif %}
+    </div>
+    <div>
+      {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+      {% include "includes/field.html" with field=form.name %}
+      <div class="pair">{% include "includes/field.html" with field=form.price %}{% include "includes/field.html" with field=form.cost %}</div>
+      <p id="gain" class="gain" role="status"></p>
+
+      <fieldset>
+        <legend>Sizes and how many you have</legend>
+        <p class="mute">Tap the sizes you have. No sizes? Just enter how many.</p>
+        <div class="chips" id="chips">
+          <button type="button" data-size="S">S</button><button type="button" data-size="M">M</button><button type="button" data-size="L">L</button><button type="button" data-size="XL">XL</button><button type="button" data-size="XXL">XXL</button>
+          <button type="button" id="other-size">Other size</button>
+        </div>
+        <div class="other" id="other" hidden><input id="other-name" maxlength="20" placeholder="42" aria-label="Other size"><button type="button" class="btn" id="other-add">Add size</button></div>
+        <div class="stocks" id="stocks">
+          {% for size, stock in form.size_rows %}
+            <label class="stock"><span>{{ size }}</span><input type="hidden" name="size" value="{{ size }}"><input type="number" name="stock" value="{{ stock }}" min="0" max="9999" inputmode="numeric" required></label>
+          {% endfor %}
+        </div>
+        <template id="stock-row"><label class="stock"><span></span><input type="hidden" name="size"><input type="number" name="stock" value="1" min="0" max="9999" inputmode="numeric" required></label></template>
+      </fieldset>
+
+      <details {% if saved or form.old_price.errors or form.description.errors %}open{% endif %}>
+        <summary>More details</summary>
+        {% include "includes/field.html" with field=form.description %}
+        {% include "includes/field.html" with field=form.old_price %}
+        {% if form.is_published %}<label class="check">{{ form.is_published }} <span>Customers can see this item<br><span class="mute">Untick to hide it. Its link stops working until you tick it again.</span></span></label>{% endif %}
+      </details>
+      <button class="btn dark wide">{% if saved %}Save changes{% else %}Get my link{% endif %}</button>
+    </div>
+  </form>
+  <script src="{% static 'js/item-form.js' %}"></script>
+{% endblock %}

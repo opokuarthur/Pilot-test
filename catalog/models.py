@@ -1,0 +1,115 @@
+import uuid
+
+from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import F
+from django.db.models.functions import Lower
+from django.urls import reverse
+from django.utils import timezone
+from django.utils.text import slugify
+
+from stores.models import Store
+
+
+def photo_path(item, filename):
+    """A random name, so nobody can guess photo addresses or see the original file name."""
+    return f"items/{uuid.uuid4().hex}.jpg"
+
+
+class Item(models.Model):
+    """One photo a vendor posts. A black shirt and a white shirt are two items."""
+
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="items")
+    name = models.CharField("what is it?", max_length=80)
+    # Set once, like the shop's address, so shared links keep working.
+    slug = models.SlugField(max_length=90, editable=False)
+    photo = models.ImageField(upload_to=photo_path)
+    price = models.DecimalField(
+        "selling price (GH₵)", max_digits=8, decimal_places=2, validators=[MinValueValidator(1)]
+    )
+    # Private. Only the vendor may see what an item cost them.
+    cost = models.DecimalField(
+        "what it cost you (GH₵)", max_digits=8, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    old_price = models.DecimalField(
+        "old price, if this is on sale (GH₵)", max_digits=8, decimal_places=2, null=True, blank=True
+    )
+    description = models.TextField(max_length=600, blank=True)
+    is_published = models.BooleanField("customers can see this item", default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["store", "slug"], name="one_item_per_address_in_a_store"),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.slug:
+            base = slugify(self.name) or "item"
+            slug, number = base, 2
+            while Item.objects.filter(store=self.store, slug=slug).exists():
+                slug, number = f"{base}-{number}", number + 1
+            self.slug = slug
+        super().save(*args, **kwargs)
+
+    def get_absolute_url(self):
+        return reverse("item_page", args=[self.store.slug, self.slug])
+
+    # These add up in Python so that prefetch_related can load a whole page of items at once.
+    @property
+    def stock(self):
+        return sum(size.stock for size in self.sizes.all())
+
+    @property
+    def tap_count(self):
+        return sum(tap.count for tap in self.taps.all())
+
+    def __str__(self):
+        return self.name
+
+
+class ItemSize(models.Model):
+    """How many are left in one size. An item without sizes has a single "One size"."""
+
+    ONE_SIZE = "One size"
+
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="sizes")
+    size = models.CharField(max_length=20)
+    stock = models.PositiveIntegerField(default=1)
+    position = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["position", "pk"]
+        constraints = [models.UniqueConstraint("item", Lower("size"), name="one_row_per_size_of_an_item")]
+
+    def __str__(self):
+        return self.size
+
+
+class LinkTap(models.Model):
+    """How many people opened an item from each app, per day."""
+
+    class App(models.TextChoices):
+        INSTAGRAM = "instagram", "Instagram"
+        SNAPCHAT = "snapchat", "Snapchat"
+        WHATSAPP = "whatsapp", "WhatsApp"
+        TIKTOK = "tiktok", "TikTok"
+        SHOP = "shop", "Your shop page"
+        OTHER = "other", "Somewhere else"
+
+    item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="taps")
+    app = models.CharField(max_length=10, choices=App)
+    day = models.DateField(default=timezone.localdate)
+    count = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["item", "app", "day"], name="one_tap_count_per_item_app_and_day"),
+        ]
+
+    @classmethod
+    def add(cls, item, app):
+        row, _ = cls.objects.get_or_create(item=item, app=app, day=timezone.localdate())
+        # F() lets the database do the adding, so two taps at the same moment both count.
+        cls.objects.filter(pk=row.pk).update(count=F("count") + 1)

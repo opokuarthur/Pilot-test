@@ -1,0 +1,25 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}My items{% endblock %}
+
+{% block content %}
+  <h1>My items</h1>
+  <section class="box">
+    <ul class="rows">
+      {% for item in page %}
+        <li>
+          <a class="mini" href="{% url 'item_edit' item.pk %}">
+            <img src="{{ item.photo.url }}" alt="" loading="lazy">
+            <span><b>{{ item.name }}</b><br>{{ item.price|cedis }}<br>
+              <span class="mute">{% if not item.is_published %}Hidden{% elif item.stock %}{{ item.stock }} left{% else %}Sold out{% endif %}, {{ item.tap_count }} link tap{{ item.tap_count|pluralize }}</span></span>
+          </a>
+          <a class="btn" href="{% url 'item_share' item.pk %}">Share</a>
+        </li>
+      {% empty %}
+        <li>Nothing posted yet. Your first item takes a photo, a name and a price.</li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% include "includes/pages.html" %}
+{% endblock %}

@@ -1,4 +1,4 @@
-# Your Platform (working name)
+# Tapbuy (working name)
 
 Vendors post a photo and a price, get a link, and share it on Instagram, Snapchat, WhatsApp or TikTok. Customers open the link and order, or ask for a better price, without logging in.
 
@@ -59,6 +59,8 @@ python manage.py test
 | `config/` | Settings and the main list of URLs |
 | `accounts/` | Users, sign-up, login and password reset |
 | `stores/` | Each vendor's store, delivery areas and dashboard |
+| `catalog/` | Items, sizes, share links, and the pages customers see (`storefront.py`) |
+| `media/` | Photos you upload while testing. Never committed |
 | `templates/` | HTML pages |
 | `static/` | CSS, JavaScript and images |
 | `.env` | Your private settings. Never commit this file |

@@ -1,4 +1,4 @@
-# Plan
+# Tapbuy plan
 
 ## The idea
 
@@ -31,8 +31,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | User | | email, phone, password |
 | Store | User | name, slug, WhatsApp number, MoMo details, returns text |
 | DeliveryZone | Store | name, fee |
-| Item | Store | name, slug, description, price, old price, cost, can bargain, is published |
-| ItemImage | Item | image, position |
+| Item | Store | photo, name, slug, description, price, old price, cost, is published. Can bargain is added in phase 4 |
 | ItemSize | Item | size, stock. An item without sizes gets one called "One size" |
 | LinkTap | Item | app, day, count |
 | Customer | Store | name, phone (unique in the store) |
@@ -41,7 +40,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity |
 
 - **Orders copy names and prices,** so editing an item never changes old sales.
-- **One photo is one item.** A black shirt and a white shirt are two items.
+- **One photo is one item.** A black shirt and a white shirt are two items. More photos per item can come later if vendors ask.
+- **Uploaded photos are made again as small JPEGs,** which also removes the location that phones save inside them.
 - **Private tokens are long and random,** so nobody can guess another customer's link.
 - **Stock goes down inside a database transaction,** so the last item can't be sold twice.
 - **One vendor has one store,** and its address never changes, so shared links keep working.
@@ -53,14 +53,14 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 |---|---|---|
 | **0. Foundation** | Project, PostgreSQL, user model, tests | It runs on your computer and the tests pass |
 | **1. Vendors and stores** | Sign up, login, store details | Two vendors have fully separate dashboards |
-| **2. Items and links** | Post a photo, sizes, stock, share links | A vendor gets a working link from their phone |
-| **3. Ordering** | Item page, checkout, tracking, link previews | The last item can't be sold twice |
+| **2. Items and links** | Post a photo, sizes, stock, share links, item page, shop page, link previews, home screen icon | A vendor gets a working link from their phone |
+| **3. Ordering** | Checkout and order tracking | The last item can't be sold twice |
 | **4. Bargaining** | Price requests and private prices | An agreed price works once, for one customer |
 | **5. Running the shop** | Orders, orders added by hand, customers, reports, CSV | A vendor runs a full day of orders |
-| **6. Launch** | Security review, limits on login attempts, real emails, backups, hosting | The site is live and a backup has been restored |
+| **6. Launch** | Security review, limits on login attempts, real emails, photo storage, backups, hosting | The site is live and a backup has been restored |
 | **7. Pilot** | Fixes from 5 real vendors | The pilot goal above is met |
 
 ## Still to decide
 
 - Does an agreed price expire, for example after 24 hours?
-- The product's name.
+- The final name. Tapbuy is a working name: a French checkout company already uses it, so check before launch.

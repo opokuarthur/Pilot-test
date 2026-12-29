@@ -1,0 +1,18 @@
+from django.contrib import admin
+
+from .models import Item, ItemSize
+
+
+class ItemSizeInline(admin.TabularInline):
+    model = ItemSize
+    extra = 0
+
+
+@admin.register(Item)
+class ItemAdmin(admin.ModelAdmin):
+    list_display = ["name", "store", "price", "is_published", "created_at"]
+    list_filter = ["is_published"]
+    list_select_related = ["store"]
+    search_fields = ["name", "store__name"]
+    readonly_fields = ["slug", "created_at"]
+    inlines = [ItemSizeInline]

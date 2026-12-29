@@ -1,0 +1,21 @@
+{% extends "storefront/base.html" %}
+{% load money %}
+
+{% block title %}{{ store.name }}{% endblock %}
+{% block head %}<meta property="og:title" content="{{ store.name }}">{% if store.tagline %}<meta property="og:description" content="{{ store.tagline }}">{% endif %}{% endblock %}
+
+{% block content %}
+  <main>
+    <div class="intro"><h1>{{ store.name }}</h1>{% if store.tagline %}<p class="mute">{{ store.tagline }}</p>{% endif %}</div>
+    <div class="grid">
+      {% for item in page %}
+        <a class="card" href="{{ item.get_absolute_url }}?from=shop">
+          <img src="{{ item.photo.url }}" alt="" loading="lazy">
+          <b>{{ item.name }}</b>
+          <span>{% if item.old_price %}<s class="mute">{{ item.old_price|cedis }}</s> {% endif %}{{ item.price|cedis }}{% if not item.stock %} <span class="mute">Sold out</span>{% endif %}</span>
+        </a>
+      {% empty %}<p class="intro">Nothing here yet. Check back soon.</p>{% endfor %}
+    </div>
+    {% include "includes/pages.html" %}
+  </main>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+
+{% block body %}
+  <header class="top"><a class="logo" href="{% url 'shop_page' store.slug %}">{{ store.name }}</a></header>
+  {% block content %}{% endblock %}
+  <footer class="foot">{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}<p>Made with <a href="{% url 'home' %}">Tapbuy</a></p></footer>
+{% endblock %}

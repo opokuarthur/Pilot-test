@@ -30,6 +30,7 @@ INSTALLED_APPS = [
     # Our apps
     "accounts",
     "stores",
+    "catalog",
 ]
 
 MIDDLEWARE = [
@@ -83,6 +84,11 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
+
+# Photos that vendors upload. They stay on this computer for now.
+# At launch they move to Cloudflare R2, because Render deletes local files.
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 

@@ -1,0 +1,22 @@
+{% extends "stores/base.html" %}
+{% load static money %}
+
+{% block title %}Your link{% endblock %}
+
+{% block content %}
+  <h1>Your link is ready</h1>
+  {% if not item.is_published %}<p class="alert">This item is hidden, so its link won't open. <a href="{% url 'item_edit' item.pk %}">Show it again</a></p>{% endif %}
+  <section class="box">
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}</span></div>
+  </section>
+  <section class="box">
+    <h2>Copy the link for where you post</h2>
+    {% for link in links %}
+      <div class="sharelink"><label for="link-{{ link.app }}">{{ link.app.label }}</label>
+        <input id="link-{{ link.app }}" readonly value="{{ link.url }}"><button class="btn" type="button" data-copy="link-{{ link.app }}" aria-label="Copy {{ link.app.label }} link">Copy</button></div>
+    {% endfor %}
+    <p class="mute">On Instagram and Snapchat, post your photo as usual and add this with the link sticker. Each app has its own link, so you can see which one brings buyers.</p>
+  </section>
+  <p><a class="btn" href="{{ item.get_absolute_url }}">See it as a customer</a> <a class="btn" href="{% url 'item_add' %}">Post another</a></p>
+  <script src="{% static 'js/copy.js' %}"></script>
+{% endblock %}

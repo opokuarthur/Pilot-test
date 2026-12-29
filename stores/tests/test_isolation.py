@@ -4,11 +4,12 @@ The most important tests in the project: one vendor must never reach another.
 Every new vendor page gets a test here.
 """
 
+from catalog import urls as catalog_urls
 from django.test import TestCase
 from django.urls import reverse
 
 from stores.models import DeliveryZone
-from stores.urls import urlpatterns
+from stores import urls as store_urls
 
 from .test_store import make_store
 
@@ -67,7 +68,7 @@ class IsolationTests(TestCase):
     def test_every_dashboard_page_needs_a_login(self):
         """Loops over all dashboard URLs, so a new page can't be forgotten."""
         self.client.logout()
-        for pattern in urlpatterns:
+        for pattern in store_urls.urlpatterns + catalog_urls.urlpatterns:
             args = [self.amas_zone.pk] if "<int:pk>" in str(pattern.pattern) else []
             url = reverse(pattern.name, args=args)
             with self.subTest(url):

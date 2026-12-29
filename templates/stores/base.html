@@ -4,10 +4,14 @@
 <div class="dash">
   <aside class="side">
     <a class="logo" href="{% url 'dashboard' %}">{{ request.store.name }}</a>
+    <a class="btn post" href="{% url 'item_add' %}">Post an item</a>
+    {% with page_name=request.resolver_match.url_name %}
     <nav aria-label="Dashboard">
-      <a href="{% url 'dashboard' %}" {% if request.resolver_match.url_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
-      <a href="{% url 'store_edit' %}" {% if request.resolver_match.url_name != "dashboard" %}aria-current="page"{% endif %}>My store</a>
+      <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
+      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>My items</a>
+      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>My store</a>
     </nav>
+    {% endwith %}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
   </aside>
   <main class="main">
