@@ -27,7 +27,8 @@ def dashboard(request):
         {"label": "Add where you deliver", "done": request.store.zones.exists(), "url": "zone_add"},
         {"label": "Add your Mobile Money details", "done": bool(request.store.momo_number), "url": "store_edit"},
     ]
-    return render(request, "stores/dashboard.html", {"steps": steps, "all_done": all(s["done"] for s in steps)})
+    latest = request.store.orders.prefetch_related("lines__item")[:5]
+    return render(request, "stores/dashboard.html", {"steps": steps, "all_done": all(s["done"] for s in steps), "latest": latest})
 
 
 @vendor_page

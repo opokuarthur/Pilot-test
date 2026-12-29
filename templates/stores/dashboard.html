@@ -5,6 +5,12 @@
 {% block content %}
   <h1>Welcome, {{ request.store.name }}</h1>
   <a class="postbig" href="{% url 'item_add' %}"><b>Post an item</b>Add a photo and price, get a link to share</a>
+  {% if latest %}
+    <section class="box">
+      <div class="line"><h2>Latest orders</h2><a href="{% url 'orders' %}">See all</a></div>
+      <ul class="rows">{% for order in latest %}{% include "orders/row.html" %}{% endfor %}</ul>
+    </section>
+  {% endif %}
   <section class="box">
     <h2>{% if all_done %}Your shop is set up{% else %}Finish setting up{% endif %}</h2>
     <ul class="steps">

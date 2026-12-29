@@ -1,0 +1,8 @@
+{% load money %}
+<ul class="rows">
+  {% for line in lines %}
+    <li><span class="mini">{% if line.item %}<img src="{{ line.item.photo.url }}" alt="">{% endif %}<span><b>{{ line.name }}</b><br><span class="mute">{% if line.size != "One size" %}Size {{ line.size }}, {% endif %}quantity {{ line.quantity }}</span></span></span><span>{{ line.subtotal|cedis }}</span></li>
+  {% endfor %}
+  <li><span>Delivery{% if order.zone_name %}, {{ order.zone_name }}{% endif %}</span><span>{% if order.zone_name %}{{ order.fee|cedis }}{% else %}Arranged with the seller{% endif %}</span></li>
+  <li><b>Total</b><b>{{ order.total|cedis }}</b></li>
+</ul>

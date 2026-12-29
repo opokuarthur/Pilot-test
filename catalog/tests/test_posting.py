@@ -111,6 +111,14 @@ class EditItemTests(CatalogTestCase):
         self.assertEqual([(s.size, s.stock) for s in self.item.sizes.all()], [("L", 7), ("42", 1)])
         self.assertEqual(self.item.sizes.get(size="L").pk, large)
 
+    def test_a_sale_during_editing_is_not_lost(self):
+        self.item.sizes.update(stock=5)
+        # The page opened with 5 left. Then someone bought 2, and the vendor added 1.
+        self.item.sizes.update(stock=3)
+        self.client.post(self.url, item_data(size=["L"], stock=["6"], was=["5"], is_published="on"))
+
+        self.assertEqual(self.item.sizes.get().stock, 4)
+
     def test_new_photo_replaces_the_old_file(self):
         old = self.item.photo.name
         with self.captureOnCommitCallbacks(execute=True):
@@ -128,11 +136,11 @@ class EditItemTests(CatalogTestCase):
         self.assertTrue(default_storage.exists(self.item.photo.name))
 
     def test_list_does_not_ask_the_database_once_per_item(self):
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             self.client.get(reverse("items"))
         for number in range(5):
             make_item(self.store, f"Shirt {number}")
-        with self.assertNumQueries(7):
+        with self.assertNumQueries(8):
             self.client.get(reverse("items"))
 
 

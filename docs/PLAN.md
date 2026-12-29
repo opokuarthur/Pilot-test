@@ -54,10 +54,10 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | **0. Foundation** | Project, PostgreSQL, user model, tests | It runs on your computer and the tests pass |
 | **1. Vendors and stores** | Sign up, login, store details | Two vendors have fully separate dashboards |
 | **2. Items and links** | Post a photo, sizes, stock, share links, item page, shop page, link previews, home screen icon | A vendor gets a working link from their phone |
-| **3. Ordering** | Checkout and order tracking | The last item can't be sold twice |
+| **3. Ordering** | Checkout, order tracking, and a basic orders page for the vendor | The last item can't be sold twice |
 | **4. Bargaining** | Price requests and private prices | An agreed price works once, for one customer |
-| **5. Running the shop** | Orders, orders added by hand, customers, reports, CSV | A vendor runs a full day of orders |
-| **6. Launch** | Security review, limits on login attempts, real emails, photo storage, backups, hosting | The site is live and a backup has been restored |
+| **5. Running the shop** | Order search and filters, orders added by hand, customers, reports, CSV | A vendor runs a full day of orders |
+| **6. Launch** | Security review, limits on login attempts and fake orders, real emails, new-order alerts, photo storage, backups, hosting | The site is live and a backup has been restored |
 | **7. Pilot** | Fixes from 5 real vendors | The pilot goal above is met |
 
 ## Still to decide

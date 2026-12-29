@@ -9,13 +9,14 @@
     <nav aria-label="Dashboard">
       <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>Home</a>
       <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>My items</a>
+      <a href="{% url 'orders' %}" {% if "order" in page_name %}aria-current="page"{% endif %}>Orders{% with new=request.store.new_order_count %}{% if new %} <b class="count">{{ new }}</b>{% endif %}{% endwith %}</a>
       <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>My store</a>
     </nav>
     {% endwith %}
     <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
   </aside>
   <main class="main">
-    {% for message in messages %}<p class="notice" role="status">{{ message }}</p>{% endfor %}
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>
 </div>

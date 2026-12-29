@@ -1,0 +1,32 @@
+{% extends "stores/base.html" %}
+{% load money phone %}
+
+{% block title %}Order {{ order.number }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'orders' %}">Back to orders</a></p>
+  <h1>Order {{ order.number }}</h1>
+  <p><span class="tag {{ order.status }}">{{ order.get_status_display }}</span> <span class="mute">{{ order.created_at|date:"j M Y, H:i" }}, from {{ order.get_app_display }}</span></p>
+  <div class="actions">
+    {% if order.next_status %}
+      <form method="post" action="{% url 'order_move' order.number %}">{% csrf_token %}<input type="hidden" name="status" value="{{ order.status }}">
+        <button class="btn dark">{% if order.status == "new" %}Confirm order{% elif order.status == "confirmed" %}Mark as on the way{% else %}Mark as completed{% endif %}</button></form>
+    {% endif %}
+    <a class="btn" href="{{ whatsapp_url }}">Message the customer</a>
+  </div>
+  <section class="box"><h2>Payment</h2>
+    <p>{{ order.get_payment_display }}, <b>{% if order.is_paid %}paid{% else %}not paid yet{% endif %}</b></p>
+    <form method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}
+      {% if order.is_paid %}<button class="btn">Mark as not paid</button>{% else %}<button class="btn" name="paid" value="yes">Mark as paid</button>{% endif %}</form>
+  </section>
+  <section class="box"><h2>Send to</h2>
+    <p><b>{{ order.name }}</b><br><a href="tel:{{ order.customer.phone }}">{{ order.customer.phone|local_phone }}</a><br>{% if order.zone_name %}{{ order.zone_name }}<br>{% endif %}{{ order.address }}</p>
+    {% if order.note %}<p>Message: {{ order.note }}</p>{% endif %}
+  </section>
+  <section class="box"><h2>Items</h2>{% include "orders/lines.html" %}</section>
+  {% if order.can_cancel %}
+    <details><summary>Cancel this order</summary>
+      <p>The items go back in stock, and the customer sees that the order was cancelled. You can't undo this.</p>
+      <form method="post" action="{% url 'order_cancel' order.number %}">{% csrf_token %}<button class="btn danger">Yes, cancel it</button></form></details>
+  {% endif %}
+{% endblock %}

@@ -1,0 +1,9 @@
+{% load money %}
+<li>
+  <a class="mini" href="{% url 'order_detail' order.number %}">
+    {% with line=order.lines.all.0 %}{% if line.item %}<img src="{{ line.item.photo.url }}" alt="" loading="lazy">{% endif %}
+    <span><b>{{ line.name }}</b><br>{{ order.name }}<br>{% endwith %}
+      <span class="tag {{ order.status }}">{{ order.get_status_display }}</span> <span class="tag {% if order.is_paid %}completed{% endif %}">{% if order.is_paid %}Paid{% else %}Not paid{% endif %}</span></span>
+  </a>
+  <span>{{ order.total|cedis }}</span>
+</li>

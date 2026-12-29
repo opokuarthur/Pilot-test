@@ -52,6 +52,10 @@ class Store(models.Model):
             self.slug = make_slug(self.name)
         super().save(*args, **kwargs)
 
+    @property
+    def new_order_count(self):
+        return self.orders.filter(status="new").count()
+
     def __str__(self):
         return self.name
 

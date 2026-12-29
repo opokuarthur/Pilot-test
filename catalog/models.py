@@ -113,3 +113,8 @@ class LinkTap(models.Model):
         row, _ = cls.objects.get_or_create(item=item, app=app, day=timezone.localdate())
         # F() lets the database do the adding, so two taps at the same moment both count.
         cls.objects.filter(pk=row.pk).update(count=F("count") + 1)
+
+
+def clean_app(value):
+    """The app named in a link. Anything we don't know counts as "other"."""
+    return value if value in LinkTap.App.values else LinkTap.App.OTHER.value

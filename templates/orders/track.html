@@ -1,0 +1,43 @@
+{% extends "storefront/base.html" %}
+{% load money phone %}
+
+{% block title %}Your order{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <main class="page narrow">
+    {% if order.status == "new" %}
+      <h1>Thank you, your order is in</h1>
+      <p>Send it to {{ store.name }} on WhatsApp so they see it right away.</p>
+      <p><a class="btn dark wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a></p>
+    {% elif order.status == "cancelled" %}
+      <h1>This order was cancelled</h1>
+      <p>If you don't know why, message {{ store.name }}.</p>
+      <p><a class="btn wide" href="{{ whatsapp_url }}">Message the seller</a></p>
+    {% else %}
+      <h1>Your order is {{ order.get_status_display|lower }}</h1>
+    {% endif %}
+
+    {% if steps %}
+      <section class="box"><h2>Order {{ order.number }}</h2>
+        <ul class="steps">{% for step in steps %}<li {% if not step.done %}class="mute"{% endif %}><span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>{% if forloop.first %}Order sent{% else %}{{ step.label }}{% endif %}</li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+
+    {% if order.status != "cancelled" %}
+      <section class="box"><h2>Payment</h2>
+        {% if order.is_paid %}<p>Paid. Thank you.</p>
+        {% elif order.payment == "momo" and store.momo_number %}
+          <p>Send <b>{{ order.total|cedis }}</b> to:</p>
+          <p class="address">{{ store.momo_number|local_phone }}</p>
+          <p>{{ store.get_momo_network_display }}, {{ store.momo_name }}<br>Reference: {{ order.number }}</p>
+          <p class="mute">Check that the name matches before you send. The seller marks your order as paid when it arrives.</p>
+        {% else %}<p>Pay {{ order.total|cedis }} when it arrives.</p>{% endif %}
+      </section>
+    {% endif %}
+
+    <section class="box"><h2>What you ordered</h2>{% include "orders/lines.html" with lines=order.lines.all %}</section>
+    <p class="mute">Keep this page's link. It is private, and it's how you follow your order.</p>
+    {% if order.status != "new" and order.status != "cancelled" %}<p><a href="{{ whatsapp_url }}">Message the seller on WhatsApp</a></p>{% endif %}
+  </main>
+{% endblock %}

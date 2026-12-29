@@ -1,4 +1,5 @@
 import re
+from urllib.parse import quote
 
 from django.core.exceptions import ValidationError
 
@@ -17,3 +18,8 @@ def clean_phone(value):
     if value.strip().startswith("+") and not digits.startswith("233") and 8 <= len(digits) <= 15:
         return "+" + digits  # A number from another country.
     raise ValidationError("Enter a phone number like 055 555 0142.")
+
+
+def whatsapp_link(number, message):
+    """A link that opens a WhatsApp chat with the message already typed."""
+    return f"https://wa.me/{number.lstrip('+')}?text={quote(message)}"

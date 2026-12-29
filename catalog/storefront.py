@@ -1,13 +1,12 @@
 """Pages that customers see. No login, and never any private numbers."""
 
-from urllib.parse import quote
-
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, render
 
 from stores.models import Store
+from stores.phones import whatsapp_link
 
-from .models import Item, LinkTap
+from .models import Item, LinkTap, clean_app
 from .templatetags.money import cedis
 
 # WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
@@ -28,16 +27,17 @@ def item_page(request, store_slug, item_slug):
     _count_tap(request, item)
 
     link = request.build_absolute_uri(item.get_absolute_url())
-    hello = f"Hello {item.store.name}, I'd like the {item.name} ({cedis(item.price)}).\n{link}"
+    hello = f"Hello {item.store.name}, I have a question about the {item.name} ({cedis(item.price)}).\n{link}"
     return render(
         request,
         "storefront/item.html",
         {
             "store": item.store,
             "item": item,
+            "app": clean_app(request.GET.get("from")),
             "link": link,
             "photo_url": request.build_absolute_uri(item.photo.url),
-            "whatsapp_url": f"https://wa.me/{item.store.whatsapp.lstrip('+')}?text={quote(hello)}",
+            "whatsapp_url": whatsapp_link(item.store.whatsapp, hello),
         },
     )
 
@@ -47,9 +47,7 @@ def _count_tap(request, item):
     browser = request.headers.get("User-Agent", "").lower()
     if request.user == item.store.owner or any(robot in browser for robot in ROBOTS):
         return
-    app = request.GET.get("from")
-    if app not in LinkTap.App.values:
-        app = LinkTap.App.OTHER.value
+    app = clean_app(request.GET.get("from"))
     seen = request.session.get("tapped", [])
     key = f"{item.pk}-{app}"
     if key not in seen:

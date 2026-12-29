@@ -1,3 +1,5 @@
+from itertools import zip_longest
+
 from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
@@ -10,7 +12,7 @@ class ItemForm(forms.ModelForm):
     """
     The post-an-item form.
 
-    Sizes arrive as two matching lists, "size" and "stock", because the vendor
+    Sizes arrive as matching lists, "size", "stock" and "was" (the stock when the page opened), because the vendor
     can add as many as they like. We check those ourselves in _clean_sizes.
     """
 
@@ -41,11 +43,12 @@ class ItemForm(forms.ModelForm):
             del self.fields["is_published"]  # A new item is always visible.
 
         if self.is_bound:
-            self.size_rows = list(zip(self.data.getlist("size"), self.data.getlist("stock")))
+            lists = [self.data.getlist(name) for name in ("size", "stock", "was")]
+            self.size_rows = list(zip_longest(*lists, fillvalue=""))
         elif self.instance.pk:
-            self.size_rows = [(row.size, row.stock) for row in self.instance.sizes.all()]
+            self.size_rows = [(row.size, row.stock, row.stock) for row in self.instance.sizes.all()]
         else:
-            self.size_rows = [(ItemSize.ONE_SIZE, 1)]
+            self.size_rows = [(ItemSize.ONE_SIZE, 1, "")]
 
     def clean_photo(self):
         photo = self.cleaned_data["photo"]
@@ -61,7 +64,7 @@ class ItemForm(forms.ModelForm):
 
     def _clean_sizes(self):
         sizes, seen = [], set()
-        for size, stock in self.size_rows:
+        for size, stock, was in self.size_rows:
             size = size.strip()
             if not size or len(size) > 20:
                 raise forms.ValidationError("Each size needs a name of up to 20 characters.")
@@ -70,7 +73,8 @@ class ItemForm(forms.ModelForm):
             if not (stock.isascii() and stock.isdigit() and int(stock[:6]) <= 9999 and len(stock) <= 6):
                 raise forms.ValidationError(f"Enter how many you have in {size}, from 0 to 9999.")
             seen.add(size.lower())
-            sizes.append((size, int(stock)))
+            was = int(was) if was.isascii() and was.isdigit() and len(was) <= 6 else None
+            sizes.append((size, int(stock), was))
         if not 1 <= len(sizes) <= 20:
             raise forms.ValidationError("Add between 1 and 20 sizes.")
         return sizes
@@ -78,9 +82,13 @@ class ItemForm(forms.ModelForm):
     @transaction.atomic  # The item and its sizes are saved together, or not at all.
     def save(self):
         item = super().save()
-        existing = {row.size.lower(): row for row in item.sizes.all()}
-        for position, (size, stock) in enumerate(self.sizes):
+        existing = {row.size.lower(): row for row in item.sizes.select_for_update()}
+        for position, (size, stock, was) in enumerate(self.sizes):
             row = existing.pop(size.lower(), None) or ItemSize(item=item)
+            if row.pk and was is not None:
+                # Someone may have ordered while the vendor had this page open. So we
+                # apply the vendor's change to today's stock, and don't overwrite it.
+                stock = max(0, row.stock + stock - was)
             row.size, row.stock, row.position = size, stock, position
             row.save()
         for removed in existing.values():

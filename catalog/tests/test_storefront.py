@@ -40,7 +40,7 @@ class StorefrontTests(CatalogTestCase):
     def test_sold_out(self):
         self.item.sizes.update(stock=0)
 
-        self.assertNotContains(self.client.get(self.item.get_absolute_url()), "Order on WhatsApp")
+        self.assertNotContains(self.client.get(self.item.get_absolute_url()), "Order now")
 
     def test_shop_addresses_do_not_hide_our_own_pages(self):
         self.assertContains(self.client.get(reverse("login")), "Forgot your password?")
