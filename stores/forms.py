@@ -61,7 +61,7 @@ class StoreCreateForm(forms.ModelForm):
                 self.add_error(app, error)
             else:
                 if app in data.get("most_active", []) and not data[app] and app not in self.errors:
-                    self.add_error(app, f"You ticked {label}. Add your {label} link or name too.")
+                    self.add_error(app, f"You ticked {label}. Paste your {label} link too.")
         if not data.get("whatsapp") and "whatsapp" not in self.errors:
             if "whatsapp" in data.get("most_active", []):
                 self.add_error("whatsapp", "You ticked WhatsApp. Add your number too.")
@@ -72,12 +72,12 @@ class StoreCreateForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         for app in SOCIALS:
-            # Pasted links are longer than names. clean_handle checks the length of what we keep.
-            attrs = {"placeholder": "Link or @yourname", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
+            # Links are longer than what we keep. See clean_handle.
+            attrs = {"placeholder": "Paste your link", "inputmode": "url", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
             widget = forms.TextInput(attrs=attrs)
             self.fields[app] = forms.CharField(label=SOCIALS[app][0], max_length=300, required=False, widget=widget)
             saved = self.initial.get(app) or ""
-            if "/" in saved:  # Show a short link the way they pasted it.
+            if saved:
                 self.initial[app] = profile_link(app, saved)
         self.fields["whatsapp"] = forms.CharField(
             label="WhatsApp", max_length=300, required=False, widget=self.fields["whatsapp"].widget

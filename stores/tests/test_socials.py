@@ -14,9 +14,8 @@ from .test_store import make_store
 
 
 class HandleTests(SimpleTestCase):
-    def test_names_and_pasted_links_are_saved_as_a_name(self):
+    def test_pasted_links(self):
         for app, typed, saved in [
-            ("instagram", " @ama.fashion ", "ama.fashion"),
             ("instagram", "https://www.instagram.com/ama.fashion/?igsh=abc", "ama.fashion"),
             ("tiktok", "tiktok.com/@ama_fashion", "ama_fashion"),
             ("snapchat", "https://www.snapchat.com/add/ama-gh?share_id=1", "ama-gh"),
@@ -27,7 +26,7 @@ class HandleTests(SimpleTestCase):
             ("facebook", "https://web.facebook.com/people/Ama-Fashion/61550001234567/", "61550001234567"),
             ("facebook", "https://www.facebook.com/p/Ama-Fashion-61550001234567/", "61550001234567"),
             ("facebook", "https://www.facebook.com/share/1AbCdE/?mibextid=x", "share/1AbCdE"),
-            ("snapchat", "https://www.snapchat.com/@ama-gh", "ama-gh"),
+            ("snapchat", "https://www.snapchat.com/@ama-gh?share_id=1", "at/ama-gh"),
             ("snapchat", "https://snapchat.com/t/AbC12", "t/AbC12"),
             ("tiktok", "Shop with Ama https://vm.tiktok.com/ZMabc12/ now", "vm/ZMabc12"),
             ("tiktok", "https://www.tiktok.com/t/ZTabc/", "t/ZTabc"),
@@ -38,11 +37,10 @@ class HandleTests(SimpleTestCase):
     def test_other_sites_and_code_are_refused(self):
         for typed in [
             "https://evil.example/ama", "https://instagram.com.evil.example/ama", "https://instagram.com@evil.example/a",
-            "javascript:alert(1)", "http://[", "ama fashion", '"><b>', "https://www.instagram.com/p/abc", "instagram.com/",
+            "javascript:alert(1)", "http://[", "@ama.fashion", "ama.fashion", "ama fashion", '"><b>', "https://www.instagram.com/p/abc", "instagram.com/",
         ]:  # fmt: skip
             with self.subTest(typed=typed), self.assertRaises(ValidationError):
                 clean_handle("instagram", typed)
-
 
     def test_links_to_a_post_are_refused(self):
         for app, typed in [
@@ -76,19 +74,24 @@ class SocialsTests(TestCase):
         self.client.force_login(make_store("Other", email="new@example.com").owner)
         Store.objects.filter(owner__email="new@example.com").delete()
         self.client.post(reverse("store_create"), {
-            "name": "Kofi Wear", "whatsapp": "0555550143", "tiktok": "@kofi", "most_active": ["tiktok", "whatsapp"],
+            "name": "Kofi Wear", "whatsapp": "0555550143", "tiktok": "tiktok.com/@kofi", "most_active": ["tiktok", "whatsapp"],
         })  # fmt: skip
 
         store = Store.objects.get(name="Kofi Wear")
         self.assertEqual((store.tiktok, store.most_active), ("kofi", ["tiktok", "whatsapp"]))
 
     def test_customers_see_them_with_the_most_active_first(self):
-        self.save(instagram="@ama.fashion", tiktok="ama_tok", most_active=["tiktok"])
+        self.save(instagram="instagram.com/ama.fashion", tiktok="tiktok.com/@ama_tok", most_active=["tiktok"])
         page = self.shop()
 
         self.assertContains(page, 'href="https://www.instagram.com/ama.fashion/"')
         self.assertContains(page, "Most active here", count=1)
         self.assertLess(page.content.index(b"ama_tok"), page.content.index(b"ama.fashion/"))
+
+    def test_a_username_is_not_enough(self):
+        self.assertContains(self.save(instagram="@ama.fashion"), "Paste the link to your Instagram page, not your username.")
+        self.store.refresh_from_db()
+        self.assertEqual(self.store.instagram, "")
 
     def test_a_short_link_works_and_survives_saving_again(self):
         link = "https://www.facebook.com/share/1AbCdE/"
@@ -99,11 +102,10 @@ class SocialsTests(TestCase):
             self.assertContains(self.client.get(reverse("store_edit")), f'value="{link}"')
         page = self.shop()
         self.assertContains(page, f'href="{link}"')
-        self.assertNotContains(page, "m.me")  # A chat link needs the name.
 
     def test_customers_choose_where_to_message(self):
         item = make_item(self.store)
-        self.save(instagram="ama.fashion", facebook="amagh", snapchat="amasnap", most_active=["instagram"])
+        self.save(instagram="instagram.com/ama.fashion", facebook="facebook.com/amagh", snapchat="snapchat.com/add/amasnap", most_active=["instagram"])
         placed = order(item)
         links = ["https://www.instagram.com/ama.fashion/", "https://www.facebook.com/amagh", "https://www.snapchat.com/add/amasnap", "https://wa.me/233555550142"]
         for url in ["/ama-fashion/", item.get_absolute_url(), placed.get_absolute_url(), ask(item).get_absolute_url()]:
@@ -112,15 +114,14 @@ class SocialsTests(TestCase):
                 for link in links:
                     self.assertContains(page, link)
                 self.assertLess(page.content.index(b"instagram.com"), page.content.index(b"wa.me"))
-        for chat in ["https://ig.me/m/ama.fashion", "https://m.me/amagh"]:
-            self.assertContains(self.shop(), chat)
-        self.assertContains(self.client.get(reverse("store_edit")), "Check that it opens", count=4)
+        form = self.client.get(reverse("store_edit"))
+        self.assertContains(form, 'value="https://www.instagram.com/ama.fashion/"')  # So saving again works.
         page = self.client.get(placed.get_absolute_url())
         self.assertContains(page, "Tell them on Instagram")
         self.assertContains(page, "Copy the message")
 
     def test_whatsapp_is_not_needed(self):
-        self.save(whatsapp="", tiktok="ama")
+        self.save(whatsapp="", tiktok="tiktok.com/@ama")
         self.store.refresh_from_db()
         self.assertEqual((self.store.whatsapp, self.store.tiktok), ("", "ama"))
         item = make_item(self.store)
@@ -131,20 +132,20 @@ class SocialsTests(TestCase):
 
     def test_there_must_be_one_way_to_reach_them(self):
         self.assertContains(self.save(whatsapp=""), "Add at least one")
-        self.assertContains(self.save(whatsapp="", x="ama", most_active=["whatsapp"]), "Add your number too")
+        self.assertContains(self.save(whatsapp="", x="x.com/ama", most_active=["whatsapp"]), "Add your number too")
 
     def test_ticking_an_app_without_a_name_is_refused(self):
-        self.assertContains(self.save(most_active=["snapchat"]), "Add your Snapchat link or name too.")
+        self.assertContains(self.save(most_active=["snapchat"]), "Paste your Snapchat link too.")
 
     def test_accounts_and_ticks_can_be_removed(self):
-        self.save(instagram="ama", most_active=["instagram"])
+        self.save(instagram="instagram.com/ama", most_active=["instagram"])
         self.save()
 
         self.store.refresh_from_db()
         self.assertEqual((self.store.instagram, self.store.most_active), ("", []))
 
     def test_most_active_app_comes_first_when_sharing(self):
-        self.save(snapchat="ama", most_active=["snapchat"])
+        self.save(snapchat="snapchat.com/add/ama", most_active=["snapchat"])
         guides = self.client.get(reverse("item_share", args=[make_item(self.store).pk])).context["guides"]
 
         self.assertEqual([guide["app"].value for guide in guides if guide["open"]], ["snapchat"])

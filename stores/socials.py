@@ -13,9 +13,6 @@ SOCIALS = {
     "facebook": ("Facebook", "https://www.facebook.com/{}", ["facebook.com", "web.facebook.com", "fb.com", "m.me"]),
     "x": ("X", "https://x.com/{}", ["x.com", "twitter.com"]),
 }
-# Links that open a chat straight away. Meta only promises these for professional Instagram accounts and
-# Facebook Pages, so they're never the only way. The other apps have no such link.
-CHATS = {"instagram": "https://ig.me/m/{}", "facebook": "https://m.me/{}"}
 ACTIVE_CHOICES = [("whatsapp", "WhatsApp"), *((app, social[0]) for app, social in SOCIALS.items())]
 
 
@@ -23,7 +20,11 @@ ACTIVE_CHOICES = [("whatsapp", "WhatsApp"), *((app, social[0]) for app, social i
 # code instead, such as "share/1AbCdE". For each app: how we save it, and the link it stands for.
 SHORT = {
     "facebook": {"share": "https://www.facebook.com/share/{}/"},
-    "snapchat": {"t": "https://www.snapchat.com/t/{}"},
+    "snapchat": {
+        "t": "https://www.snapchat.com/t/{}",
+        "p": "https://www.snapchat.com/p/{}",
+        "at": "https://www.snapchat.com/@{}",  # Their newer kind of profile link, kept as it was pasted.
+    },
     "tiktok": {
         "t": "https://www.tiktok.com/t/{}/",
         "vm": "https://vm.tiktok.com/{}/",
@@ -40,21 +41,22 @@ def profile_link(app, saved):
 
 def clean_handle(app, value):
     """
-    A vendor may paste a link or type a name. "@ama.fashion" and a link to that page both become "ama.fashion".
+    A vendor pastes the link to their page. We don't take a typed name: one wrong letter sends their
+    customers to a page that doesn't exist, and nobody notices.
 
-    We keep only the name, or a short link's code, and build the link ourselves. So a shop can never
-    send its customers to another website.
+    We keep only the name in the link, or a short link's code, and build the link again ourselves. So a
+    shop can never send its customers to another website.
     """
     label, _, sites = SOCIALS[app]
     text = value.strip()
     pasted = re.search(r"https?://\S+", text)
     if pasted:  # Apps often copy some words along with the link.
         text = pasted[0]
-    if "/" in text:
-        text = _read_link(text, label, sites, SHORT.get(app, {}))
-    text = text.removeprefix("@")
+    if "/" not in text:
+        raise ValidationError(f"Paste the link to your {label} page, not your username.")
+    text = _read_link(text, label, sites, SHORT.get(app, {})).removeprefix("@")
     if not re.fullmatch(r"([a-z]{1,5}/)?[A-Za-z0-9._-]{1,60}", text) or len(text) > 60:
-        raise ValidationError(f"Paste the link to your {label} page, or type your name there, like ama.fashion.")
+        raise ValidationError(f"This link doesn't lead to a page. Open your {label} page and copy its link.")
     return text
 
 
@@ -73,6 +75,8 @@ def _read_link(text, label, sites, short):
         return f"{host[:2]}/{first}"
     if host == "ig.me" and first == "m":  # Their own chat link, such as ig.me/m/ama.fashion.
         return last if len(parts) == 2 else ""
+    if "at" in short and first.startswith("@"):
+        return f"at/{first[1:]}"
     if first in short and len(parts) == 2:
         return f"{first}/{last}"
     if first == "profile.php":  # Facebook pages without a name have a number.

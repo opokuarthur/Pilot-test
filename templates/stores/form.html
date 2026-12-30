@@ -1,4 +1,4 @@
-{% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+{% load static %}{% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 {% for field in form.plain_fields %}{% include "includes/field.html" %}{% endfor %}
 <fieldset class="socials">
   <legend>How can customers pay you?</legend>
@@ -7,14 +7,15 @@
 </fieldset>
 <fieldset class="socials">
   <legend>How can customers reach you?</legend>
-  <p class="mute small">Paste the link to your page on each app you use, or type your username. To get the link, open your profile in the app, tap Share and copy it. Customers choose where to message you, and the ones you tick come first.</p>
+  <p class="mute small">For each app you use, paste the link to your page. To get it, open your own profile in the app, tap Share or the three dots, then Copy link. Customers choose where to message you, and the ones you tick come first.</p>
   {% for row in form.social_rows %}
     <div class="social">
       <label for="{{ row.field.id_for_label }}">{% include "includes/icon.html" with name=row.app %}{{ row.label }}</label>{{ row.field }}
       <label class="tickbox"><input type="checkbox" name="most_active" value="{{ row.app }}" {% if row.ticked %}checked{% endif %}><span>I'm active here<span class="sr"> on {{ row.label }}</span></span></label>
       {{ row.field.errors }}
-      {% if row.link %}<a class="small" href="{{ row.link }}" target="_blank" rel="noopener">Check that it opens<span class="sr"> {{ row.label }}</span></a>{% endif %}
+      {% if row.app != "whatsapp" or row.link %}<a class="small" href="{{ row.link|default:"#" }}" target="_blank" rel="noopener" {% if row.app != "whatsapp" %}data-check="{{ row.field.id_for_label }}"{% endif %} {% if not row.link %}hidden{% endif %}>Check that it opens<span class="sr"> {{ row.label }}</span></a>{% endif %}
     </div>
   {% endfor %}
   {{ form.most_active.errors }}
 </fieldset>
+<script src="{% static 'js/checklink.js' %}"></script>

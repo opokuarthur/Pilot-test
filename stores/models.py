@@ -10,7 +10,7 @@ from django.utils.text import slugify
 
 from .colours import text_on
 from .phones import whatsapp_link
-from .socials import CHATS, SOCIALS, profile_link
+from .socials import SOCIALS, profile_link
 from .themes import DEFAULT_THEME, THEME_CHOICES
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
@@ -133,16 +133,11 @@ class Store(models.Model):
         Every way to message this shop, with the apps the vendor uses most at the front. Only WhatsApp
         can type the message for the customer.
         """
-        # The main button opens the vendor's page, which always works. A direct chat link needs the name,
-        # and only works for some accounts, so it's an extra.
-        ways = [
-            {**each, "chat": CHATS[each["app"]].format(each["name"]) if each["name"] and each["app"] in CHATS else ""}
-            for each in self.socials
-        ]
+        ways = self.socials
         if self.whatsapp:
             ways.insert(0, {
                 "app": "whatsapp", "label": "WhatsApp", "name": "", "url": whatsapp_link(self.whatsapp, message),
-                "chat": "", "active": "whatsapp" in self.most_active,
+                "active": "whatsapp" in self.most_active,
             })  # fmt: skip
         return sorted(ways, key=lambda way: not way["active"])
 
