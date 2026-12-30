@@ -4,10 +4,20 @@
 
 {% block content %}
   <div class="line heading"><h1>Orders</h1><a class="btn" href="{% url 'order_add' %}">{% include "includes/icon.html" with name="plus" %}Add an order</a></div>
+  {% if tabs.0.count or search %}
+    <form class="search" role="search">{% if show != "all" %}<input type="hidden" name="show" value="{{ show }}">{% endif %}<input type="search" name="q" value="{{ search }}" placeholder="Name, phone, item or order number" aria-label="Search your orders"><button class="btn">Search</button></form>
+    <nav class="tabs" aria-label="Orders">
+      {% for tab in tabs %}<a href="{% querystring show=tab.key page=None %}" {% if tab.key == show %}aria-current="true"{% endif %}>{{ tab.label }} <span class="mute">{{ tab.count }}</span></a>{% endfor %}
+    </nav>
+  {% endif %}
   <section class="box">
     <ul class="rows">
       {% for order in page %}{% include "orders/row.html" %}
-      {% empty %}<li>No orders yet. Share an item's link, and orders will show up here. Sold something in a chat or in person? Add it yourself.</li>{% endfor %}
+      {% empty %}{% if search %}<li>Nothing matches here. <a href="{% url 'orders' %}">See all your orders</a></li>
+      {% elif show == "new" %}<li>No new orders to confirm.</li>
+      {% elif show == "processing" %}<li>Nothing to prepare or deliver. Orders move here once you confirm them.</li>
+      {% elif show == "past" %}<li>No past orders yet. Completed, cancelled and returned orders end up here.</li>
+      {% else %}<li>No orders yet. Share an item's link, and orders will show up here. Sold something in a chat or in person? Add it yourself.</li>{% endif %}{% endfor %}
     </ul>
   </section>
   {% include "includes/pages.html" %}

@@ -1,0 +1,5 @@
+<section class="box"><h2>{{ title }}</h2>
+  <ul class="rows">
+    {% for each in rows %}<li><a class="mini" href="{{ each.url }}">{% if each.photo %}<img src="{{ each.photo.url }}" alt="">{% endif %}<span><b>{{ each.name }}</b><br>{{ each.status }}<br><span class="mute">{{ each.when|date:"j M, H:i" }}</span></span></a>{% include "includes/icon.html" with name="next" %}</li>{% endfor %}
+  </ul>
+</section>

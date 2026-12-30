@@ -82,4 +82,10 @@ def order_track(request, token):
 def my_orders(request, store_slug):
     """Everything this browser ordered or asked for at one shop."""
     store = get_object_or_404(Store, slug=store_slug)
-    return render(request, "storefront/yours.html", {"store": store, "yours": find_yours(request, store)})
+    yours = find_yours(request, store)
+    context = {
+        "store": store,
+        "now": [each for each in yours if each["open"]],
+        "past": [each for each in yours if not each["open"]],
+    }
+    return render(request, "storefront/yours.html", context)

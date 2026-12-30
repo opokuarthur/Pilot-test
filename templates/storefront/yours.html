@@ -6,11 +6,9 @@
 {% block content %}
   <main class="page narrow">
     <h1>Your orders and requests</h1>
-    {% if yours %}
-      <section class="box"><ul class="rows">
-        {% for each in yours %}<li><a class="mini" href="{{ each.url }}">{% if each.photo %}<img src="{{ each.photo.url }}" alt="">{% endif %}<span><b>{{ each.name }}</b><br>{{ each.status }}<br><span class="mute">{{ each.when|date:"j M, H:i" }}</span></span></a>{% include "includes/icon.html" with name="next" %}</li>{% endfor %}
-      </ul></section>
-    {% else %}<p>Nothing here yet.</p>{% endif %}
+    {% if now %}{% include "storefront/yours_rows.html" with title="In progress" rows=now %}{% endif %}
+    {% if past %}{% include "storefront/yours_rows.html" with title="Past" rows=past %}{% endif %}
+    {% if not now and not past %}<p>Nothing here yet.</p>{% endif %}
     <p class="mute">We only know the ones you opened in this browser. If you ordered on another phone or inside an app such as Instagram, open your private link there{% if store.whatsapp %}, or <a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">message the seller</a>{% endif %}.</p>
     <a class="btn second wide" href="{{ store.get_absolute_url }}">Back to the shop</a>
   </main>

@@ -1,7 +1,10 @@
 """Pages where a vendor handles their orders."""
 
+import re
+
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
@@ -11,14 +14,46 @@ from stores.phones import whatsapp_link
 
 from . import reports, services
 from .forms import AddOrderForm, ReturnForm
-from .models import Order
+from .models import Order, OrderItem
+
+
+Status = Order.Status
+TABS = {
+    "all": ("All", list(Status)),
+    "new": ("New", [Status.NEW]),
+    "processing": ("Processing", [Status.CONFIRMED, Status.ON_THE_WAY]),
+    "past": ("Past", [Status.COMPLETED, Status.CANCELLED, Status.RETURNED]),
+}
 
 
 @vendor_page
 def orders(request):
-    all_orders = request.store.orders.prefetch_related("lines__item")
-    page = Paginator(all_orders, 30).get_page(request.GET.get("page"))
-    return render(request, "orders/orders.html", {"page": page})
+    show = request.GET.get("show")
+    show = show if show in TABS else "all"
+    search = request.GET.get("q", "")[:80].strip()
+    found = _search(request.store.orders, search) if search else request.store.orders.all()
+    counts = found.aggregate(**{key: Count("pk", filter=Q(status__in=each)) for key, (_, each) in TABS.items()})
+    found = found.filter(status__in=TABS[show][1]).prefetch_related("lines__item")
+    context = {
+        "page": Paginator(found, 30).get_page(request.GET.get("page")),
+        "tabs": [{"key": key, "label": label, "count": counts[key]} for key, (label, _) in TABS.items()],
+        "show": show,
+        "search": search,
+    }
+    return render(request, "orders/orders.html", context)
+
+
+def _search(orders, words):
+    """By the customer's name or phone, the item, or the order number."""
+    has_item = OrderItem.objects.filter(order=OuterRef("pk"), name__icontains=words)
+    match = Q(name__icontains=words) | Exists(has_item)
+    digits = re.sub(r"\D", "", words)
+    if digits and len(digits) < 9:
+        match |= Q(number=digits)
+    if len(digits) >= 4:
+        # Phones are saved as +233555550142, but people type 055 555 0142.
+        match |= Q(customer__phone__contains=digits.removeprefix("0"))
+    return orders.filter(match)
 
 
 @vendor_page

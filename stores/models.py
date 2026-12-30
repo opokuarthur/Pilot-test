@@ -126,6 +126,10 @@ class Store(models.Model):
         return self.orders.filter(status="new").count()
 
     @property
+    def processing_order_count(self):
+        return self.orders.filter(status__in=["confirmed", "on_the_way"]).count()
+
+    @property
     def waiting_offer_count(self):
         return self.offers.filter(status="waiting").count()
 

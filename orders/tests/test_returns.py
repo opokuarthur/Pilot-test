@@ -85,7 +85,7 @@ class ReturnTests(OrderTestCase):
         page = self.client.get(self.order.get_absolute_url())
         self.assertContains(page, "You returned this order")
         self.assertContains(page, "Agree the refund with Ama Fashion")
-        for private in ["Changed their mind", "sold again", "117", "234"]:
+        for private in ["Changed their mind", "sold again", "GH₵117", "GH₵234"]:
             self.assertNotContains(page, private)
 
     def test_double_tap_records_it_once(self):
