@@ -13,6 +13,7 @@ from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils import timezone
 
+from accounts.limits import HOUR, allow
 from catalog.templatetags.money import cedis
 from config.sites import vendor_link
 
@@ -56,6 +57,24 @@ def new_request(offer):
     )
 
 
+def payment_changed(store):
+    """
+    Whoever changes this number gets the customers' money. So the owner always hears about it, even
+    with order emails turned off, in case someone else got into their account.
+    """
+    number = f"{store.get_momo_network_display()}, ending in {store.momo_number[-4:]}" if store.momo_number else "None"
+    context = {
+        "store": store,
+        "title": "Your Mobile Money details changed",
+        "rows": [("Customers now pay to", number)],
+        "warning": "If this wasn't you, reset your password now, then put the right number back.",
+        "button": "Check your details",
+        "link": vendor_link(reverse("store_edit")),
+    }
+    if allow("payment email", store.pk, most=10, within=HOUR):
+        transaction.on_commit(lambda: _email(store, "Your Mobile Money details changed", context), robust=True)
+
+
 def _send_later(store, *, subject, **details):
     """
     Wait until the order is safely saved, and nobody else is waiting on it, before sending.
@@ -71,7 +90,10 @@ def _send(store, subject, details):
     recent += store.offers.filter(created_at__gte=an_hour_ago).count()
     if recent > MAX_AN_HOUR:
         return
-    context = {"store": store, "settings_link": vendor_link(reverse("store_edit")), **details}
+    _email(store, subject, {"store": store, "settings_link": vendor_link(reverse("store_edit")), **details})
+
+
+def _email(store, subject, context):
     send_mail(
         " ".join(subject.split()),
         render_to_string("emails/alert.txt", context),

@@ -7,7 +7,7 @@ dj-database-url~=3.2.0
 # Loads your private settings from the .env file.
 python-dotenv~=1.2.5
 # Checks and shrinks photos.
-Pillow~=12.0
+Pillow~=13.0
 # Runs the site online. (runserver is only for your computer.)
 gunicorn~=27.0.1
 # Sends CSS, JavaScript and fonts to visitors on the live site.

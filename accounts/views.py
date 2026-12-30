@@ -1,5 +1,6 @@
 from django.contrib.auth import login
 from django.contrib.auth import views as auth
+from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import csrf_exempt
 
@@ -16,8 +17,14 @@ def signup(request):
         return render(request, "accounts/signup.html", {"form": form, "too_many": True}, status=429)
     form = SignUpForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
-        login(request, form.save())
-        return redirect("store_create")
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:  # A double tap: the first one made the account a moment ago.
+            form.add_error("email", form.fields["email"].error_messages["unique"])
+        else:
+            login(request, user)
+            return redirect("store_create")
     return render(request, "accounts/signup.html", {"form": form})
 
 

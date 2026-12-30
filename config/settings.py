@@ -55,6 +55,7 @@ INSTALLED_APPS = [
 
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "config.guard.Guard",
     "whitenoise.middleware.WhiteNoiseMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -154,3 +155,15 @@ if BREVO_API_KEY and EMAIL_FROM:
     DEFAULT_FROM_EMAIL = f"TapnBuy <{EMAIL_FROM}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+
+# Without this, Django hides the reason for an error on the live site. This sends it to Render's logs.
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"logs": {"class": "logging.StreamHandler", "filters": ["live"]}},
+    "filters": {"live": {"()": "django.utils.log.RequireDebugFalse"}},
+    "loggers": {
+        "django.request": {"handlers": ["logs"], "level": "ERROR"},
+        "django.security": {"handlers": ["logs"], "level": "WARNING"},
+    },
+}

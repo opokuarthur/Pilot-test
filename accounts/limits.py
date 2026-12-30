@@ -99,3 +99,8 @@ def allow_customer(what, store, ip):
     return not ip or (
         allow(what, store.pk, ip, most=20, within=HOUR) and allow(f"{what} from", ip, most=60, within=HOUR)
     )
+
+
+def allow_photo(store):
+    """Photos take up space, and work to shrink, so one account can't fill the server."""
+    return allow("photo", store.pk, most=200, within=24 * HOUR)

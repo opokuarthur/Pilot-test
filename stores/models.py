@@ -110,6 +110,11 @@ class Store(models.Model):
         return text_on(self.colour)
 
     @property
+    def momo(self):
+        """Where customers send their money."""
+        return self.momo_network, self.momo_number, self.momo_name
+
+    @property
     def socials(self):
         """The accounts to show customers, with the ones the vendor uses most at the front."""
         accounts = [

@@ -9,9 +9,10 @@
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="font-size:16px">
         {% for label, value in rows %}<tr><td style="padding:8px 12px 8px 0;border-bottom:1px solid #e6e3da;color:#5f5e58">{{ label }}</td><td align="right" style="padding:8px 0;border-bottom:1px solid #e6e3da;font-weight:bold">{{ value }}</td></tr>{% endfor %}
       </table>
+      {% if warning %}<p style="margin:24px 0 0">{{ warning }}</p>{% endif %}
       <p style="margin:24px 0 0"><a href="{{ link }}" style="display:inline-block;padding:13px 24px;background:#153d30;color:#ffffff;text-decoration:none;border-radius:4px;font-weight:bold">{{ button }}</a></p>
     </div>
   </div>
-  <p style="max-width:480px;margin:16px auto 0;font-size:13px;color:#5f5e58">You get these because you sell on TapnBuy as {{ store.name }}. <a href="{{ settings_link }}" style="color:#5f5e58">Turn them off in My store</a>.</p>
+  <p style="max-width:480px;margin:16px auto 0;font-size:13px;color:#5f5e58">{% if settings_link %}You get these because you sell on TapnBuy as {{ store.name }}. <a href="{{ settings_link }}" style="color:#5f5e58">Turn them off in My store</a>.{% else %}We always send this to keep {{ store.name }} safe.{% endif %}</p>
 </body>
 </html>

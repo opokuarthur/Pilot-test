@@ -4,6 +4,8 @@ from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
+from accounts.limits import allow_photo
+
 from .models import Item, ItemSize
 from .photos import prepare_photo
 
@@ -54,6 +56,8 @@ class ItemForm(forms.ModelForm):
 
     def clean_photo(self):
         photo = self.cleaned_data["photo"]
+        if isinstance(photo, UploadedFile) and not allow_photo(self.instance.store):
+            raise forms.ValidationError("That's a lot of photos for one day. Please add more tomorrow.")
         return prepare_photo(photo) if isinstance(photo, UploadedFile) else photo
 
     def clean(self):
@@ -68,7 +72,7 @@ class ItemForm(forms.ModelForm):
         sizes, seen = [], set()
         for size, stock, was in self.size_rows:
             size = size.strip()
-            if not size or len(size) > 20:
+            if not size or len(size) > 20 or not size.isprintable():
                 raise forms.ValidationError("Each size needs a name of up to 20 characters.")
             if size.lower() in seen:
                 raise forms.ValidationError(f"You added size {size} twice.")

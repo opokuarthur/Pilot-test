@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.db import IntegrityError, transaction
 from django.db.models import Sum
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,6 +16,7 @@ from config.sites import customer_link
 from orders import reports
 from orders.reviews import rating
 
+from . import alerts
 from .access import vendor_page
 from .forms import DeliveryZoneForm, LookForm, StoreCreateForm, StoreForm
 from .models import DeliveryZone, Store
@@ -30,7 +32,15 @@ def store_create(request):
     theme = request.session.get("theme", "")
     form = StoreCreateForm(request.POST or None, instance=Store(owner=request.user, theme=theme))
     if request.method == "POST" and form.is_valid():
-        form.save()
+        try:
+            with transaction.atomic():
+                form.save()
+        except IntegrityError:
+            if not Store.objects.filter(owner=request.user).exists():
+                # Someone took the same shop address at this very moment, so we pick the next one.
+                form.instance.slug = ""
+                form.save()
+            # Otherwise it was a double tap, and the first one made the shop.
         request.session.pop("theme", None)
         return redirect("dashboard")
     return render(request, "stores/store_create.html", {"form": form})
@@ -73,9 +83,12 @@ def dashboard(request):
 
 @vendor_page
 def store_edit(request):
+    paid_to = request.store.momo  # Before the form writes on the store.
     form = StoreForm(request.POST or None, request.FILES or None, instance=request.store)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        store = form.save()
+        if store.momo != paid_to:
+            alerts.payment_changed(store)
         messages.success(request, "Your store details are saved.")
         return redirect("store_edit")
     if form.is_bound:

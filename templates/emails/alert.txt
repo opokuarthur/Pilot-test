@@ -2,7 +2,9 @@
 
 {% for label, value in rows %}{{ label }}: {{ value }}
 {% endfor %}
-{{ button }}: {{ link }}
+{% if warning %}{{ warning }}
 
-You get these because you sell on TapnBuy as {{ store.name }}. Turn them off in My store: {{ settings_link }}
+{% endif %}{{ button }}: {{ link }}
+
+{% if settings_link %}You get these because you sell on TapnBuy as {{ store.name }}. Turn them off in My store: {{ settings_link }}{% else %}We always send this to keep {{ store.name }} safe.{% endif %}
 {% endautoescape %}

@@ -4,6 +4,7 @@ from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
+from accounts.limits import allow_photo
 from catalog.photos import prepare_photo
 
 from .models import DeliveryZone, Store
@@ -139,6 +140,8 @@ class LookForm(forms.ModelForm):
 
     def _clean_photo(self, name):
         photo = self.cleaned_data[name]
+        if isinstance(photo, UploadedFile) and not allow_photo(self.instance):
+            raise forms.ValidationError("That's a lot of photos for one day. Please try again tomorrow.")
         return prepare_photo(photo) if isinstance(photo, UploadedFile) else photo
 
     def clean_logo(self):
