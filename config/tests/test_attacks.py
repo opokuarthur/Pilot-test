@@ -55,7 +55,8 @@ class OtherShopTests(OrderTestCase):
         order(self.item)
         Order.objects.filter(store=self.theirs).update(status="confirmed")
         self.targets = {
-            "item_edit": item.pk, "item_delete": item.pk, "item_share": item.pk, "order_add_details": item.pk,
+            "item_edit": item.pk, "item_delete": item.pk, "item_share": item.pk, "item_restock": item.pk,
+            "order_add_details": item.pk,
             "zone_edit": zone.pk, "zone_delete": zone.pk, "offer_answer": offer.pk, "customer_detail": placed.customer.pk,
             **dict.fromkeys(
                 ["order_detail", "order_move", "order_cancel", "order_return", "order_delete", "order_paid"], placed.number

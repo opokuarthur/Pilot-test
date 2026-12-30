@@ -460,6 +460,14 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .stock { width: 92px; font-size: .875rem; overflow-wrap: anywhere; }
 .stock input { font-size: 1rem; }
 .other input { width: 110px; }
+.restock { max-width: 560px; }
+.restock .mini { margin-bottom: var(--s5); }
+.restock .rows li { flex-wrap: wrap; }
+.restock .rows label { display: grid; }
+.arrived { display: flex; align-items: center; gap: var(--s2); }
+.arrived input { width: 88px; min-height: 48px; padding: 10px 14px; border: 1px solid var(--edge); background: var(--white); }
+.arrived output { min-width: 56px; color: var(--good); font-weight: 600; }
+.restock .errorlist { flex-basis: 100%; }
 .how { margin: 0 0 var(--s4); padding-left: 20px; }
 .how li { margin-bottom: 6px; }
 .bars + .mute { margin-top: var(--s3); }

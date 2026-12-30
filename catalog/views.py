@@ -8,10 +8,11 @@ from django.urls import reverse
 from config.sites import customer_link
 from stores.access import vendor_page
 
-from .forms import ItemForm
+from .forms import ItemForm, RestockForm
 from .models import Item
-from .services import delete_item, is_part_of_history
+from .services import add_stock, delete_item, is_part_of_history
 from .sharing import bio_links, share_guides
+from .templatetags.money import cedis
 
 
 @vendor_page
@@ -44,6 +45,25 @@ def _item_form(request, item):
     # On an error the form holds a rejected photo, so show the saved one.
     saved = None if is_new else request.store.items.get(pk=item.pk)
     return render(request, "catalog/item_form.html", {"form": form, "saved": saved})
+
+
+@vendor_page
+def item_restock(request, pk):
+    """New stock has arrived: add it to what is left."""
+    item = get_object_or_404(request.store.items, pk=pk)
+    form = RestockForm(item, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        old_cost, added = item.cost, form.cleaned_data["added"]
+        item = add_stock(request.store, pk, added, form.cleaned_data["cost"], form.cleaned_data["key"])
+        if item is None:
+            messages.success(request, "That stock was already added, so we didn't add it twice.")
+            return redirect("items")
+        words = f"{sum(added.values())} added to {item.name}. You now have {item.stock}."
+        if item.cost != old_cost:
+            words += f" Each one now counts as costing you {cedis(item.cost)}."
+        messages.success(request, words)
+        return redirect("items")
+    return render(request, "catalog/item_restock.html", {"form": form, "item": item})
 
 
 @vendor_page

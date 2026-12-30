@@ -83,6 +83,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
   and X don't, so those open the vendor's profile. A shop needs at least one way to be reached, and it needn't be WhatsApp.
 - **A shop's front page fills itself in** (`catalog/shopfront.py`): tiles, new items, the sale and best sellers. Shops with
   fewer than 8 items don't get these rows. "Best sellers" counts only orders made on the site in the last 90 days.
+- **New stock is added, never typed over** (`add_stock` in `catalog/services.py`). If the new ones cost more or less, the
+  item's cost becomes the average of what is in stock. Past orders keep the cost they were sold at.
 - **`config/tests/test_attacks.py` tries every vendor page from another shop's account.** A new page is included by itself.
 - **Limits live in the database** (`accounts/limits.py`), so they need no extra service and survive a restart. Those
   by internet address are generous, because many phones on one mobile network can share an address.

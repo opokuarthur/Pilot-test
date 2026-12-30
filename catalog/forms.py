@@ -1,3 +1,4 @@
+import uuid
 from itertools import zip_longest
 
 from django import forms
@@ -8,6 +9,7 @@ from accounts.limits import allow_photo
 
 from .models import Item, ItemSize
 from .photos import prepare_photo
+from .services import MOST_STOCK
 
 
 class ItemForm(forms.ModelForm):
@@ -103,3 +105,52 @@ class ItemForm(forms.ModelForm):
             storage, old = item.photo.storage, self.old_photo
             transaction.on_commit(lambda: storage.delete(old))
         return item
+
+
+class RestockForm(forms.Form):
+    """New stock coming in: how many of each size, and what they cost if that has changed."""
+
+    cost = forms.DecimalField(
+        label="what each new one cost you (GH₵)", max_digits=8, decimal_places=2, min_value=0, required=False,
+        help_text="Change this only if the price you paid is different this time.",
+        widget=forms.NumberInput(attrs={"inputmode": "decimal", "step": "0.01", "min": "0"}),
+    )  # fmt: skip
+    new_size = forms.CharField(label="A new size", max_length=20, required=False)
+    new_count = forms.IntegerField(label="How many", min_value=0, max_value=MOST_STOCK, required=False)
+    key = forms.UUIDField(widget=forms.HiddenInput)
+
+    def __init__(self, item, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.initial.update(cost=item.cost, key=uuid.uuid4())
+        self.sizes = {f"add_{size.pk}": size for size in item.sizes.all()}
+        self.has_sizes = not any(size.size == ItemSize.ONE_SIZE for size in self.sizes.values())
+        for name, size in self.sizes.items():
+            attrs = {"inputmode": "numeric", "placeholder": "0", "data-left": size.stock}
+            self.fields[name] = forms.IntegerField(
+                label=size.size, min_value=0, max_value=MOST_STOCK, required=False, widget=forms.NumberInput(attrs=attrs)
+            )
+
+    def size_rows(self):
+        return [{"field": self[name], "size": size} for name, size in self.sizes.items()]
+
+    def clean(self):
+        data = super().clean()
+        added = {size.size: data[name] for name, size in self.sizes.items() if data.get(name)}
+        for name, size in self.sizes.items():
+            if size.stock + (data.get(name) or 0) > MOST_STOCK:
+                self.add_error(name, f"You can have up to {MOST_STOCK:,} of a size.")
+
+        new_size, new_count = data.get("new_size", "").strip(), data.get("new_count")
+        if self.has_sizes and (new_size or new_count):
+            if not new_size.isprintable() or not new_size or not new_count:
+                self.add_error("new_size", "Enter the new size and how many came.")
+            elif new_size.lower() in {size.size.lower() for size in self.sizes.values()}:
+                self.add_error("new_size", f"You already have size {new_size}. Add to it above.")
+            elif len(self.sizes) >= 20:
+                self.add_error("new_size", "An item can have up to 20 sizes.")
+            else:
+                added[new_size] = new_count
+        if not added and not self.errors:
+            raise forms.ValidationError("Enter how many came in.")
+        data["added"] = added
+        return data

@@ -14,7 +14,7 @@
             <span><b>{{ item.name }}</b><br>{{ item.price|cedis }}<br>
               <span class="mute">{% if not item.is_published %}Hidden{% elif item.stock %}{{ item.stock }} left{% else %}Sold out{% endif %}, {{ item.tap_count }} view{{ item.tap_count|pluralize }}</span></span>
           </a>
-          <span class="stack"><a class="btn second" href="{% url 'item_share' item.pk %}">Share</a><a class="plain-danger" href="{% url 'item_delete' item.pk %}">Delete<span class="sr"> {{ item.name }}</span></a></span>
+          <span class="stack"><a class="btn second" href="{% url 'item_restock' item.pk %}">Add stock<span class="sr"> to {{ item.name }}</span></a><a class="btn second" href="{% url 'item_share' item.pk %}">Share</a><a class="plain-danger" href="{% url 'item_delete' item.pk %}">Delete<span class="sr"> {{ item.name }}</span></a></span>
         </li>
       {% empty %}
         <li>Nothing posted yet. Your first item takes a photo, a name and a price.</li>

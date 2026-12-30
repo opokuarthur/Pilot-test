@@ -27,7 +27,7 @@
 
       <fieldset>
         <legend>Sizes and how many you have</legend>
-        <p class="mute">Tap the sizes you have. No sizes? Just enter how many.</p>
+        <p class="mute">{% if saved %}Has new stock come in? <a href="{% url 'item_restock' saved.pk %}">Add it here</a> and we do the adding.{% else %}Tap the sizes you have. No sizes? Just enter how many.{% endif %}</p>
         <div class="chips" id="chips">
           <button type="button" data-size="S">S</button><button type="button" data-size="M">M</button><button type="button" data-size="L">L</button><button type="button" data-size="XL">XL</button><button type="button" data-size="XXL">XXL</button>
           <button type="button" id="other-size">Other size</button>

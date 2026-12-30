@@ -54,7 +54,7 @@ def _stock(items):
             "title": f"{item.name} is {'almost finished' if item.left else 'sold out'}",
             "text": f"{item.sold} sold in 30 days" + (f", {item.left} left." if item.left else "."),
             "link": "Add stock",
-            "url": reverse("item_edit", args=[item.pk]),
+            "url": reverse("item_restock", args=[item.pk]),
         }
 
 

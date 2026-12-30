@@ -1,0 +1,33 @@
+{% extends "stores/base.html" %}
+{% load money static %}
+
+{% block title %}Add stock to {{ item.name }}{% endblock %}
+
+{% block content %}
+  <h1>Add new stock</h1>
+  <section class="box restock">
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ item.price|cedis }}<br><span class="mute">{{ item.stock }} left now</span></span></div>
+    <form method="post" data-loading="Adding your stock" id="restock" autocomplete="off">{# off: going back must not refill the numbers #}
+      {% csrf_token %}{{ form.key }}
+      {% if form.non_field_errors or form.key.errors %}<div class="alert" role="alert">{{ form.non_field_errors }}{% if form.key.errors %}Please open this page again.{% endif %}</div>{% endif %}
+      <fieldset>
+        <legend>How many came in?</legend>
+        <p class="mute">Enter only the new ones. We add them to what you have.</p>
+        <ul class="rows">
+          {% for row in form.size_rows %}
+            <li><label for="{{ row.field.id_for_label }}"><b>{{ row.size.size }}</b><span class="mute">{{ row.size.stock }} left</span></label>
+              <span class="arrived"><span aria-hidden="true">+</span>{{ row.field }}<output for="{{ row.field.id_for_label }}"></output></span>{{ row.field.errors }}</li>
+          {% endfor %}
+        </ul>
+        {% if form.has_sizes %}
+          <details {% if form.new_size.errors or form.new_count.errors or form.new_size.value %}open{% endif %}><summary>A size you didn't have before</summary>
+            <div class="pair">{% include "includes/field.html" with field=form.new_size %}{% include "includes/field.html" with field=form.new_count %}</div></details>
+        {% endif %}
+      </fieldset>
+      {% include "includes/field.html" with field=form.cost %}
+      <button class="btn wide">Add to my stock</button>
+    </form>
+  </section>
+  <p class="mute">Counted wrong, or lost some? <a href="{% url 'item_edit' item.pk %}">Edit the item</a> to set the exact number.</p>
+  <script src="{% static 'js/restock.js' %}"></script>
+{% endblock %}
