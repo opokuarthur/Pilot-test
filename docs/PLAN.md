@@ -30,7 +30,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 | Model | Belongs to | Main fields |
 |---|---|---|
-| User | | email, phone, password |
+| User | | email, when it was confirmed, phone, password |
 | Store | User | name, slug, theme, cover photo and words, WhatsApp number, MoMo details, returns text |
 | DeliveryZone | Store | name, fee |
 | Item | Store | photo, name, slug, description, price, old price, cost, can bargain, is published |
@@ -55,7 +55,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
   order, so fake orders never fill the list. A phone number is what makes two orders the same person.
 - **The orders download is CSV,** which every spreadsheet opens and needs no extra package. Text that looks like a formula
   is made harmless, because customers type their own names and addresses.
-- **Alert emails leave out the customer's details,** because we don't check that a vendor typed their email correctly.
+- **Alert emails leave out the customer's details,** because emails get forwarded and shown on lock screens.
+  They go only to an address the vendor has confirmed by opening a link. A password reset proves it too.
   They are sent after the order is saved, so an email problem never costs a vendor an order.
 - **Orders added by hand are always marked.** They count in every total, but we only have the seller's word for them, so
   Sales says how much they make up. Sellers can delete these, and never an order a customer placed.

@@ -1,8 +1,8 @@
 """
 Emails that tell a vendor someone ordered or asked for a better price.
 
-They never include the customer's name, phone or address. We don't check that a vendor typed
-their email correctly, so an alert could reach a stranger. The details stay behind the login.
+They go only to an address the vendor has confirmed (see accounts/confirm.py), so never to a stranger.
+They still leave out the customer's name, phone and address: those stay behind the login.
 """
 
 from datetime import timedelta
@@ -80,7 +80,7 @@ def _send_later(store, *, subject, **details):
     Wait until the order is safely saved, and nobody else is waiting on it, before sending.
     With robust=True, a problem here can never undo the order or show the customer an error.
     """
-    if store.email_alerts:
+    if store.email_alerts and store.owner.email_confirmed_at:
         transaction.on_commit(lambda: _send(store, subject, details), robust=True)
 
 
@@ -94,6 +94,8 @@ def _send(store, subject, details):
 
 
 def _email(store, subject, context):
+    if not store.owner.email_confirmed_at:
+        return
     send_mail(
         " ".join(subject.split()),
         render_to_string("emails/alert.txt", context),

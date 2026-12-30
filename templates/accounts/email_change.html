@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+
+{% block title %}Change your email{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>Change your email</h1>
+    <p>It's {{ current }} now. You'll log in with the new one, and we'll send it a link to confirm.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn wide">Save my new email</button>
+    </form>
+    <p><a href="{% url 'dashboard' %}">Back to Home</a></p>
+  </div>
+{% endblock %}

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm your email{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    {% if done %}
+      <h1>Your email is confirmed</h1>
+      <p>We'll email {{ owner.email }} when an order or price request comes in.</p>
+      <a class="btn wide" href="{% url 'dashboard' %}">Go to my shop</a>
+    {% elif owner %}
+      <h1>Is this your email?</h1>
+      <p>Only say yes if you opened a TapnBuy account with <b>{{ owner.email }}</b>.</p>
+      <form method="post">{% csrf_token %}<button class="btn wide">Yes, confirm my email</button></form>
+      <p class="after">Not you? Close this page, and nothing will happen.</p>
+    {% else %}
+      <h1>This link doesn't work any more</h1>
+      <p>It may be more than 3 days old, or for an email you've since changed. Log in, and Home lets you send a new one.</p>
+      <a class="btn wide" href="{% url 'dashboard' %}">Go to my shop</a>
+    {% endif %}
+  </div>
+{% endblock %}

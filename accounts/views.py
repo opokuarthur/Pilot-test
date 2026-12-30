@@ -1,12 +1,16 @@
+from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth import views as auth
+from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 
-from . import limits
-from .forms import SignUpForm
-from .models import clean_email
+from . import confirm, limits
+from .forms import EmailChangeForm, SignUpForm
+from .models import User, clean_email
 
 
 def signup(request):
@@ -24,6 +28,7 @@ def signup(request):
             form.add_error("email", form.fields["email"].error_messages["unique"])
         else:
             login(request, user)
+            confirm.send_link(user)
             return redirect("store_create")
     return render(request, "accounts/signup.html", {"form": form})
 
@@ -35,6 +40,51 @@ def start(request):
         return redirect("signup")
     form = SignUpForm(initial={"email": request.POST.get("email", "")[:254]})
     return render(request, "accounts/signup.html", {"form": form})
+
+
+@never_cache
+def email_confirm(request, token):
+    """
+    Opening the link only asks. The button confirms, because some email services open every link by
+    themselves to check it, and that would confirm an address nobody agreed to.
+    """
+    owner = confirm.find_user(token)
+    if owner and request.method == "POST":
+        owner.confirm_email()
+    done = bool(owner and owner.email_confirmed_at)
+    return render(request, "accounts/email_confirm.html", {"owner": owner, "done": done})
+
+
+@require_POST
+@login_required
+def email_send(request):
+    if not request.user.email_confirmed_at:
+        if confirm.send_link(request.user):
+            messages.success(request, f"We've sent a link to {request.user.email}. Check your spam folder too.")
+        else:
+            messages.warning(request, "We've sent several links already. Check your spam folder, or try again in an hour.")
+    return redirect("dashboard")
+
+
+@never_cache
+@login_required
+def email_change(request):
+    """Only until the email is confirmed. After that, a stranger with an unlocked phone could take the account."""
+    if request.user.email_confirmed_at:
+        return redirect("dashboard")
+    # A separate copy, so a refused email never shows up in the rest of the page.
+    form = EmailChangeForm(request.POST or None, instance=User.objects.get(pk=request.user.pk), initial={"email": ""})
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                user = form.save()
+        except IntegrityError:
+            form.add_error("email", form.fields["email"].error_messages["unique"])
+        else:
+            confirm.send_link(user)
+            messages.success(request, f"Saved. We've sent a link to {user.email}. Open it to confirm.")
+            return redirect("dashboard")
+    return render(request, "accounts/email_change.html", {"form": form, "current": request.user.email})
 
 
 class PasswordReset(auth.PasswordResetView):
@@ -55,5 +105,6 @@ class PasswordResetConfirm(auth.PasswordResetConfirmView):
 
     def form_valid(self, form):
         response = super().form_valid(form)
+        self.user.confirm_email()  # They opened a link we sent there, which proves it too.
         limits.forget_login(self.user.email, limits.visitor_ip(self.request))  # So they can log in straight away.
         return response

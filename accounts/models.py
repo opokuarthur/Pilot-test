@@ -1,5 +1,6 @@
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.db import models
+from django.utils import timezone
 
 
 def clean_email(email):
@@ -39,6 +40,8 @@ class User(AbstractUser):
     username = None
     email = models.EmailField("email address", unique=True)
     phone = models.CharField("phone number", max_length=20, blank=True)
+    # Empty until they open the link we emailed. See confirm.py.
+    email_confirmed_at = models.DateTimeField("email confirmed", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = []
@@ -48,6 +51,11 @@ class User(AbstractUser):
     def save(self, *args, **kwargs):
         self.email = clean_email(self.email)
         super().save(*args, **kwargs)
+
+    def confirm_email(self):
+        if not self.email_confirmed_at:
+            self.email_confirmed_at = timezone.now()
+            self.save(update_fields=["email_confirmed_at"])
 
     def __str__(self):
         return self.email

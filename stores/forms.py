@@ -81,7 +81,9 @@ class StoreForm(StoreCreateForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["email_alerts"].help_text = f"We send them to {self.instance.owner.email}."
+        owner = self.instance.owner
+        when = "" if owner.email_confirmed_at else " once you've confirmed it"
+        self.fields["email_alerts"].help_text = f"We send them to {owner.email}{when}."
 
     def clean_momo_number(self):
         number = self.cleaned_data["momo_number"]

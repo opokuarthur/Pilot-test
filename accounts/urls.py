@@ -14,6 +14,9 @@ urlpatterns = [
         ),
         name="login",
     ),
+    path("account/email/", views.email_change, name="email_change"),
+    path("account/email/send/", views.email_send, name="email_send"),
+    path("account/email/confirm/<str:token>/", views.email_confirm, name="email_confirm"),
     path("logout/", auth.LogoutView.as_view(), name="logout"),
     # Django checks the reset links for us: each one works once and then expires.
     path(

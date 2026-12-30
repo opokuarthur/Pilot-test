@@ -2,13 +2,14 @@ from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase
 from django.urls import get_resolver, reverse
+from django.utils import timezone
 
 from stores.models import RESERVED_SLUGS, DeliveryZone, Store
 from stores.phones import clean_phone
 
 
 def make_store(name="Ama Fashion", email="ama@example.com"):
-    owner = get_user_model().objects.create_user(email, "a-long-password")
+    owner = get_user_model().objects.create_user(email, "a-long-password", email_confirmed_at=timezone.now())
     return Store.objects.create(owner=owner, name=name, whatsapp="+233555550142")
 
 

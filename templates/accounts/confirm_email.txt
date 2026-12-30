@@ -1,0 +1,10 @@
+{% autoescape off %}Hello,
+
+Someone opened a TapnBuy account with {{ email }}. If it was you, confirm your email here:
+
+{{ link }}
+
+The link works for 3 days. Once you've confirmed, we'll email you when an order comes in.
+
+If it wasn't you, ignore this email. We won't send order alerts to this address.
+{% endautoescape %}

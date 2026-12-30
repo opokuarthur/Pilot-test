@@ -49,3 +49,28 @@ class LoginForm(LimitedLogin, AuthenticationForm):
         **AuthenticationForm.error_messages,
         "invalid_login": "That email and password don't match. Please try again.",
     }
+
+
+class EmailChangeForm(forms.ModelForm):
+    """For fixing a typing mistake. It asks for the password, because whoever owns the email can take the account."""
+
+    password = forms.CharField(
+        label="your password", strip=False, widget=forms.PasswordInput(attrs={"autocomplete": "current-password"})
+    )
+
+    class Meta:
+        model = User
+        fields = ["email"]
+        labels = {"email": "new email address"}
+        widgets = {"email": forms.EmailInput(attrs={"autocomplete": "email"})}
+        error_messages = {"email": {"unique": "This email already has an account."}}
+
+    def clean_email(self):
+        return clean_email(self.cleaned_data["email"])
+
+    def clean_password(self):
+        if not limits.allow("email change", self.instance.pk, most=10, within=limits.HOUR):
+            raise forms.ValidationError("Too many tries. Please wait an hour.")
+        if not self.instance.check_password(self.cleaned_data["password"]):
+            raise forms.ValidationError("That isn't your password.")
+        return ""
