@@ -22,7 +22,7 @@
     {% elif offer.status == "waiting" %}
       <h1>Waiting for {{ store.name }}</h1>
       <p>You asked for <b>{{ offer.asked|cedis }}</b>. Their answer will show here, so come back to this page. The shop will also show you the way back in this browser.</p>
-      <a class="btn shop wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a>
+      {% if contacts %}{% include "storefront/tell.html" %}{% endif %}
     {% elif offer.status == "accepted" %}
       <h1>Good news, here's your price</h1>
       <p class="deal">{{ offer.price|cedis }}{% if offer.price < item.price %} <s class="mute">{{ item.price|cedis }}</s>{% endif %}</p>

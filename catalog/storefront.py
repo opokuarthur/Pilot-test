@@ -15,7 +15,6 @@ from orders.yours import find_yours
 from stores.access import vendor_page
 from stores.forms import LookForm
 from stores.models import Store
-from stores.phones import whatsapp_link
 from stores.themes import THEMES
 
 from .models import Item, ItemSize, LinkTap, find_public_item
@@ -193,7 +192,7 @@ def item_page(request, store_slug, item_slug):
             "rating": rating(item.reviews),
             "link": link,
             "photo_url": request.build_absolute_uri(item.photo.url),
-            "whatsapp_url": whatsapp_link(item.store.whatsapp, hello),
+            "contacts": item.store.contacts(hello),
         },
     )
 

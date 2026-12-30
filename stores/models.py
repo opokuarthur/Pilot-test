@@ -9,7 +9,8 @@ from django.utils.functional import cached_property
 from django.utils.text import slugify
 
 from .colours import text_on
-from .socials import SOCIALS
+from .phones import whatsapp_link
+from .socials import CHATS, SOCIALS
 from .themes import DEFAULT_THEME, THEME_CHOICES
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
@@ -69,7 +70,7 @@ class Store(models.Model):
         default="#153d30",
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Choose a colour.")],
     )
-    whatsapp = models.CharField("WhatsApp number", max_length=20)
+    whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
     # Names only, such as "ama.fashion". See socials.py.
     instagram = models.CharField("Instagram", max_length=60, blank=True)
     tiktok = models.CharField("TikTok", max_length=60, blank=True)
@@ -113,6 +114,23 @@ class Store(models.Model):
     def momo(self):
         """Where customers send their money."""
         return self.momo_network, self.momo_number, self.momo_name
+
+    def contacts(self, message=""):
+        """
+        Every way to message this shop, with the apps the vendor uses most at the front. Only WhatsApp
+        can type the message for the customer.
+        """
+        ways = [
+            {**each, "url": CHATS.get(each["app"], each["url"]).format(each["name"]), "profile": each["url"],
+             "is_chat": each["app"] in CHATS}
+            for each in self.socials
+        ]  # fmt: skip
+        if self.whatsapp:
+            ways.insert(0, {
+                "app": "whatsapp", "label": "WhatsApp", "name": "", "url": whatsapp_link(self.whatsapp, message),
+                "profile": "", "is_chat": True, "active": "whatsapp" in self.most_active,
+            })  # fmt: skip
+        return sorted(ways, key=lambda way: not way["active"])
 
     @property
     def socials(self):

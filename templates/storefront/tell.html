@@ -1,0 +1,8 @@
+{% load static %}{# Needs "contacts" and the "message" to send. WhatsApp types it for them. #}
+<div class="tell">{% for way in contacts %}<a class="btn {% if forloop.first %}shop{% else %}second{% endif %}" href="{{ way.url }}" target="_blank" rel="noopener nofollow">{% include "includes/icon.html" with name=way.app %}{% if forloop.first %}Tell them on {% endif %}{{ way.label }}</a>{% endfor %}</div>
+{% if contacts|length > 1 or contacts.0.app != "whatsapp" %}
+  <div class="tell-words"><label class="mute small" for="tell-words">{% if store.whatsapp %}WhatsApp types this for you. On the others, copy it and paste it in the chat.{% else %}Copy this, then paste it in the chat.{% endif %}</label>
+    <textarea id="tell-words" rows="4" readonly>{{ message }}</textarea>
+    <button class="btn second wide" type="button" data-copy="tell-words">Copy the message</button></div>
+  <script src="{% static 'js/copy.js' %}"></script>
+{% endif %}

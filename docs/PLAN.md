@@ -79,6 +79,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **The Sales page compares only like with like.** The time before is the same number of days, up to the same time of
   day, and a shop that's too young for that isn't compared. Tips and percentages need enough orders behind them
   (`orders/advice.py`, `orders/reports.py`), so a new vendor never gets a guess that looks like a fact.
+- **Customers message a shop on any app it uses.** Instagram and Facebook have links that open a chat. Snapchat, TikTok
+  and X don't, so those open the vendor's profile. A shop needs at least one way to be reached, and it needn't be WhatsApp.
 - **`config/tests/test_attacks.py` tries every vendor page from another shop's account.** A new page is included by itself.
 - **Limits live in the database** (`accounts/limits.py`), so they need no extra service and survive a restart. Those
   by internet address are generous, because many phones on one mobile network can share an address.

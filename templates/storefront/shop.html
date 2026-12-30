@@ -22,7 +22,7 @@
         {% if store.zones.all %}<li>{% include "includes/icon.html" with name="delivery" %}Delivery to your area</li>{% endif %}
         {% if can_bargain %}<li>{% include "includes/icon.html" with name="items" %}Ask for a better price</li>{% endif %}
         {% if one_offs %}<li>{% include "includes/icon.html" with name="done" %}Mostly one of each</li>{% endif %}
-        {% if store.whatsapp %}<li>{% include "includes/icon.html" with name="chat" %}Chat on WhatsApp</li>{% endif %}
+        {% with ways=store.contacts %}{% if ways %}<li>{% include "includes/icon.html" with name="chat" %}<a href="#contact">Message us on {{ ways.0.label }}{% if ways|length == 2 %} or {{ ways.1.label }}{% elif ways|length > 2 %}, {{ ways.1.label }} and more{% endif %}</a></li>{% endif %}{% endwith %}
       </ul>
     {% endif %}
     <section id="items">

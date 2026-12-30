@@ -9,7 +9,6 @@ from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
 from orders.yours import remember
 from shoppers.signin import details as known_details
-from stores.phones import whatsapp_link
 
 from . import services
 from .forms import AskForm
@@ -39,7 +38,7 @@ def offer_page(request, token):
     item, link = offer.item, request.build_absolute_uri(offer.get_absolute_url())
     message = (
         f"Hello {offer.store.name}, I sent a price request for the {item.name}. "
-        f"It's {cedis(item.price)} and I'm asking for {cedis(offer.asked)}. - {offer.name}"
+        f"It's {cedis(item.price)} and I'm asking for {cedis(offer.asked)}. - {offer.name}\n{link}"
     )
     context = {
         "store": offer.store,
@@ -48,7 +47,8 @@ def offer_page(request, token):
         "size": offer.item_size,
         "available": item.is_published and offer.item_size.stock > 0,
         "link": link,
-        "whatsapp_url": whatsapp_link(offer.store.whatsapp, message),
+        "contacts": offer.store.contacts(message),
+        "message": message,
     }
     return render(request, "offers/offer.html", context)
 

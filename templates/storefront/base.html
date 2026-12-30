@@ -13,8 +13,7 @@
       <div>
         <a href="{{ store.get_absolute_url }}#items">All items</a>
         {% if not store.is_sample %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% if not store.is_preview %}<a href="{% url 'shopper_account' %}">{% if shopper %}My account{% else %}Sign in{% endif %}</a>{% endif %}{% endif %}
-        <a href="#contact">Contact</a>
-        {% if store.whatsapp %}<a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat on WhatsApp</a>{% endif %}
+        <a href="#contact">Message the shop</a>
         <a href="{{ vendor_url }}{% url 'home' %}" target="_top">Open your own shop</a>
       </div>
     </details>
@@ -23,14 +22,14 @@
     <div class="shop-icons">
       {% if not store.is_sample and not store.is_preview %}{% basket_count store as in_basket %}<a class="icon-btn basket" href="{% url 'basket' store.slug %}" aria-label="Your basket{% if in_basket %}, {{ in_basket }} item{{ in_basket|pluralize }}{% endif %}">{% include "includes/icon.html" with name="orders" %}{% if in_basket %}<b aria-hidden="true">{{ in_basket }}</b>{% endif %}</a>{% endif %}
       {% if not store.is_small %}<a class="icon-btn" href="{{ store.get_absolute_url }}#search" aria-label="Search this shop">{% include "includes/icon.html" with name="search" %}</a>{% endif %}
-      {% if store.whatsapp %}<a class="icon-btn" href="https://wa.me/{{ store.whatsapp|cut:'+' }}" aria-label="Chat on WhatsApp">{% include "includes/icon.html" with name="chat" %}</a>{% endif %}
+      {% if store.contacts %}<a class="icon-btn" href="#contact" aria-label="Message the shop">{% include "includes/icon.html" with name="chat" %}</a>{% endif %}
     </div>
   </header>
   {% if store.yours %}{% with newest=store.yours.0 %}<p class="yours">{% if newest.open %}<span><b>{{ newest.name }}</b>: {{ newest.status }}</span> <a href="{{ newest.url }}">Open</a>{% if store.yours|length > 1 %} <a href="{% url 'my_orders' store.slug %}">See all</a>{% endif %}{% else %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% endif %}</p>{% endwith %}{% endif %}
   {% block content %}{% endblock %}
   <div id="contact">
     {% include "storefront/socials.html" %}
-    <footer class="foot"><b>{{ store.name }}</b>{% if store.whatsapp %}<p><a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat on WhatsApp</a></p>{% endif %}{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}{% if store.is_sample %}<p>This is a sample shop, made to show the {{ store.look|capfirst }} theme. <a href="{% url 'theme_page' store.look %}" target="_top">Back to the theme</a></p>{% else %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with TapnBuy</a></p>{% endif %}</footer>
+    <footer class="foot"><b>{{ store.name }}</b>{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}{% if store.is_sample %}<p>This is a sample shop, made to show the {{ store.look|capfirst }} theme. <a href="{% url 'theme_page' store.look %}" target="_top">Back to the theme</a></p>{% else %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with TapnBuy</a></p>{% endif %}</footer>
   </div>
 </div>
 {% endblock %}

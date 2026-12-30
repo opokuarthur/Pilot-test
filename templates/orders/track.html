@@ -8,12 +8,11 @@
   <main class="page narrow">
     {% if order.status == "new" %}
       <h1>Thank you, your order is in</h1>
-      <p>Send it to {{ store.name }} on WhatsApp so they see it right away.</p>
-      <p><a class="btn shop wide" href="{{ whatsapp_url }}">Tell the seller on WhatsApp</a></p>
+      {% if contacts %}<p>Tell {{ store.name }} so they see it right away.</p>{% include "storefront/tell.html" %}{% endif %}
     {% elif order.status == "cancelled" %}
       <h1>This order was cancelled</h1>
       <p>If you don't know why, message {{ store.name }}.</p>
-      <p><a class="btn second wide" href="{{ whatsapp_url }}">Message the seller</a></p>
+      <p><a class="btn second wide" href="#contact">Message the seller</a></p>
     {% elif order.status == "returned" %}
       <h1>You returned this order</h1>
     {% else %}
@@ -59,6 +58,6 @@
     <section class="box"><h2>What you ordered</h2>{% include "orders/lines.html" with lines=order.lines.all %}</section>
     {% include "shoppers/nudge.html" %}
     <p class="mute">Keep this page's link. It is private, and it's how you follow your order.</p>
-    {% if order.status != "new" and order.status != "cancelled" %}<p><a href="{{ whatsapp_url }}">Message the seller on WhatsApp</a></p>{% endif %}
+    {% if order.status != "new" and order.status != "cancelled" %}<p><a href="#contact">Message the seller</a></p>{% endif %}
   </main>
 {% endblock %}

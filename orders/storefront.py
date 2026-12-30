@@ -14,7 +14,6 @@ from offers.models import PriceRequest
 from shoppers.signin import details as known_details
 from shoppers.signin import keep_details
 from stores.models import Store
-from stores.phones import whatsapp_link
 
 from . import basket
 from .forms import BasketCheckoutForm, CheckoutForm, ReviewForm
@@ -175,7 +174,8 @@ def _track(request, order, form=None):
         "steps": [{"label": step.label, "done": steps.index(step) <= steps.index(order.status)} for step in steps]
         if order.status in steps
         else [],
-        "whatsapp_url": whatsapp_link(order.store.whatsapp, message),
+        "contacts": order.store.contacts(message),
+        "message": message,
         "review": getattr(order, "review", None),
         "review_form": form or ReviewForm(),
         "is_own_shop": is_vendor(request, order.store),

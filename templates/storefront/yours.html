@@ -8,7 +8,7 @@
     <h1>Your orders and requests</h1>
     {% include "storefront/yours_rows.html" %}
     {% include "shoppers/nudge.html" %}
-    {% if not shopper %}<p class="mute">We only know the ones you opened in this browser. If you ordered on another phone or inside an app such as Instagram, open your private link there{% if store.whatsapp %}, or <a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">message the seller</a>{% endif %}.</p>{% endif %}
+    {% if not shopper %}<p class="mute">We only know the ones you opened in this browser. If you ordered on another phone or inside an app such as Instagram, open your private link there{% if store.contacts %}, or <a href="#contact">message the seller</a>{% endif %}.</p>{% endif %}
     <p><a href="{% url 'all_orders' %}">Your orders at every shop</a></p>
     <a class="btn second wide" href="{{ store.get_absolute_url }}">Back to the shop</a>
   </main>

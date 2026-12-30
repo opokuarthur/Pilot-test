@@ -21,5 +21,5 @@ def clean_phone(value):
 
 
 def whatsapp_link(number, message):
-    """A link that opens a WhatsApp chat with the message already typed."""
-    return f"https://wa.me/{number.lstrip('+')}?text={quote(message)}"
+    """A link that opens a WhatsApp chat with the message already typed, if there is one."""
+    return f"https://wa.me/{number.lstrip('+')}" + (f"?text={quote(message)}" if message else "")

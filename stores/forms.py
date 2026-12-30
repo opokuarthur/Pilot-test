@@ -21,15 +21,15 @@ class StoreCreateForm(forms.ModelForm):
     class Meta:
         model = Store
         fields = ["name", "whatsapp", *SOCIALS, "most_active", "is_listed"]
-        widgets = {"whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel"})}
+        widgets = {"whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "055 555 0142"})}
         help_texts = {
             "name": "Your shop address is made from this name and stays the same afterwards.",
-            "whatsapp": "Customers will use this to message you.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
 
     def clean_whatsapp(self):
-        return clean_phone(self.cleaned_data["whatsapp"])
+        number = self.cleaned_data["whatsapp"]
+        return clean_phone(number) if number else ""
 
     def clean(self):
         data = super().clean()
@@ -41,6 +41,11 @@ class StoreCreateForm(forms.ModelForm):
             else:
                 if app in data.get("most_active", []) and not data[app] and app not in self.errors:
                     self.add_error(app, f"You ticked {label}. Add your {label} name too.")
+        if not data.get("whatsapp") and "whatsapp" not in self.errors:
+            if "whatsapp" in data.get("most_active", []):
+                self.add_error("whatsapp", "You ticked WhatsApp. Add your number too.")
+            elif not any(data.get(app) or app in self.errors for app in SOCIALS):
+                self.add_error("most_active", "Add at least one, so your customers can reach you.")
         return data
 
     def __init__(self, *args, **kwargs):
@@ -53,14 +58,14 @@ class StoreCreateForm(forms.ModelForm):
 
     @property
     def plain_fields(self):
-        return [field for field in self if field.name not in SOCIALS and field.name != "most_active"]
+        return [field for field in self if field.name not in ("whatsapp", "most_active", *SOCIALS)]
 
     @property
     def social_rows(self):
         """Each app's box and its "most active" tick, side by side."""
         ticked = self["most_active"].value() or []
         return [
-            {"app": app, "label": label, "field": self[app] if app in SOCIALS else None, "ticked": app in ticked}
+            {"app": app, "label": label, "field": self[app], "ticked": app in ticked}
             for app, label in ACTIVE_CHOICES
         ]
 
@@ -75,7 +80,6 @@ class StoreForm(StoreCreateForm):
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
-            "whatsapp": "Customers will use this to message you.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
 

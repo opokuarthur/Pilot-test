@@ -4,6 +4,8 @@ from django.urls import reverse
 
 from catalog.tests.helpers import make_item
 from config.addresses import full_address
+from offers.tests.test_offers import ask
+from orders.tests.helpers import order
 from stores.models import Store
 from stores.socials import clean_handle
 
@@ -19,6 +21,8 @@ class HandleTests(SimpleTestCase):
             ("snapchat", "https://www.snapchat.com/add/ama-gh?share_id=1", "ama-gh"),
             ("facebook", "https://m.facebook.com/profile.php?id=1000123", "1000123"),
             ("x", "https://twitter.com/ama", "ama"),
+            ("instagram", "https://ig.me/m/ama.fashion", "ama.fashion"),
+            ("facebook", "https://m.me/ama.gh?ref=1", "ama.gh"),
         ]:
             with self.subTest(typed=typed):
                 self.assertEqual(clean_handle(app, typed), saved)
@@ -61,8 +65,34 @@ class SocialsTests(TestCase):
         self.assertContains(page, "Most active here", count=1)
         self.assertLess(page.content.index(b"ama_tok"), page.content.index(b"ama.fashion/"))
 
-    def test_nothing_is_shown_without_accounts(self):
-        self.assertNotContains(self.shop(), "Find Ama Fashion on")
+    def test_customers_choose_where_to_message(self):
+        item = make_item(self.store)
+        self.save(instagram="ama.fashion", facebook="amagh", snapchat="amasnap", most_active=["instagram"])
+        placed = order(item)
+        links = ["https://ig.me/m/ama.fashion", "https://m.me/amagh", "https://www.snapchat.com/add/amasnap", "https://wa.me/233555550142"]
+        for url in ["/ama-fashion/", item.get_absolute_url(), placed.get_absolute_url(), ask(item).get_absolute_url()]:
+            with self.subTest(url):
+                page = self.client.get(url)
+                for link in links:
+                    self.assertContains(page, link)
+                self.assertLess(page.content.index(b"ig.me"), page.content.index(b"wa.me"))
+        page = self.client.get(placed.get_absolute_url())
+        self.assertContains(page, "Tell them on Instagram")
+        self.assertContains(page, "Copy the message")
+
+    def test_whatsapp_is_not_needed(self):
+        self.save(whatsapp="", tiktok="ama")
+        self.store.refresh_from_db()
+        self.assertEqual((self.store.whatsapp, self.store.tiktok), ("", "ama"))
+        item = make_item(self.store)
+        for url in ["/ama-fashion/", item.get_absolute_url(), order(item).get_absolute_url(), ask(item).get_absolute_url()]:
+            page = self.client.get(url)
+            self.assertContains(page, "https://www.tiktok.com/@ama")
+            self.assertNotContains(page, "wa.me")
+
+    def test_there_must_be_one_way_to_reach_them(self):
+        self.assertContains(self.save(whatsapp=""), "Add at least one")
+        self.assertContains(self.save(whatsapp="", x="ama", most_active=["whatsapp"]), "Add your number too")
 
     def test_ticking_an_app_without_a_name_is_refused(self):
         self.assertContains(self.save(most_active=["snapchat"]), "Add your Snapchat name too.")
