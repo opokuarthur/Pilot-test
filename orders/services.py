@@ -87,7 +87,7 @@ def place_basket(
 
     # Locking the store makes order numbers count up without gaps or repeats.
     store = Store.objects.select_for_update().get(pk=store.pk)
-    customer, _ = Customer.objects.get_or_create(store=store, phone=phone, defaults={"name": name})
+    customer = _find_customer(store, phone, name)
     # Stops one person from tying up all the stock with orders that aren't real.
     if customer.orders.filter(status=Order.Status.NEW).count() >= MAX_WAITING_ORDERS:
         raise CannotOrder("You have several orders waiting already. Please message the seller first.")
@@ -123,6 +123,15 @@ def place_basket(
     return order
 
 
+def _find_customer(store, phone, name):
+    """The same phone is the same customer. Call it only while the store is locked."""
+    customer, _ = Customer.objects.get_or_create(store=store, phone=phone, defaults={"name": name})
+    if name and not customer.name:  # The vendor once added an order with only a phone number.
+        customer.name = name
+        customer.save(update_fields=["name"])
+    return customer
+
+
 def _next_number(store):
     """Call it only while the store is locked."""
     return (store.orders.aggregate(last=Max("number"))["last"] or 1000) + 1
@@ -155,7 +164,7 @@ def add_order(
     store = Store.objects.select_for_update().get(pk=store.pk)
     customer = None
     if phone:
-        customer, _ = Customer.objects.get_or_create(store=store, phone=phone, defaults={"name": customer_name})
+        customer = _find_customer(store, phone, customer_name)
     order = Order.objects.create(
         store=store,
         customer=customer,

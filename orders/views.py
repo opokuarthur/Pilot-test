@@ -13,6 +13,8 @@ from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
 from . import reports, services
+from .customers import SORTS, find_customers
+from .customers import search as search_customers
 from .forms import AddOrderForm, ReturnForm
 from .models import Order, OrderItem
 
@@ -54,6 +56,42 @@ def _search(orders, words):
         # Phones are saved as +233555550142, but people type 055 555 0142.
         match |= Q(customer__phone__contains=digits.removeprefix("0"))
     return orders.filter(match)
+
+
+@vendor_page
+def customers(request):
+    sort = request.GET.get("sort")
+    sort = sort if sort in SORTS else "latest"
+    search = request.GET.get("q", "")[:80].strip()
+    found = find_customers(request.store).filter(last_order__isnull=False)
+    if search:
+        found = search_customers(found, search)
+    total, owing = found.count(), found.filter(owes__gt=0)
+    counts = {"latest": total, "most": total, "owing": owing.count()}
+    if sort == "owing":
+        found = owing
+    context = {
+        "page": Paginator(found.order_by(SORTS[sort][1], "-last_order", "-pk"), 30).get_page(request.GET.get("page")),
+        "tabs": [{"key": key, "label": label, "count": counts[key]} for key, (label, _) in SORTS.items()],
+        "sort": sort,
+        "search": search,
+        "total": total,
+        "no_phone": request.store.orders.filter(customer=None).exclude(status__in=reports.NOT_COUNTED).count(),
+    }
+    return render(request, "orders/customers.html", context)
+
+
+@vendor_page
+def customer_detail(request, pk):
+    customer = get_object_or_404(find_customers(request.store), pk=pk)
+    orders = customer.orders.prefetch_related("lines__item")
+    first_name = f" {customer.name.split()[0]}" if customer.name.strip() else ""
+    context = {
+        "customer": customer,
+        "page": Paginator(orders, 20).get_page(request.GET.get("page")),
+        "whatsapp_url": whatsapp_link(customer.phone, f"Hello{first_name}, this is {request.store.name}. "),
+    }
+    return render(request, "orders/customer.html", context)
 
 
 @vendor_page

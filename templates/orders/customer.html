@@ -1,0 +1,20 @@
+{% extends "stores/base.html" %}
+{% load money phone %}
+
+{% block title %}{{ customer.name|default:"Customer" }}{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'customers' %}">Back to customers</a></p>
+  <h1>{{ customer.name|default:"No name" }}</h1>
+  <p class="mute"><a href="tel:{{ customer.phone }}">{{ customer.phone|local_phone }}</a>{% if customer.first_order %}, buying from you since {{ customer.first_order|date:"j M Y" }}{% endif %}</p>
+  <div class="actions"><a class="btn" href="{{ whatsapp_url }}">Message on WhatsApp</a></div>
+  <dl class="figures after">
+    <div><dt>Bought for</dt><dd>{{ customer.spent|cedis }}</dd></div>
+    <div><dt>Orders</dt><dd>{{ customer.order_count }}</dd></div>
+    <div><dt>Still owes</dt><dd>{{ customer.owes|cedis }}</dd></div>
+    <div><dt>Last order</dt><dd>{% if customer.last_order %}{{ customer.last_order|date:"j M Y" }}{% else %}None yet{% endif %}</dd></div>
+  </dl>
+  <section class="box"><h2>Their orders</h2><ul class="rows">{% for order in page %}{% include "orders/row.html" %}{% endfor %}</ul></section>
+  {% include "includes/pages.html" %}
+  <p class="mute">New and cancelled orders are listed but not counted above. “Bought for” leaves out delivery and anything returned. “Still owes” includes delivery.</p>
+{% endblock %}

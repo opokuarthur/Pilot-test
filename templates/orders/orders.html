@@ -4,6 +4,7 @@
 
 {% block content %}
   <div class="line heading"><h1>Orders</h1><a class="btn" href="{% url 'order_add' %}">{% include "includes/icon.html" with name="plus" %}Add an order</a></div>
+  <p><a href="{% url 'customers' %}">See your customers</a></p>
   {% if tabs.0.count or search %}
     <form class="search" role="search">{% if show != "all" %}<input type="hidden" name="show" value="{{ show }}">{% endif %}<input type="search" name="q" value="{{ search }}" placeholder="Name, phone, item or order number" aria-label="Search your orders"><button class="btn">Search</button></form>
     <nav class="tabs" aria-label="Orders">

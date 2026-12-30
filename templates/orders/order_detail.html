@@ -22,7 +22,7 @@
       {% if order.is_paid %}<button class="btn second">Mark as not paid</button>{% else %}<button class="btn second" name="paid" value="yes">Mark as paid</button>{% endif %}</form>{% endif %}
   </section>
   <section class="box"><h2>{% if order.address %}Send to{% else %}Customer{% endif %}</h2>
-    <p><b>{{ order.name }}</b>{% if order.customer %}<br><a href="tel:{{ order.customer.phone }}">{{ order.customer.phone|local_phone }}</a>{% endif %}<br>{% if order.zone_name %}{{ order.zone_name }}<br>{% endif %}{{ order.address }}</p>
+    <p><b>{% if order.customer %}<a href="{% url 'customer_detail' order.customer.pk %}">{{ order.name|default:"This customer" }}</a>{% else %}{{ order.name }}{% endif %}</b>{% if order.customer %}<br><a href="tel:{{ order.customer.phone }}">{{ order.customer.phone|local_phone }}</a>{% endif %}<br>{% if order.zone_name %}{{ order.zone_name }}<br>{% endif %}{{ order.address }}</p>
     {% if order.note %}<p>Message: {{ order.note }}</p>{% endif %}
   </section>
   <section class="box"><h2>Items</h2>{% include "orders/lines.html" %}</section>

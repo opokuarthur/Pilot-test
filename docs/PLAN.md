@@ -51,6 +51,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **Reviews come only from real orders,** one each, after completion. Orders added by hand don't count, and a vendor can't
   hide a bad review. Only we can, in the admin.
 - **Shop all shows only shops that chose to be listed.** The rest stay private to people with their link.
+- **Customers follows the same rules as Sales,** so the two always agree. Someone shows up once the vendor confirms an
+  order, so fake orders never fill the list. A phone number is what makes two orders the same person.
 - **Alert emails leave out the customer's details,** because we don't check that a vendor typed their email correctly.
   They are sent after the order is saved, so an email problem never costs a vendor an order.
 - **Orders added by hand are always marked.** They count in every total, but we only have the seller's word for them, so

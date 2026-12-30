@@ -1,0 +1,29 @@
+{% extends "stores/base.html" %}
+{% load money phone %}
+
+{% block title %}Customers{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'orders' %}">Back to orders</a></p>
+  <h1>Customers</h1>
+  {% if total or search %}
+    <form class="search" role="search">{% if sort != "latest" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}<input type="search" name="q" value="{{ search }}" placeholder="Name or phone" aria-label="Search your customers"><button class="btn">Search</button></form>
+    <nav class="tabs" aria-label="Customers">
+      {% for tab in tabs %}<a href="{% querystring sort=tab.key page=None %}" {% if tab.key == sort %}aria-current="true"{% endif %}>{{ tab.label }} <span class="mute">{{ tab.count }}</span></a>{% endfor %}
+    </nav>
+  {% endif %}
+  <section class="box">
+    <ul class="rows">
+      {% for customer in page %}
+        <li>
+          <a class="mini" href="{% url 'customer_detail' customer.pk %}"><span><b>{{ customer.name|default:"No name" }}</b><br><span class="mute small">{{ customer.phone|local_phone }}<br>Last order {{ customer.last_order|date:"j M Y" }}</span></span></a>
+          <span class="amount">{{ customer.spent|cedis }}<br><span class="mute small">{{ customer.order_count }} order{{ customer.order_count|pluralize }}</span>{% if customer.owes %}<br><span class="status unpaid">Owes {{ customer.owes|cedis }}</span>{% endif %}</span>
+        </li>
+      {% empty %}{% if search %}<li>Nobody matches here. <a href="{% url 'customers' %}">See all your customers</a></li>
+      {% elif sort == "owing" %}<li>Nobody owes you anything.</li>
+      {% else %}<li>No customers yet. People show up here once you confirm their first order.</li>{% endif %}{% endfor %}
+    </ul>
+  </section>
+  {% include "includes/pages.html" with back="Back" more="Next" %}
+  <p class="mute">Amounts leave out delivery and anything returned. “Owes” includes delivery.{% if no_phone %} {{ no_phone }} order{{ no_phone|pluralize:" you added has,s you added have" }} no phone number, so we can't tell who bought.{% endif %}</p>
+{% endblock %}
