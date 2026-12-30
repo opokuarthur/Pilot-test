@@ -6,11 +6,13 @@ from django.views.decorators.cache import never_cache
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
 from offers.models import PriceRequest
+from stores.models import Store
 from stores.phones import whatsapp_link
 
 from .forms import CheckoutForm
 from .models import Order
 from .services import CannotOrder, place_order
+from .yours import find_yours, remember
 
 
 @never_cache
@@ -60,6 +62,7 @@ def _checkout(request, item, size, app, offer=None):
 @never_cache
 def order_track(request, token):
     order = get_object_or_404(Order.objects.select_related("store").prefetch_related("lines__item"), token=token)
+    remember(request, order)
     link = request.build_absolute_uri(order.get_absolute_url())
     lines = ", ".join(f"{line.quantity} x {line.name} ({line.size})" for line in order.lines.all())
     message = f"Hello {order.store.name}, I just ordered {lines}. Order {order.number}, {cedis(order.total)}.\n{link}"
@@ -73,3 +76,10 @@ def order_track(request, token):
         "whatsapp_url": whatsapp_link(order.store.whatsapp, message),
     }
     return render(request, "orders/track.html", context)
+
+
+@never_cache
+def my_orders(request, store_slug):
+    """Everything this browser ordered or asked for at one shop."""
+    store = get_object_or_404(Store, slug=store_slug)
+    return render(request, "storefront/yours.html", {"store": store, "yours": find_yours(request, store)})

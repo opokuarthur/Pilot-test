@@ -6,6 +6,7 @@ from django.views.decorators.http import require_POST
 
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
+from orders.yours import remember
 from stores.phones import whatsapp_link
 
 from . import services
@@ -32,6 +33,7 @@ def ask(request, store_slug, item_slug):
 @never_cache
 def offer_page(request, token):
     offer = get_object_or_404(PriceRequest.objects.select_related("store", "item", "item_size", "order"), token=token)
+    remember(request, offer)
     item, link = offer.item, request.build_absolute_uri(offer.get_absolute_url())
     message = (
         f"Hello {offer.store.name}, I sent a price request for the {item.name}. "

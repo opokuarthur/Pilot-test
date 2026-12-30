@@ -10,6 +10,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from orders.yours import find_yours
 from stores.access import vendor_page
 from stores.forms import LookForm
 from stores.models import Store
@@ -69,6 +70,7 @@ def shop_page(request, store_slug):
         return redirect(store.get_absolute_url() + remember_vendor(request, store))
     find_source(request, store)  # Remembers the app while they look around.
     try_on(request, store)
+    store.yours = find_yours(request, store)
     return _draw_shop(request, store)
 
 
@@ -135,6 +137,7 @@ def item_page(request, store_slug, item_slug):
     if is_preview(request):
         return redirect(item.get_absolute_url() + remember_vendor(request, item.store))
     try_on(request, item.store)
+    item.store.yours = find_yours(request, item.store)
     app = find_source(request, item.store)
     _count_view(request, item, app)
 

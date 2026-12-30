@@ -29,6 +29,7 @@ urlpatterns = [
     path("offer/<slug:token>/take/", bargaining.offer_take, name="offer_take"),
     path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
+    path("orders/<slug:store_slug>/", ordering.my_orders, name="my_orders"),
     path("admin/", admin.site.urls),
     path("photo/<path:name>", photo, name="photo"),
     # Shows uploaded photos on your own computer. Does nothing when DEBUG is off.

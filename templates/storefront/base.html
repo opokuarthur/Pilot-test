@@ -12,6 +12,7 @@
       <summary class="icon-btn" aria-label="Menu">{% include "includes/icon.html" with name="menu" %}</summary>
       <div>
         <a href="{{ store.get_absolute_url }}#items">All items</a>
+        {% if not store.is_sample %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% endif %}
         <a href="#contact">Contact</a>
         {% if store.whatsapp %}<a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat on WhatsApp</a>{% endif %}
         <a href="{{ vendor_url }}{% url 'home' %}" target="_top">Open your own shop</a>
@@ -24,6 +25,7 @@
       {% if store.whatsapp %}<a class="icon-btn" href="https://wa.me/{{ store.whatsapp|cut:'+' }}" aria-label="Chat on WhatsApp">{% include "includes/icon.html" with name="chat" %}</a>{% endif %}
     </div>
   </header>
+  {% if store.yours %}{% with newest=store.yours.0 %}<p class="yours">{% if newest.open %}<span><b>{{ newest.name }}</b>: {{ newest.status }}</span> <a href="{{ newest.url }}">Open</a>{% if store.yours|length > 1 %} <a href="{% url 'my_orders' store.slug %}">See all</a>{% endif %}{% else %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% endif %}</p>{% endwith %}{% endif %}
   {% block content %}{% endblock %}
   <div id="contact">
     {% include "storefront/socials.html" %}
