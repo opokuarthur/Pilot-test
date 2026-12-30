@@ -5,6 +5,7 @@
 {% block content %}
   <div class="narrow">
     <h1>Set up your shop</h1>
+    {% include "includes/messages.html" %}
     <form method="post" data-loading="Creating your shop">
       {% csrf_token %}
       {% include "stores/form.html" %}

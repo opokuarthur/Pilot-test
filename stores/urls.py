@@ -8,6 +8,7 @@ urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("new-store/", views.store_create, name="store_create"),
     path("store/", views.store_edit, name="store_edit"),
+    path("store/delete/", views.store_delete, name="store_delete"),
     path("theme/", views.theme_edit, name="theme_edit"),
     path("theme/customise/", views.look_edit, name="look_edit"),
     path("theme/preview/", shop_preview, name="shop_preview"),

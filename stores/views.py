@@ -21,6 +21,7 @@ from . import alerts
 from .access import vendor_page
 from .forms import DeliveryZoneForm, LookForm, StoreCreateForm, StoreForm
 from .models import DeliveryZone, Store
+from .services import delete_store
 from .themes import THEMES
 
 
@@ -97,6 +98,31 @@ def store_edit(request):
         # The form has already written the rejected values onto the store in memory.
         request.store.refresh_from_db()
     return render(request, "stores/store_edit.html", {"form": form})
+
+
+def _plain(name):
+    """Phones type a curly ’ where the shop's name may have a straight one, so both count as the same."""
+    return " ".join(name.replace("’", "'").replace("‘", "'").split()).casefold()
+
+
+@vendor_page
+def store_delete(request):
+    """Asks for the shop's name first, because this erases everything."""
+    store = request.store
+    wrong = False
+    if request.method == "POST":
+        if _plain(request.POST.get("typed", "")) == _plain(store.name):
+            delete_store(store)
+            messages.success(request, f"{store.name} is deleted. You can open a new shop here.")
+            return redirect("store_create")
+        wrong = True
+    context = {
+        "wrong": wrong,
+        "items": store.items.count(),
+        "orders": store.orders.count(),
+        "unfinished": store.orders.filter(status__in=["new", "confirmed", "on_the_way"]).count(),
+    }
+    return render(request, "stores/store_delete.html", context)
 
 
 def theme_use(request, theme):

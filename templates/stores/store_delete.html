@@ -1,0 +1,27 @@
+{% extends "stores/base.html" %}
+
+{% block title %}Delete my shop{% endblock %}
+
+{% block content %}
+  <h1>Delete {{ request.store.name }}?</h1>
+  <section class="box">
+    <ul class="tips">
+      <li>Your shop page and every link you've shared stop working at once.</li>
+      <li>We erase your {{ items }} item{{ items|pluralize }} and {{ orders }} order{{ orders|pluralize }}, with your customers, price requests, reviews, sales and profit.</li>
+      {% if unfinished %}<li><b>{{ unfinished }} order{{ unfinished|pluralize:" isn't,s aren't" }} finished.</b> Tell those customers first. They won't be able to open their order page.</li>{% endif %}
+      {% if orders %}<li>To keep a copy, <a href="{% url 'order_download' %}?period=all">download your orders</a> first.</li>{% endif %}
+      <li>Your login stays, so you can open a new shop with another name.</li>
+      <li>You can't undo this.</li>
+    </ul>
+    <form class="after" method="post">
+      {% csrf_token %}
+      <div class="field">
+        <label for="typed">To make sure, type your shop's name: <b>{{ request.store.name }}</b></label>
+        <input id="typed" name="typed" autocomplete="off" required {% if wrong %}aria-invalid="true" aria-describedby="typed-error"{% endif %}>
+        {% if wrong %}<ul class="errorlist" id="typed-error"><li>That isn't the same name. Nothing was deleted.</li></ul>{% endif %}
+      </div>
+      <div class="actions"><button class="btn danger">Delete my shop</button><a class="btn second" href="{% url 'store_edit' %}">Keep it</a></div>
+    </form>
+  </section>
+  {% if request.store.is_listed %}<p class="mute">Only want to leave Explore shops? <a href="{% url 'store_edit' %}">Edit your store</a> and untick “Show my shop in Explore shops”.</p>{% endif %}
+{% endblock %}
