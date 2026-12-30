@@ -31,6 +31,8 @@ urlpatterns = [
     path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
     path("order/<slug:token>/review/", ordering.order_review, name="order_review"),
+    path("cart/<slug:store_slug>/", ordering.basket_page, name="basket"),
+    path("cart/<slug:store_slug>/order/", ordering.basket_checkout, name="basket_checkout"),
     path("orders/", ordering.all_orders, name="all_orders"),
     path("orders/<slug:store_slug>/", ordering.my_orders, name="my_orders"),
     path("admin/", admin.site.urls),
@@ -40,6 +42,7 @@ urlpatterns = [
     # Shop addresses match almost any word, so they must stay last.
     path("<slug:store_slug>/", storefront.shop_page, name="shop_page"),
     path("<slug:store_slug>/<slug:item_slug>/", storefront.item_page, name="item_page"),
+    path("<slug:store_slug>/<slug:item_slug>/choose/", ordering.item_choose, name="item_choose"),
     path("<slug:store_slug>/<slug:item_slug>/order/", ordering.checkout, name="checkout"),
     path("<slug:store_slug>/<slug:item_slug>/offer/", bargaining.ask, name="offer_ask"),
 ]

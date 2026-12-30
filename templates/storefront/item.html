@@ -21,7 +21,8 @@
       {% if rating %}<p><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></p>{% endif %}
       {% if item.stock %}
         {% if store.is_sample %}<p class="notice" id="sample" role="status">This is a sample shop, so nothing was sent. In a real shop, the order goes straight to the seller.</p>{% endif %}
-        <form action="{% if store.is_sample %}#sample{% else %}{% url 'checkout' store.slug item.slug %}{% endif %}">
+        <form {% if store.is_sample %}action="#sample"{% else %}method="post" action="{% url 'item_choose' store.slug item.slug %}"{% endif %}>
+          {% if not store.is_sample %}{% csrf_token %}{% endif %}
           <input type="hidden" name="from" value="{{ app }}">
           {% with sizes=item.sizes.all %}
             {% if sizes|length == 1 and sizes.0.size == "One size" %}
@@ -38,8 +39,9 @@
               </fieldset>
             {% endif %}
           {% endwith %}
-          <button class="btn shop wide">Order now</button>
-          {% if item.can_bargain %}<button class="btn second wide" {% if not store.is_sample %}formaction="{% url 'offer_ask' store.slug item.slug %}"{% endif %}>Ask for a better price</button>{% endif %}
+          <button class="btn shop wide" name="do" value="order">Order now</button>
+          <button class="btn second wide" name="do" value="basket">Add to basket</button>
+          {% if item.can_bargain %}<button class="btn second wide" name="do" value="ask">Ask for a better price</button>{% endif %}
         </form>
       {% else %}<p><b>Sold out</b></p>{% endif %}
       {% with zones=store.zones.all %}

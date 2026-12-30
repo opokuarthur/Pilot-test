@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load money static %}
+{% load basket money static %}
 
 {% block theme %}<link rel="stylesheet" href="{% static 'css/themes.css' %}">{% endblock %}
 
@@ -21,7 +21,7 @@
     <a class="shop-name" href="{{ store.get_absolute_url }}">{% if store.logo %}<img src="{{ store.logo.url }}" alt="{{ store.name }}">{% else %}{{ store.name }}{% endif %}</a>
     <nav class="shop-links" aria-label="Shop"><a href="{{ store.get_absolute_url }}#items">Shop</a>{% if has_sale %}<a href="{{ store.get_absolute_url }}?sale#items">On sale</a>{% endif %}<a href="#contact">Contact</a></nav>
     <div class="shop-icons">
-      {% if not store.is_sample %}<a class="icon-btn" href="{% url 'my_orders' store.slug %}" aria-label="Your orders and requests">{% include "includes/icon.html" with name="orders" %}</a>{% endif %}
+      {% if not store.is_sample and not store.is_preview %}{% basket_count store as in_basket %}<a class="icon-btn basket" href="{% url 'basket' store.slug %}" aria-label="Your basket{% if in_basket %}, {{ in_basket }} item{{ in_basket|pluralize }}{% endif %}">{% include "includes/icon.html" with name="orders" %}{% if in_basket %}<b aria-hidden="true">{{ in_basket }}</b>{% endif %}</a>{% endif %}
       {% if not store.is_small %}<a class="icon-btn" href="{{ store.get_absolute_url }}#search" aria-label="Search this shop">{% include "includes/icon.html" with name="search" %}</a>{% endif %}
       {% if store.whatsapp %}<a class="icon-btn" href="https://wa.me/{{ store.whatsapp|cut:'+' }}" aria-label="Chat on WhatsApp">{% include "includes/icon.html" with name="chat" %}</a>{% endif %}
     </div>

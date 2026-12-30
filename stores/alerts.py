@@ -21,15 +21,17 @@ MAX_AN_HOUR = 20
 
 
 def new_order(order):
-    line = order.lines.get()
+    lines = order.lines.all()
+    if len(lines) == 1:
+        rows = [("Item", lines[0].name), ("Size", lines[0].size), ("How many", lines[0].quantity)]
+    else:
+        rows = [(f"{line.name}, {line.size}", f"{line.quantity} x {cedis(line.price)}") for line in lines]
     _send_later(
         order.store,
-        subject=f"New order: {line.name}, {cedis(order.total)}",
+        subject=f"New order: {order.title}, {cedis(order.total)}",
         title="You have a new order",
         rows=[
-            ("Item", line.name),
-            ("Size", line.size),
-            ("How many", line.quantity),
+            *rows,
             ("Total", cedis(order.total)),
             ("Payment", order.get_payment_display()),
         ],

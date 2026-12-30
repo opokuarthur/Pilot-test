@@ -76,7 +76,7 @@ class SourceTests(CatalogTestCase):
         self.client.get(f"{self.page}?from=whatsapp", headers={"user-agent": "WhatsApp/2.24"})
 
         self.assertEqual(self.views(), {})
-        self.assertFalse(self.client.cookies)
+        self.assertNotIn("sessionid", self.client.cookies)
 
 
 @override_settings(SITE="customer", **ADDRESSES)

@@ -1,13 +1,14 @@
 {% extends "storefront/base.html" %}
 {% load static money %}
 
-{% block title %}Order {{ item.name }}{% endblock %}
+{% block title %}Order {% if rows %}from {{ store.name }}{% else %}{{ item.name }}{% endif %}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
 
 {% block content %}
   <main class="page narrow">
-    <p>{% if offer %}<a href="{{ offer.get_absolute_url }}">Back to your price</a>{% else %}<a href="{{ item.get_absolute_url }}">Back to the item</a>{% endif %}</p>
-    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{% if price < item.price %}<s class="mute">{{ item.price|cedis }}</s> <b>{{ price|cedis }}, your price</b>{% else %}{{ price|cedis }}{% endif %}</span></div>
+    <p>{% if rows %}<a href="{% url 'basket' store.slug %}">Back to your basket</a>{% elif offer %}<a href="{{ offer.get_absolute_url }}">Back to your price</a>{% else %}<a href="{{ item.get_absolute_url }}">Back to the item</a>{% endif %}</p>
+    {% if rows %}<ul class="rows">{% for row in rows %}<li><span class="mini"><img src="{{ row.item.photo.url }}" alt=""><span><b>{{ row.item.name }}</b><br><span class="mute">{% if row.size.size != "One size" %}Size {{ row.size.size }}, {% endif %}quantity {{ row.quantity }}</span></span></span><span class="amount">{{ row.total|cedis }}</span></li>{% endfor %}</ul>
+    {% else %}<div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{% if price < item.price %}<s class="mute">{{ item.price|cedis }}</s> <b>{{ price|cedis }}, your price</b>{% else %}{{ price|cedis }}{% endif %}</span></div>{% endif %}
     <h1 class="after">Where should we send it?</h1>
     <form method="post" id="checkout" data-loading="Placing your order" data-price="{{ price }}">
       {% csrf_token %}

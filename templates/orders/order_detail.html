@@ -28,11 +28,11 @@
   <section class="box"><h2>Items</h2>{% include "orders/lines.html" %}</section>
   {% if returns %}
     <section class="box"><h2>What came back</h2>
-      <ul class="rows">{% for each in returns %}<li><span><b>{{ each.quantity }} x {{ each.line.name }}</b><br><span class="mute">{{ each.get_reason_display }}, {{ each.created_at|date:"j M Y" }}</span></span><span class="mute">{% if each.can_resell and not each.line.item_size_id %}Can be sold again{% elif each.can_resell %}Back in stock{% else %}Can't be sold again{% endif %}</span></li>{% endfor %}</ul>
+      <ul class="rows">{% for each in returns %}<li><span><b>{{ each.quantity }} x {{ each.line.name }}</b>{% if lines|length > 1 %}, {{ each.line.size }}{% endif %}<br><span class="mute">{{ each.get_reason_display }}, {{ each.created_at|date:"j M Y" }}</span></span><span class="mute">{% if each.can_resell and not each.line.item_size_id %}Can be sold again{% elif each.can_resell %}Back in stock{% else %}Can't be sold again{% endif %}</span></li>{% endfor %}</ul>
     </section>
   {% endif %}
   {% for form in return_forms %}
-    <details><summary>Record a return{% if return_forms|length > 1 %}: {{ form.sold.name }}{% endif %}</summary>
+    <details><summary>Record a return{% if return_forms|length > 1 %}: {{ form.sold.name }}, {{ form.sold.size }}{% endif %}</summary>
       <p>For something the customer sent back. It's taken off your sales, and they see it on their order page. You can't undo this.</p>
       <form method="post" action="{% url 'order_return' order.number %}">{% csrf_token %}{{ form.line }}{{ form.was }}
         {% if form.sold.kept == 1 %}<input type="hidden" name="quantity" value="1">{% else %}{% include "includes/field.html" with field=form.quantity %}{% endif %}

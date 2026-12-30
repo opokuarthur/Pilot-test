@@ -20,43 +20,72 @@ from stores.models import Store
 from .models import Customer, Order, OrderItem
 
 MAX_WAITING_ORDERS = 5
+MAX_TOTAL = 10_000_000  # More than any real order, and it fits in the database.
 
 
 class CannotOrder(Exception):
     """Holds a message we can show to the customer."""
 
 
-@transaction.atomic
-def place_order(
-    *, item, size_id, quantity, price_shown, form_key, name, phone, zone, address, note, payment, app, offer=None
-):
-    # Everyone who wants this size waits here until the order before them is done.
-    size = ItemSize.objects.select_for_update().filter(pk=size_id, item=item).first()
+def place_order(*, item, size_id, quantity, price_shown, offer=None, **details):
+    """Order one item, at its normal price or at the price agreed for this customer."""
+    return place_basket(item.store, [(size_id, quantity, price_shown)], item=item, offer=offer, **details)
 
-    earlier = Order.objects.filter(form_key=form_key, store=item.store).first()
+
+@transaction.atomic
+def place_basket(
+    store, wanted, *, form_key, name, phone, zone, address, note, payment, app, item=None, offer=None
+):
+    """
+    Order everything in "wanted", or nothing at all. Each entry is a size's pk, how many, and
+    the price the customer saw.
+    """
+    # Everyone who wants one of these sizes waits here until the order before them is done. Always
+    # locking in the same order stops two baskets from waiting for each other forever.
+    sizes = ItemSize.objects.select_for_update(of=("self",)).filter(item__store=store).order_by("pk")
+    if item:
+        sizes = sizes.filter(item=item)
+    sizes = {size.pk: size for size in sizes.filter(pk__in=[size_id for size_id, _, _ in wanted])}
+
+    earlier = Order.objects.filter(form_key=form_key, store=store).first()
     if earlier:
         return earlier  # The customer tapped twice.
 
-    if size is None:  # The seller has just deleted the item, or this size.
-        raise CannotOrder("Sorry, this is no longer available.")
-    item.refresh_from_db()
-    if not item.is_published or size.stock == 0:
-        raise CannotOrder("Sorry, this has just sold out.")
-    if quantity > size.stock:
-        raise CannotOrder(f"Only {size.stock} left. Please choose a smaller quantity.")
-
-    price = item.price
+    items = store.items.in_bulk({size.item_id for size in sizes.values()})
     if offer:
         # Lock the request too, so an agreed price can only be used once.
         offer = PriceRequest.objects.select_for_update().get(pk=offer.pk)
-        if not offer.can_order or offer.item_size_id != size.pk or quantity != 1:
-            raise CannotOrder("This agreed price can't be used any more.")
-        price = offer.price
-    if price_shown != price:
-        raise CannotOrder("The price has just changed. Please check it and order again.")
+    lines = []
+    for size_id, quantity, price_shown in sorted(wanted, key=lambda each: each[0]):
+        size = sizes.get(size_id)
+        found = items.get(size.item_id) if size else None
+        if found is None:  # The seller has just deleted the item, or this size.
+            raise CannotOrder("Sorry, this is no longer available.")
+        this = f"the {found.name}" if len(wanted) > 1 else "this"
+        if not found.is_published or size.stock == 0:
+            raise CannotOrder(f"Sorry, {this} has just sold out.")
+        if quantity > size.stock:
+            of_this = f" of {this}" if len(wanted) > 1 else ""
+            raise CannotOrder(f"Only {size.stock} left{of_this}. Please choose a smaller quantity.")
+        price = found.price
+        if offer:
+            if not offer.can_order or offer.item_size_id != size.pk or quantity != 1:
+                raise CannotOrder("This agreed price can't be used any more.")
+            price = offer.price
+        if price_shown != price:
+            raise CannotOrder("The price has just changed. Please check it and order again.")
+        lines.append(
+            OrderItem(
+                item=found, item_size=size, name=found.name, size=size.size, listed_price=found.price, price=price,
+                cost=found.cost, quantity=quantity,
+            )
+        )  # fmt: skip
+    goods = sum(line.price * line.quantity for line in lines)
+    if not lines or goods > MAX_TOTAL:
+        raise CannotOrder("Please check what is in your basket, then try again.")
 
     # Locking the store makes order numbers count up without gaps or repeats.
-    store = Store.objects.select_for_update().get(pk=item.store_id)
+    store = Store.objects.select_for_update().get(pk=store.pk)
     customer, _ = Customer.objects.get_or_create(store=store, phone=phone, defaults={"name": name})
     # Stops one person from tying up all the stock with orders that aren't real.
     if customer.orders.filter(status=Order.Status.NEW).count() >= MAX_WAITING_ORDERS:
@@ -75,24 +104,16 @@ def place_order(
         address=address,
         note=note,
         fee=fee,
-        total=price * quantity + fee,
+        total=goods + fee,
     )
-    OrderItem.objects.create(
-        order=order,
-        item=item,
-        item_size=size,
-        name=item.name,
-        size=size.size,
-        listed_price=item.price,
-        price=price,
-        cost=item.cost,
-        quantity=quantity,
-    )
+    for line in lines:
+        line.order = order
+        line.item_size.stock -= line.quantity
+        line.item_size.save(update_fields=["stock"])
+    OrderItem.objects.bulk_create(lines)
     if offer:
         offer.status, offer.order = PriceRequest.Status.ORDERED, order
         offer.save(update_fields=["status", "order"])
-    size.stock -= quantity
-    size.save(update_fields=["stock"])
     alerts.new_order(order)
     return order
 
@@ -202,7 +223,7 @@ def cancel_order(store, number):
         return False
     order.status = Order.Status.CANCELLED
     order.save(update_fields=["status"])
-    for line in order.lines.all():
+    for line in order.lines.order_by("item_size_id"):  # The same order as place_basket, so they can't clash.
         ItemSize.objects.filter(pk=line.item_size_id).update(stock=F("stock") + line.quantity)
     return True
 

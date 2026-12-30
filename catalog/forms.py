@@ -84,7 +84,7 @@ class ItemForm(forms.ModelForm):
     @transaction.atomic  # The item and its sizes are saved together, or not at all.
     def save(self):
         item = super().save()
-        existing = {row.size.lower(): row for row in item.sizes.select_for_update()}
+        existing = {row.size.lower(): row for row in item.sizes.select_for_update().order_by("pk")}
         for position, (size, stock, was) in enumerate(self.sizes):
             row = existing.pop(size.lower(), None) or ItemSize(item=item)
             if row.pk and was is not None:

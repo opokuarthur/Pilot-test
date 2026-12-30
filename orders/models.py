@@ -87,6 +87,13 @@ class Order(models.Model):
         return self.next_status is not None
 
     @property
+    def title(self):
+        """What it was, in a few words: "Blue Dress" or "Blue Dress and 2 more"."""
+        lines = self.lines.all()
+        more = f" and {len(lines) - 1} more" if len(lines) > 1 else ""
+        return f"{lines[0].name}{more}"
+
+    @property
     def can_review(self):
         """Only someone who really bought can review. Orders a vendor typed in don't count."""
         return not self.by_hand and self.status in (self.Status.COMPLETED, self.Status.RETURNED)
@@ -130,6 +137,7 @@ class OrderItem(models.Model):
     spoiled = models.PositiveIntegerField(default=0, db_default=0)  # Came back, but can't be sold again.
 
     class Meta:
+        ordering = ["pk"]
         constraints = [
             models.CheckConstraint(
                 condition=Q(returned__lte=F("quantity"), spoiled__lte=F("returned")), name="no_more_back_than_was_sold"

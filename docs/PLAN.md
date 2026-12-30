@@ -44,6 +44,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 - **Deleting an item never changes past sales.** Items with orders or price requests are only hidden (`deleted_at`);
   the rest are erased with their photo. See `catalog/services.py`.
+- **One basket for each shop,** because each vendor delivers and gets paid separately. It lives in the customer's browser
+  and keeps no prices, so the order always uses today's. Everything in it is ordered together, or nothing is.
 - **Customers still don't need an account.** Their browser remembers their orders, and "My orders" lists them across all
   shops. Forcing an account loses sales. An optional login by phone can come later, if customers ask for it.
 - **Reviews come only from real orders,** one each, after completion. Orders added by hand don't count, and a vendor can't

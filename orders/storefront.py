@@ -1,6 +1,8 @@
 """Ordering pages for customers. No login."""
 
+from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
@@ -11,9 +13,10 @@ from offers.models import PriceRequest
 from stores.models import Store
 from stores.phones import whatsapp_link
 
-from .forms import CheckoutForm, ReviewForm
+from . import basket
+from .forms import BasketCheckoutForm, CheckoutForm, ReviewForm
 from .models import Order, Review
-from .services import CannotOrder, place_order
+from .services import CannotOrder, place_basket, place_order
 from .yours import find_yours, remember, sort_out
 
 
@@ -39,9 +42,8 @@ def offer_checkout(request, token):
 def _checkout(request, item, size, app, offer=None):
     price = offer.price if offer else item.price
     known = {"name": offer.name, "phone": offer.phone} if offer else None
-    form = CheckoutForm(
-        request.POST or None, item=item, size=size, price=price, one_only=bool(offer), initial=known
-    )
+    most = None if offer else size.stock
+    form = CheckoutForm(request.POST or None, store=item.store, price=price, most=most, initial=known)
     if request.method == "POST" and form.is_valid():
         details = {"zone": None, "quantity": 1, **form.cleaned_data}
         try:
@@ -51,13 +53,78 @@ def _checkout(request, item, size, app, offer=None):
             size = item.sizes.filter(pk=size.pk).first()
             if size is None:
                 return redirect(item.store)
+            item.refresh_from_db()
             # Show today's price, so ordering again works.
             price = offer.price if offer else item.price
             form.data = {**form.data.dict(), "price_shown": price}
-    fees = {str(zone.pk): str(zone.fee) for zone in item.store.zones.all()}
     context = {
-        "store": item.store, "item": item, "size": size, "price": price, "offer": offer, "form": form, "fees": fees,
+        "store": item.store, "item": item, "size": size, "price": price, "offer": offer, "form": form,
+        "fees": _fees(item.store),
     }  # fmt: skip
+    return render(request, "orders/checkout.html", context)
+
+
+def _fees(store):
+    return {str(zone.pk): str(zone.fee) for zone in store.zones.all()}
+
+
+@require_POST
+def item_choose(request, store_slug, item_slug):
+    """The three buttons on an item's page: order now, add to basket, or ask for a better price."""
+    item = find_public_item(store_slug, item_slug)
+    size = find_size(item, request.POST.get("size"))
+    if size is None or not size.stock:
+        return redirect(item)
+    app = clean_app(request.POST.get("from"))
+    if request.POST.get("do") == "basket":
+        if not basket.add(request, item.store, size, app):
+            messages.warning(request, "Your basket is full. Order these first.")
+        return redirect("basket", store_slug)
+    page = "offer_ask" if request.POST.get("do") == "ask" else "checkout"
+    return redirect(f"{reverse(page, args=[store_slug, item_slug])}?size={size.pk}&from={app}")
+
+
+@never_cache
+def basket_page(request, store_slug):
+    store = get_object_or_404(Store, slug=store_slug)
+    if request.method == "POST":
+        quantity = request.POST.get("quantity", "")
+        if quantity.isascii() and quantity.isdigit() and len(quantity) < 5:
+            basket.change(request, store, request.POST.get("size", ""), int(quantity))
+        return redirect("basket", store_slug)
+    rows = basket.read(request, store)
+    total = sum(row["total"] for row in rows)
+    return render(request, "orders/basket.html", {"store": store, "rows": rows, "total": total})
+
+
+@never_cache
+def basket_checkout(request, store_slug):
+    store = get_object_or_404(Store, slug=store_slug)
+    rows = [row for row in basket.read(request, store) if row["quantity"]]
+    total = sum(row["total"] for row in rows)
+    seen = ",".join(f"{row['size'].pk}x{row['quantity']}@{row['item'].price}" for row in rows)
+    form = BasketCheckoutForm(request.POST or None, store=store, price=total, seen=seen)
+    if request.method == "POST" and form.is_valid():
+        details = {"zone": None, **form.cleaned_data}
+        earlier = store.orders.filter(form_key=details["form_key"]).first()
+        if earlier:
+            return redirect(earlier)  # Tapped twice. The first tap has already emptied the basket.
+        del details["price_shown"]
+        problem = "Your basket has just changed. Please check it and order again."
+        if details.pop("seen") == seen and rows:
+            wanted = [(row["size"].pk, row["quantity"], row["item"].price) for row in rows]
+            try:
+                order = place_basket(store, wanted, app=basket.came_from(request, store), **details)
+            except CannotOrder as error:
+                problem = str(error)
+            else:
+                basket.empty(request, store)
+                return redirect(order)
+        form.add_error(None, problem)
+        form.data = {**form.data.dict(), "price_shown": total, "seen": seen}
+    if not rows:
+        return redirect("basket", store_slug)
+    context = {"store": store, "rows": rows, "price": total, "form": form, "fees": _fees(store)}
     return render(request, "orders/checkout.html", context)
 
 
@@ -74,8 +141,10 @@ def order_review(request, token):
     form = ReviewForm(request.POST)
     if not form.is_valid():
         return _track(request, order, form)
-    line = order.lines.all()[0]
-    Review.objects.update_or_create(order=order, defaults={"store": order.store, "item": line.item, **form.cleaned_data})
+    lines = order.lines.all()
+    # With several items we can't tell which one they mean, so it counts for the shop only.
+    item = lines[0].item if len(lines) == 1 else None
+    Review.objects.update_or_create(order=order, defaults={"store": order.store, "item": item, **form.cleaned_data})
     return redirect(order.get_absolute_url() + "#review")
 
 
@@ -114,4 +183,6 @@ def my_orders(request, store_slug):
 @never_cache
 def all_orders(request):
     """Everything this browser ordered or asked for, at every shop."""
-    return render(request, "storefront/all_yours.html", {"parts": sort_out(find_yours(request))})
+    counts = basket.shops(request)
+    baskets = [{"shop": shop, "count": counts[shop.pk]} for shop in Store.objects.filter(pk__in=counts)]
+    return render(request, "storefront/all_yours.html", {"parts": sort_out(find_yours(request)), "baskets": baskets})

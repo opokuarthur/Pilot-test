@@ -55,7 +55,7 @@ def _order(order):
     line = order.lines.all()[0]
     Status = Order.Status
     return {
-        "name": line.name,
+        "name": order.title,
         "photo": line.item.photo if line.item else None,
         "status": "Order sent" if order.status == Status.NEW else f"Order {order.get_status_display().lower()}",
         "open": order.status in (Status.NEW, Status.CONFIRMED, Status.ON_THE_WAY),

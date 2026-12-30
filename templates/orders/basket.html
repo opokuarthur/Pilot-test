@@ -1,0 +1,32 @@
+{% extends "storefront/base.html" %}
+{% load money %}
+
+{% block title %}Your basket, {{ store.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <main class="page narrow">
+    <h1>Your basket</h1>
+    {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+    {% if rows %}
+      <section class="box"><ul class="rows">
+        {% for row in rows %}
+          <li class="in-basket">
+            <a class="mini" href="{{ row.item.get_absolute_url }}"><img src="{{ row.item.photo.url }}" alt=""><span><b>{{ row.item.name }}</b><br><span class="mute">{% if row.size.size != "One size" %}Size {{ row.size.size }}, {% endif %}{{ row.item.price|cedis }}</span>{% if not row.quantity %}<br><span class="now">Sold out</span>{% elif row.fewer %}<br><span class="now">Only {{ row.quantity }} left</span>{% endif %}</span></a>
+            <form method="post">{% csrf_token %}<input type="hidden" name="size" value="{{ row.size.pk }}">
+              {% if row.quantity %}
+                <button class="btn second" name="quantity" value="{{ row.quantity|add:"-1" }}" aria-label="{% if row.quantity == 1 %}Remove{% else %}One less{% endif %}, {{ row.item.name }}">{% if row.quantity == 1 %}Remove{% else %}−{% endif %}</button>
+                <b>{{ row.quantity }}</b>
+                <button class="btn second" name="quantity" value="{{ row.quantity|add:"1" }}" aria-label="One more, {{ row.item.name }}" {% if row.quantity >= row.size.stock %}disabled{% endif %}>+</button>
+              {% else %}<button class="btn second" name="quantity" value="0">Remove</button>{% endif %}
+            </form>
+          </li>
+        {% endfor %}
+        <li><b>Total <span class="mute">before delivery</span></b><b>{{ total|cedis }}</b></li>
+      </ul></section>
+      {% if total %}<a class="btn shop wide" href="{% url 'basket_checkout' store.slug %}">Order these</a>{% endif %}
+      <p class="mute after">Nothing is kept aside until you order. This basket is only for {{ store.name }}, because each shop delivers its own items.</p>
+    {% else %}<p>Your basket is empty.</p>{% endif %}
+    <a class="btn second wide" href="{{ store.get_absolute_url }}#items">Keep shopping</a>
+  </main>
+{% endblock %}

@@ -169,22 +169,32 @@ class CheckoutForm(forms.Form):
     price_shown = forms.DecimalField(widget=forms.HiddenInput)
     form_key = forms.UUIDField(widget=forms.HiddenInput)
 
-    def __init__(self, *args, item, size, price, one_only=False, **kwargs):
+    def __init__(self, *args, store, price, most=None, **kwargs):
+        """Without "most", nobody is asked how many: an agreed price is for one, and a basket already knows."""
         super().__init__(*args, **kwargs)
-        if one_only:  # An agreed price is for one item.
+        if most is None:
             del self.fields["quantity"]
         else:
-            self.fields["quantity"].widget.attrs["max"] = size.stock
+            self.fields["quantity"].widget.attrs["max"] = most
         self.fields["price_shown"].initial = price
         self.fields["form_key"].initial = uuid.uuid4()
-        zones = item.store.zones.all()  # Only this store's areas can be chosen.
+        zones = store.zones.all()  # Only this store's areas can be chosen.
         if zones:
             self.fields["zone"].queryset = zones
         else:
             del self.fields["zone"]
-        if not item.store.momo_number:
+        if not store.momo_number:
             self.fields["payment"].choices = [(Order.Payment.CASH.value, Order.Payment.CASH.label)]
         self.fields["payment"].initial = self.fields["payment"].choices[0][0]
 
     def clean_phone(self):
         return clean_phone(self.cleaned_data["phone"])
+
+
+class BasketCheckoutForm(CheckoutForm):
+    # Exactly what the customer saw, so a change in another tab can't slip into the order.
+    seen = forms.CharField(max_length=2000, widget=forms.HiddenInput)
+
+    def __init__(self, *args, seen, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["seen"].initial = seen
