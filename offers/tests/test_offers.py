@@ -184,8 +184,8 @@ class BargainTests(OrderTestCase):
     def test_vendor_sees_profit_and_customer_does_not(self):
         self.assertContains(self.client.get(reverse("offers")), "still make GH₵33")
         self.client.logout()
-        for text in ["GH₵33", "117"]:
-            self.assertNotContains(self.page(), text)
+        for text in ["GH₵33", r"\b117\b"]:
+            self.assertNotRegex(self.page().content.decode(), text)
 
     def test_text_from_a_customer_cannot_run_as_code(self):
         PriceRequest.objects.update(name="<script>alert(1)</script>", note="<img src=x>")

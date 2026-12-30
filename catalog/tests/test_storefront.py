@@ -21,7 +21,8 @@ class StorefrontTests(CatalogTestCase):
 
     def test_customers_never_see_the_cost(self):
         for url in [self.item.get_absolute_url(), "/ama-fashion/"]:
-            self.assertNotContains(self.client.get(url), "117")
+            # A whole number, because a photo's random name may have these digits in it.
+            self.assertNotRegex(self.client.get(url).content.decode(), r"\b117\b")
 
     def test_hidden_item_cannot_be_opened(self):
         self.item.is_published = False

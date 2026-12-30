@@ -29,7 +29,7 @@ class MarketTests(CatalogTestCase):
 
         self.assertEqual(self.names(), ["Tan Loafer", "Blue Dress"])
         self.assertContains(page, "Ama Fashion")
-        self.assertNotContains(page, "117")
+        self.assertNotRegex(page.content.decode(), r"\b117\b")  # What it cost. Photo names may have these digits.
         self.assertEqual([key for key, _ in page.context["categories"]], ["women", "shoes"])
 
     def test_filter_search_and_sort(self):
