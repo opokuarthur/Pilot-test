@@ -57,6 +57,24 @@ def new_request(offer):
     )
 
 
+def payment_sent(order):
+    """The customer says they've paid. Only the vendor can check that, so the email says so."""
+    store, amount = order.store, cedis(order.after_returns)
+    if not store.email_alerts or not allow("paid email", store.pk, most=MAX_AN_HOUR, within=HOUR):
+        return
+    subject = f"Payment to check: order {order.number}, {amount}"
+    context = {
+        "store": store,
+        "title": f"A customer says they sent {amount}",
+        "rows": [("Order", order.number), ("Item", order.title), ("Amount", amount)],
+        "warning": "Check your Mobile Money before you send the order. Only trust what your own account shows.",
+        "button": "Check and answer",
+        "link": vendor_link(reverse("order_detail", args=[order.number])),
+        "settings_link": vendor_link(reverse("store_edit")),
+    }
+    transaction.on_commit(lambda: _email(store, subject, context), robust=True)
+
+
 def payment_changed(store):
     """
     Whoever changes this number gets the customers' money. So the owner always hears about it, even

@@ -1,7 +1,7 @@
 {% with ways=store.contacts %}{% if ways %}
   <section class="follow">
     <h2>Message {{ store.name }}</h2>
-    <ul>{% for way in ways %}<li>{% include "includes/icon.html" with name=way.app %}<span><b>{{ way.label }}</b>{% if way.name %}<small><a href="{{ way.profile }}" target="_blank" rel="noopener nofollow">@{{ way.name }}</a></small>{% endif %}{% if way.active %}<small>Most active here</small>{% endif %}</span><a class="btn second" href="{{ way.url }}" target="_blank" rel="noopener nofollow" aria-label="{% if way.is_chat %}Message on{% else %}Open{% endif %} {{ way.label }}">{% if way.is_chat %}Message{% else %}Open{% endif %}</a></li>{% endfor %}</ul>
-    <p class="mute small">“Message” opens a chat. “Open” takes you to their profile, where you can message them.</p>
+    <ul>{% for way in ways %}<li>{% include "includes/icon.html" with name=way.app %}<span><b>{{ way.label }}</b>{% if way.name %}<small>@{{ way.name }}</small>{% endif %}{% if way.active %}<small>Most active here</small>{% endif %}{% if way.chat %}<small><a href="{{ way.chat }}" target="_blank" rel="noopener nofollow">Try a direct chat</a></small>{% endif %}</span><a class="btn second" href="{{ way.url }}" target="_blank" rel="noopener nofollow" aria-label="{% if way.app == 'whatsapp' %}Message on{% else %}Open{% endif %} {{ way.label }}">{% if way.app == "whatsapp" %}Message{% else %}Open{% endif %}</a></li>{% endfor %}</ul>
+    <p class="mute small">“Open” takes you to their page, where you can message them.</p>
   </section>
 {% endif %}{% endwith %}

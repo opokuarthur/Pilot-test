@@ -37,6 +37,10 @@ class Order(models.Model):
         MOMO = "momo", "Mobile Money"
         CASH = "cash", "Cash on delivery"
 
+    class Claim(models.TextChoices):
+        SENT = "sent", "Customer says they paid"
+        MISSING = "missing", "Not received yet"
+
     # An order moves forward one step at a time.
     NEXT = {
         Status.NEW: Status.CONFIRMED,
@@ -58,6 +62,10 @@ class Order(models.Model):
     by_hand = models.BooleanField(default=False, db_default=False)
     payment = models.CharField(max_length=5, choices=Payment, blank=True)  # Empty: added by hand, not paid yet.
     is_paid = models.BooleanField(default=False)
+    # What the customer told us. Only the vendor can see their Mobile Money, so this never makes an order paid.
+    claim = models.CharField(max_length=7, choices=Claim, blank=True, default="", db_default="")
+    claimed_at = models.DateTimeField(null=True)
+    paid_from = models.CharField("name or number you paid from", max_length=60, blank=True, default="", db_default="")
     app = models.CharField("came from", max_length=10, choices=LinkTap.App, default=LinkTap.App.OTHER)
 
     name = models.CharField(max_length=80)
@@ -85,6 +93,12 @@ class Order(models.Model):
     @property
     def can_cancel(self):
         return self.next_status is not None
+
+    @property
+    def can_claim(self):
+        """Can the customer pay by Mobile Money now, and tell the vendor so?"""
+        closed = self.status in (self.Status.CANCELLED, self.Status.RETURNED)
+        return bool(self.store.momo_number) and not self.is_paid and not closed and self.claim != self.Claim.SENT
 
     @property
     def title(self):

@@ -24,10 +24,11 @@ from .periods import PERIODS, read_period
 
 Status = Order.Status
 TABS = {
-    "all": ("All", list(Status)),
-    "new": ("New", [Status.NEW]),
-    "processing": ("Processing", [Status.CONFIRMED, Status.ON_THE_WAY]),
-    "past": ("Past", [Status.COMPLETED, Status.CANCELLED, Status.RETURNED]),
+    "all": ("All", Q()),
+    "new": ("New", Q(status=Status.NEW)),
+    "payments": ("Check payment", Q(claim=Order.Claim.SENT)),
+    "processing": ("Processing", Q(status__in=[Status.CONFIRMED, Status.ON_THE_WAY])),
+    "past": ("Past", Q(status__in=[Status.COMPLETED, Status.CANCELLED, Status.RETURNED])),
 }
 
 
@@ -37,11 +38,12 @@ def orders(request):
     show = show if show in TABS else "all"
     search = request.GET.get("q", "")[:80].strip()
     found = _search(request.store.orders, search) if search else request.store.orders.all()
-    counts = found.aggregate(**{key: Count("pk", filter=Q(status__in=each)) for key, (_, each) in TABS.items()})
-    found = found.filter(status__in=TABS[show][1]).prefetch_related("lines__item")
+    counts = found.aggregate(**{key: Count("pk", filter=each) for key, (_, each) in TABS.items()})
+    found = found.filter(TABS[show][1]).prefetch_related("lines__item")
     context = {
         "page": Paginator(found, 30).get_page(request.GET.get("page")),
-        "tabs": [{"key": key, "label": label, "count": counts[key]} for key, (label, _) in TABS.items()],
+        "tabs": [{"key": key, "label": label, "count": counts[key]} for key, (label, _) in TABS.items()
+                 if key != "payments" or counts[key] or show == key],
         "show": show,
         "search": search,
     }
@@ -205,9 +207,8 @@ def order_cancel(request, number):
 @require_POST
 @vendor_page
 def order_paid(request, number):
-    order = get_object_or_404(request.store.orders, number=number)
-    order.is_paid = request.POST.get("paid") == "yes"
-    order.save(update_fields=["is_paid"])
+    get_object_or_404(request.store.orders, number=number)
+    services.set_paid(request.store, number, request.POST.get("paid"))
     return redirect("order_detail", number)
 
 

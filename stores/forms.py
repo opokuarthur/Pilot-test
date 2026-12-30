@@ -8,9 +8,11 @@ from accounts.limits import allow_photo
 from catalog.photos import prepare_photo
 
 from .models import DeliveryZone, Store
-from .phones import clean_phone
-from .socials import ACTIVE_CHOICES, SOCIALS, clean_handle
+from .phones import clean_phone, clean_whatsapp
+from .socials import ACTIVE_CHOICES, SOCIALS, clean_handle, profile_link
 from .themes import THEME_CHOICES
+
+PAYMENT = ["momo_network", "momo_number", "momo_name", "momo_only"]
 
 
 class StoreCreateForm(forms.ModelForm):
@@ -20,19 +22,38 @@ class StoreCreateForm(forms.ModelForm):
 
     class Meta:
         model = Store
-        fields = ["name", "whatsapp", *SOCIALS, "most_active", "is_listed"]
-        widgets = {"whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "055 555 0142"})}
+        fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed"]
+        widgets = {
+            "whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "055 555 0142"}),
+            "momo_number": forms.TextInput(attrs={"type": "tel"}),
+        }
         help_texts = {
             "name": "Your shop address is made from this name and stays the same afterwards.",
+            "momo_only": "No cash on delivery. Customers send the money first, then you send the order.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
 
     def clean_whatsapp(self):
         number = self.cleaned_data["whatsapp"]
+        return clean_whatsapp(number) if number else ""
+
+    def clean_momo_number(self):
+        number = self.cleaned_data["momo_number"]
         return clean_phone(number) if number else ""
+
+    def _clean_momo(self, data):
+        momo = ["momo_network", "momo_number", "momo_name"]
+        # Half-filled payment details could send a customer's money to the wrong place.
+        if any(data.get(field) for field in momo):
+            for field in momo:
+                if not data.get(field) and field not in self.errors:
+                    self.add_error(field, "Fill in all three Mobile Money details, or leave them all empty.")
+        elif data.get("momo_only") and not any(field in self.errors for field in momo):
+            self.add_error("momo_only", "Add your Mobile Money details first, so customers can pay you.")
 
     def clean(self):
         data = super().clean()
+        self._clean_momo(data)
         for app, (label, _, _) in SOCIALS.items():
             try:
                 data[app] = clean_handle(app, data[app]) if data.get(app) else ""
@@ -40,7 +61,7 @@ class StoreCreateForm(forms.ModelForm):
                 self.add_error(app, error)
             else:
                 if app in data.get("most_active", []) and not data[app] and app not in self.errors:
-                    self.add_error(app, f"You ticked {label}. Add your {label} name too.")
+                    self.add_error(app, f"You ticked {label}. Add your {label} link or name too.")
         if not data.get("whatsapp") and "whatsapp" not in self.errors:
             if "whatsapp" in data.get("most_active", []):
                 self.add_error("whatsapp", "You ticked WhatsApp. Add your number too.")
@@ -52,34 +73,45 @@ class StoreCreateForm(forms.ModelForm):
         super().__init__(*args, **kwargs)
         for app in SOCIALS:
             # Pasted links are longer than names. clean_handle checks the length of what we keep.
-            attrs = {"placeholder": "@yourname", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
+            attrs = {"placeholder": "Link or @yourname", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
             widget = forms.TextInput(attrs=attrs)
             self.fields[app] = forms.CharField(label=SOCIALS[app][0], max_length=300, required=False, widget=widget)
+            saved = self.initial.get(app) or ""
+            if "/" in saved:  # Show a short link the way they pasted it.
+                self.initial[app] = profile_link(app, saved)
+        self.fields["whatsapp"] = forms.CharField(
+            label="WhatsApp", max_length=300, required=False, widget=self.fields["whatsapp"].widget
+        )
+        self.fields["whatsapp"].widget.attrs.pop("maxlength", None)
 
     @property
     def plain_fields(self):
-        return [field for field in self if field.name not in ("whatsapp", "most_active", *SOCIALS)]
+        return [field for field in self if field.name not in ("whatsapp", "most_active", *SOCIALS, *PAYMENT)]
+
+    @property
+    def payment_fields(self):
+        return [self[name] for name in PAYMENT]
 
     @property
     def social_rows(self):
         """Each app's box and its "most active" tick, side by side."""
         ticked = self["most_active"].value() or []
+        links = {way["app"]: way["url"] for way in self.instance.contacts()} if self.instance.pk and not self.is_bound else {}
         return [
-            {"app": app, "label": label, "field": self[app], "ticked": app in ticked}
+            {"app": app, "label": label, "field": self[app], "ticked": app in ticked, "link": links.get(app)}
             for app, label in ACTIVE_CHOICES
         ]
 
 
 class StoreForm(StoreCreateForm):
     class Meta(StoreCreateForm.Meta):
-        fields = ["name", "whatsapp", *SOCIALS, "most_active", "momo_network", "momo_number", "momo_name", "returns",
-                  "email_alerts", "is_listed"]  # fmt: skip
+        fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "returns", "email_alerts", "is_listed"]
         widgets = {
             **StoreCreateForm.Meta.widgets,
-            "momo_number": forms.TextInput(attrs={"type": "tel"}),
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
+            "momo_only": "No cash on delivery. Customers send the money first, then you send the order.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
 
@@ -87,21 +119,8 @@ class StoreForm(StoreCreateForm):
         super().__init__(*args, **kwargs)
         owner = self.instance.owner
         when = "" if owner.email_confirmed_at else " once you've confirmed it"
+        self.fields["email_alerts"].label = "Email me new orders, price requests and payments"
         self.fields["email_alerts"].help_text = f"We send them to {owner.email}{when}."
-
-    def clean_momo_number(self):
-        number = self.cleaned_data["momo_number"]
-        return clean_phone(number) if number else ""
-
-    def clean(self):
-        data = super().clean()
-        momo = ["momo_network", "momo_number", "momo_name"]
-        # Half-filled payment details could send a customer's money to the wrong place.
-        if any(data.get(field) for field in momo):
-            for field in momo:
-                if not data.get(field) and field not in self.errors:
-                    self.add_error(field, "Fill in all three Mobile Money details, or leave them all empty.")
-        return data
 
 
 class LookForm(forms.ModelForm):

@@ -18,7 +18,7 @@ from stores.models import Store
 from . import basket
 from .forms import BasketCheckoutForm, CheckoutForm, ReviewForm
 from .models import Order, Review
-from .services import CannotOrder, place_basket, place_order
+from .services import CannotOrder, place_basket, place_order, say_paid
 from .yours import find_yours, remember, sort_out
 
 
@@ -143,6 +143,14 @@ def order_track(request, token):
 
 
 @require_POST
+def order_say_paid(request, token):
+    """The customer has sent the money by Mobile Money, and tells the seller."""
+    order = _find(token)
+    say_paid(order, " ".join(request.POST.get("paid_from", "").replace("\0", "").split())[:60])
+    return redirect(order)
+
+
+@require_POST
 def order_review(request, token):
     order = _find(token)
     if not order.can_review or is_vendor(request, order.store):
@@ -167,6 +175,11 @@ def _track(request, order, form=None):
     link = request.build_absolute_uri(order.get_absolute_url())
     lines = ", ".join(f"{line.quantity} x {line.name} ({line.size})" for line in order.lines.all())
     message = f"Hello {order.store.name}, I just ordered {lines}. Order {order.number}, {cedis(order.total)}.\n{link}"
+    if order.claim == Order.Claim.SENT and not order.is_paid:
+        message = (
+            f"Hello {order.store.name}, I have sent {cedis(order.after_returns)} to your Mobile Money "
+            f"for order {order.number}, {lines}.\n{link}"
+        )
     steps = [Order.Status.NEW, *Order.NEXT.values()]
     context = {
         "store": order.store,

@@ -7,6 +7,13 @@
   <p><a href="{% url 'orders' %}">Back to orders</a></p>
   <h1>Order {{ order.number }}</h1>
   <p><span class="status {{ order.status }}">{{ order.get_status_display }}</span> <span class="mute">{{ order.created_at|date:"j M Y, H:i" }}, {% if order.app == "in_person" %}in person{% else %}from {{ order.get_app_display }}{% endif %}{% if order.by_hand %}. Added by you.{% endif %}</span></p>
+  {% if order.claim == "sent" and not order.is_paid %}
+    <section class="box check-pay"><h2>Did you get {{ order.after_returns|cedis }}?</h2>
+      <p>{{ order.name }} says they sent it by Mobile Money on {{ order.claimed_at|date:"j M, H:i" }}.{% if order.paid_from %} It should come from <b>{{ order.paid_from }}</b>.{% endif %}</p>
+      <p>Check the balance or messages from your own Mobile Money first. A screenshot from the customer isn't proof.{% if order.status == "cancelled" %} You cancelled this order, so if the money came, send it back.{% endif %}</p>
+      <form class="actions" method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}<button class="btn" name="paid" value="yes">Yes, I got it</button><button class="btn second" name="paid" value="missing">It hasn't come</button></form>
+    </section>
+  {% endif %}
   <div class="actions">
     {% if order.next_status %}
       <form method="post" action="{% url 'order_move' order.number %}">{% csrf_token %}<input type="hidden" name="status" value="{{ order.status }}">
@@ -16,9 +23,10 @@
   </div>
   <section class="box"><h2>Payment</h2>
     <p>{% if order.payment %}{{ order.paid_with }}, {% endif %}<b>{% if order.is_paid %}paid{% elif order.status == "returned" %}never paid{% else %}not paid yet{% endif %}</b></p>
+    {% if order.payment == "momo" and not order.is_paid and order.can_cancel and not order.claim %}<p class="mute">The customer has your Mobile Money number. We'll tell you when they say they've paid.</p>{% elif order.claim == "missing" and not order.is_paid %}<p class="mute">You said their payment hasn't come. They can see that, and can tell you again.</p>{% endif %}
     {% if order.returned_value and order.is_paid %}<p>They paid {{ order.returned_value|cedis }} for what came back. Give the refund yourself, by Mobile Money or cash. TapnBuy doesn't move money.</p>
     {% elif order.returned_value and order.status != "returned" %}<p>They now owe {{ order.after_returns|cedis }}.</p>{% endif %}
-    {% if order.status != "returned" or order.is_paid %}<form method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}
+    {% if order.claim == "sent" and not order.is_paid %}{% elif order.status != "returned" or order.is_paid %}<form method="post" action="{% url 'order_paid' order.number %}">{% csrf_token %}
       {% if order.is_paid %}<button class="btn second">Mark as not paid</button>{% else %}<button class="btn second" name="paid" value="yes">Mark as paid</button>{% endif %}</form>{% endif %}
   </section>
   <section class="box"><h2>{% if order.address %}Send to{% else %}Customer{% endif %}</h2>

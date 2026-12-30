@@ -55,7 +55,7 @@ def dashboard(request):
          "button": "Post an item", "url": "item_add", "done": store.items.exists(), "photo": "labone/plum"},
         {"title": "Choose your shop's look", "text": "Start with a ready-made theme. You can change it any time.",
          "button": "Choose a theme", "url": "theme_edit", "done": bool(store.theme), "photo": "adum/desktop"},
-        {"title": "Get paid by Mobile Money", "text": "Customers see your number after they order.",
+        {"title": "Get paid by Mobile Money", "text": "Without it, customers can only pay cash on delivery.",
          "button": "Add your number", "url": "store_edit", "done": bool(store.momo_number), "icon": "pay"},
         {"title": "Say where you deliver", "text": "Set a fee for each area, so it is added to the order.",
          "button": "Add an area", "url": "zone_add", "done": store.zones.exists(), "icon": "delivery"},

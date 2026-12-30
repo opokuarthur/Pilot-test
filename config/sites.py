@@ -14,7 +14,7 @@ from django.shortcuts import redirect
 # Every other page belongs to vendors, so a new page is private unless we add it here.
 CUSTOMER_PAGES = {
     "shops", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
-    "order_track", "my_orders", "all_orders", "order_review",
+    "order_track", "my_orders", "all_orders", "order_review", "order_say_paid",
     "market", "item_choose", "basket", "basket_checkout",
     "shopper_account", "shopper_sign_in", "shopper_code", "shopper_sign_out", "shopper_delete",
 }  # fmt: skip

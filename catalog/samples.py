@@ -110,6 +110,7 @@ def _build(theme):
         get_absolute_url=home,
         zones=Rows([SimpleNamespace(name="Accra", fee=25), SimpleNamespace(name="Kumasi", fee=45)]),
         momo_number=True,
+        pay_words="Mobile Money or cash",
         returns="Tell us within two days if the size is wrong and we will swap it.",
     )
     items = [_item(theme, row, days=3 if place < 4 else 60) for place, row in enumerate(shop["items"])]

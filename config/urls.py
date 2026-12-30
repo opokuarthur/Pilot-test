@@ -31,6 +31,7 @@ urlpatterns = [
     path("offer/<slug:token>/take/", bargaining.offer_take, name="offer_take"),
     path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
+    path("order/<slug:token>/paid/", ordering.order_say_paid, name="order_say_paid"),
     path("order/<slug:token>/review/", ordering.order_review, name="order_review"),
     path("cart/<slug:store_slug>/", ordering.basket_page, name="basket"),
     path("cart/<slug:store_slug>/order/", ordering.basket_checkout, name="basket_checkout"),

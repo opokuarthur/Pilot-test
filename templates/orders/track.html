@@ -1,17 +1,24 @@
 {% extends "storefront/base.html" %}
-{% load money phone %}
+{% load money phone static %}
 
 {% block title %}Your order{% endblock %}
-{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% if order.claim == "sent" and not order.is_paid %}<meta http-equiv="refresh" content="60">{% endif %}{% endblock %}
 
 {% block content %}
   <main class="page narrow">
-    {% if order.status == "new" %}
+    {% if order.status == "new" and order.payment == "momo" and order.can_claim %}
+      <h1>{% if order.claim == "missing" %}The seller hasn't seen your payment{% else %}Your order is in. Now send the money{% endif %}</h1>
+    {% elif order.status == "new" and order.claim == "sent" and not order.is_paid %}
+      <h1>Thank you. {{ store.name }} is checking your payment</h1>
+      <p>We've told them. This page will change when they confirm it.</p>
+      {% if contacts %}{% include "storefront/tell.html" %}{% endif %}
+    {% elif order.status == "new" %}
       <h1>Thank you, your order is in</h1>
       {% if contacts %}<p>Tell {{ store.name }} so they see it right away.</p>{% include "storefront/tell.html" %}{% endif %}
     {% elif order.status == "cancelled" %}
       <h1>This order was cancelled</h1>
       <p>If you don't know why, message {{ store.name }}.</p>
+      {% if order.is_paid or order.claim %}<p>Already sent the money? Ask {{ store.name }} to send it back. Payments go straight to them, so TapnBuy can't refund you.</p>{% endif %}
       <p><a class="btn second wide" href="#contact">Message the seller</a></p>
     {% elif order.status == "returned" %}
       <h1>You returned this order</h1>
@@ -19,23 +26,22 @@
       <h1>Your order is {{ order.get_status_display|lower }}</h1>
     {% endif %}
 
+    {% if order.payment != "cash" and order.can_claim %}<section class="box pay-now">{% include "orders/pay.html" %}</section>{% endif %}
     {% if steps %}
       <section class="box"><h2>Order {{ order.number }}</h2>
         <ul class="steps">{% for step in steps %}<li {% if not step.done %}class="mute"{% endif %}><span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>{% if forloop.first %}Order sent{% else %}{{ step.label }}{% endif %}</li>{% endfor %}</ul>
       </section>
     {% endif %}
 
-    {% if order.status != "cancelled" %}
+    {% if order.status != "cancelled" and order.payment == "cash" or order.status != "cancelled" and not order.can_claim %}
       <section class="box"><h2>Payment</h2>
         {% if order.returned_value and order.is_paid %}<p>Paid. You paid {{ order.returned_value|cedis }} for what you returned. Agree the refund with {{ store.name }}, who pays it to you directly.</p>
         {% elif order.status == "returned" %}<p>Nothing to pay.</p>
         {% elif order.is_paid %}<p>Paid. Thank you.</p>
-        {% elif order.payment != "cash" and store.momo_number %}
-          <p>Send <b>{{ order.after_returns|cedis }}</b> to:</p>
-          <p class="address">{{ store.momo_number|local_phone }}</p>
-          <p>{{ store.get_momo_network_display }}, {{ store.momo_name }}<br>Reference: {{ order.number }}</p>
-          <p class="mute">Check that the name matches before you send. The seller marks your order as paid when it arrives.</p>
-        {% else %}<p>Pay {{ order.after_returns|cedis }}{% if order.status == "completed" %} to {{ store.name }}{% else %} when it arrives{% endif %}.</p>{% endif %}
+        {% elif order.claim == "sent" %}<p>You said you sent <b>{{ order.after_returns|cedis }}</b> on {{ order.claimed_at|date:"j M, H:i" }}. {{ store.name }} is checking.</p>
+        {% elif order.payment == "cash" %}<p>Pay {{ order.after_returns|cedis }} when it arrives.</p>
+          {% if order.can_claim %}<details><summary>Pay now by Mobile Money instead</summary>{% include "orders/pay.html" %}</details>{% endif %}
+        {% else %}<p>Ask {{ store.name }} how to pay {{ order.after_returns|cedis }}.</p>{% endif %}
       </section>
     {% endif %}
 
@@ -60,4 +66,5 @@
     <p class="mute">Keep this page's link. It is private, and it's how you follow your order.</p>
     {% if order.status != "new" and order.status != "cancelled" %}<p><a href="#contact">Message the seller</a></p>{% endif %}
   </main>
+  <script src="{% static 'js/copy.js' %}"></script>
 {% endblock %}

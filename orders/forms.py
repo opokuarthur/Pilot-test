@@ -183,8 +183,12 @@ class CheckoutForm(forms.Form):
             self.fields["zone"].queryset = zones
         else:
             del self.fields["zone"]
-        if not store.momo_number:
-            self.fields["payment"].choices = [(Order.Payment.CASH.value, Order.Payment.CASH.label)]
+        choices = []
+        if store.momo_number:
+            choices.append((Order.Payment.MOMO.value, "Mobile Money, before delivery"))
+        if not (store.momo_number and store.momo_only):
+            choices.append((Order.Payment.CASH.value, Order.Payment.CASH.label))
+        self.fields["payment"].choices = choices
         self.fields["payment"].initial = self.fields["payment"].choices[0][0]
 
     def clean_phone(self):

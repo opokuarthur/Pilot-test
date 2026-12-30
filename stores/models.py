@@ -10,7 +10,7 @@ from django.utils.text import slugify
 
 from .colours import text_on
 from .phones import whatsapp_link
-from .socials import CHATS, SOCIALS
+from .socials import CHATS, SOCIALS, profile_link
 from .themes import DEFAULT_THEME, THEME_CHOICES
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
@@ -71,7 +71,7 @@ class Store(models.Model):
         validators=[RegexValidator(r"^#[0-9a-fA-F]{6}\Z", "Choose a colour.")],
     )
     whatsapp = models.CharField("WhatsApp", max_length=20, blank=True)
-    # Names only, such as "ama.fashion". See socials.py.
+    # Names, such as "ama.fashion", or a short link's code, such as "share/1AbCdE". See socials.py.
     instagram = models.CharField("Instagram", max_length=60, blank=True)
     tiktok = models.CharField("TikTok", max_length=60, blank=True)
     snapchat = models.CharField("Snapchat", max_length=60, blank=True)
@@ -81,6 +81,7 @@ class Store(models.Model):
     momo_network = models.CharField("Mobile Money network", max_length=10, choices=Network, blank=True)
     momo_number = models.CharField("Mobile Money number", max_length=20, blank=True)
     momo_name = models.CharField("name on the Mobile Money account", max_length=80, blank=True)
+    momo_only = models.BooleanField("customers must pay before I deliver", default=False, db_default=False)
     # Off until the vendor chooses it: their customers are their own.
     is_listed = models.BooleanField("show my shop in Explore shops", default=False)
     email_alerts = models.BooleanField("email me new orders and price requests", default=True, db_default=True)
@@ -94,6 +95,12 @@ class Store(models.Model):
 
     def get_absolute_url(self):
         return reverse("shop_page", args=[self.slug])
+
+    @property
+    def pay_words(self):
+        if self.momo_only and self.momo_number:
+            return "Mobile Money, before delivery"
+        return "Mobile Money or cash" if self.momo_number else "Cash on delivery"
 
     @property
     def look(self):
@@ -126,15 +133,16 @@ class Store(models.Model):
         Every way to message this shop, with the apps the vendor uses most at the front. Only WhatsApp
         can type the message for the customer.
         """
+        # The main button opens the vendor's page, which always works. A direct chat link needs the name,
+        # and only works for some accounts, so it's an extra.
         ways = [
-            {**each, "url": CHATS.get(each["app"], each["url"]).format(each["name"]), "profile": each["url"],
-             "is_chat": each["app"] in CHATS}
+            {**each, "chat": CHATS[each["app"]].format(each["name"]) if each["name"] and each["app"] in CHATS else ""}
             for each in self.socials
-        ]  # fmt: skip
+        ]
         if self.whatsapp:
             ways.insert(0, {
                 "app": "whatsapp", "label": "WhatsApp", "name": "", "url": whatsapp_link(self.whatsapp, message),
-                "profile": "", "is_chat": True, "active": "whatsapp" in self.most_active,
+                "chat": "", "active": "whatsapp" in self.most_active,
             })  # fmt: skip
         return sorted(ways, key=lambda way: not way["active"])
 
@@ -142,9 +150,9 @@ class Store(models.Model):
     def socials(self):
         """The accounts to show customers, with the ones the vendor uses most at the front."""
         accounts = [
-            {"app": app, "label": label, "name": getattr(self, app), "url": url.format(getattr(self, app))}
-            for app, (label, url, _) in SOCIALS.items()
-            if getattr(self, app)
+            {"app": app, "label": label, "name": "" if "/" in saved else saved, "url": profile_link(app, saved)}
+            for app, (label, _, _) in SOCIALS.items()
+            if (saved := getattr(self, app))
         ]
         for account in accounts:
             account["active"] = account["app"] in self.most_active
@@ -153,6 +161,15 @@ class Store(models.Model):
     @property
     def new_order_count(self):
         return self.orders.filter(status="new").count()
+
+    @property
+    def payments_to_check(self):
+        """Orders whose customer says they've paid."""
+        return self.orders.filter(claim="sent")
+
+    @property
+    def order_alert_count(self):
+        return self.orders.filter(models.Q(status="new") | models.Q(claim="sent")).count()
 
     @property
     def processing_order_count(self):

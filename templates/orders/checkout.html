@@ -22,7 +22,7 @@
       {% endfor %}
       <p class="line total"><span>Total <span class="mute" id="total-note">{% if form.zone %}plus delivery{% else %}before delivery{% endif %}</span></span><b id="total">{{ price|cedis }}</b></p>
       <button class="btn shop wide">Place order</button>
-      <p class="mute after">You don't pay on this page.</p>
+      <p class="mute after">{% if store.momo_number %}You don't pay on this page. For Mobile Money, the seller's number comes next.{% else %}You pay when it arrives.{% endif %}</p>
     </form>
   </main>
   {{ fees|json_script:"fees" }}

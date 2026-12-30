@@ -7,6 +7,7 @@ from config.addresses import full_address
 from offers.tests.test_offers import ask
 from orders.tests.helpers import order
 from stores.models import Store
+from stores.phones import clean_whatsapp
 from stores.socials import clean_handle
 
 from .test_store import make_store
@@ -23,6 +24,13 @@ class HandleTests(SimpleTestCase):
             ("x", "https://twitter.com/ama", "ama"),
             ("instagram", "https://ig.me/m/ama.fashion", "ama.fashion"),
             ("facebook", "https://m.me/ama.gh?ref=1", "ama.gh"),
+            ("facebook", "https://web.facebook.com/people/Ama-Fashion/61550001234567/", "61550001234567"),
+            ("facebook", "https://www.facebook.com/p/Ama-Fashion-61550001234567/", "61550001234567"),
+            ("facebook", "https://www.facebook.com/share/1AbCdE/?mibextid=x", "share/1AbCdE"),
+            ("snapchat", "https://www.snapchat.com/@ama-gh", "ama-gh"),
+            ("snapchat", "https://snapchat.com/t/AbC12", "t/AbC12"),
+            ("tiktok", "Shop with Ama https://vm.tiktok.com/ZMabc12/ now", "vm/ZMabc12"),
+            ("tiktok", "https://www.tiktok.com/t/ZTabc/", "t/ZTabc"),
         ]:
             with self.subTest(typed=typed):
                 self.assertEqual(clean_handle(app, typed), saved)
@@ -34,6 +42,23 @@ class HandleTests(SimpleTestCase):
         ]:  # fmt: skip
             with self.subTest(typed=typed), self.assertRaises(ValidationError):
                 clean_handle("instagram", typed)
+
+
+    def test_links_to_a_post_are_refused(self):
+        for app, typed in [
+            ("facebook", "https://www.facebook.com/share/p/1AbC/"), ("facebook", "https://facebook.com/groups/123456"),
+            ("tiktok", "https://vm.tiktok.com/"), ("instagram", "https://instagram.com/reel/abc"), ("x", "evil/abc"),
+        ]:  # fmt: skip
+            with self.subTest(typed=typed), self.assertRaises(ValidationError):
+                clean_handle(app, typed)
+
+    def test_whatsapp_links(self):
+        for typed in ["0555550142", "https://wa.me/233555550142?text=Hi%201", "https://api.whatsapp.com/send?phone=%2B233555550142"]:
+            with self.subTest(typed=typed):
+                self.assertEqual(clean_whatsapp(typed), "+233555550142")
+        for typed in ["https://wa.me/message/ABC123", "https://evil.example/233555550142", "http://["]:
+            with self.subTest(typed=typed), self.assertRaises(ValidationError):
+                clean_whatsapp(typed)
 
 
 class SocialsTests(TestCase):
@@ -65,17 +90,31 @@ class SocialsTests(TestCase):
         self.assertContains(page, "Most active here", count=1)
         self.assertLess(page.content.index(b"ama_tok"), page.content.index(b"ama.fashion/"))
 
+    def test_a_short_link_works_and_survives_saving_again(self):
+        link = "https://www.facebook.com/share/1AbCdE/"
+        for _ in range(2):
+            self.save(facebook=link, most_active=["facebook"])
+            self.store.refresh_from_db()
+            self.assertEqual(self.store.facebook, "share/1AbCdE")
+            self.assertContains(self.client.get(reverse("store_edit")), f'value="{link}"')
+        page = self.shop()
+        self.assertContains(page, f'href="{link}"')
+        self.assertNotContains(page, "m.me")  # A chat link needs the name.
+
     def test_customers_choose_where_to_message(self):
         item = make_item(self.store)
         self.save(instagram="ama.fashion", facebook="amagh", snapchat="amasnap", most_active=["instagram"])
         placed = order(item)
-        links = ["https://ig.me/m/ama.fashion", "https://m.me/amagh", "https://www.snapchat.com/add/amasnap", "https://wa.me/233555550142"]
+        links = ["https://www.instagram.com/ama.fashion/", "https://www.facebook.com/amagh", "https://www.snapchat.com/add/amasnap", "https://wa.me/233555550142"]
         for url in ["/ama-fashion/", item.get_absolute_url(), placed.get_absolute_url(), ask(item).get_absolute_url()]:
             with self.subTest(url):
                 page = self.client.get(url)
                 for link in links:
                     self.assertContains(page, link)
-                self.assertLess(page.content.index(b"ig.me"), page.content.index(b"wa.me"))
+                self.assertLess(page.content.index(b"instagram.com"), page.content.index(b"wa.me"))
+        for chat in ["https://ig.me/m/ama.fashion", "https://m.me/amagh"]:
+            self.assertContains(self.shop(), chat)
+        self.assertContains(self.client.get(reverse("store_edit")), "Check that it opens", count=4)
         page = self.client.get(placed.get_absolute_url())
         self.assertContains(page, "Tell them on Instagram")
         self.assertContains(page, "Copy the message")
@@ -95,7 +134,7 @@ class SocialsTests(TestCase):
         self.assertContains(self.save(whatsapp="", x="ama", most_active=["whatsapp"]), "Add your number too")
 
     def test_ticking_an_app_without_a_name_is_refused(self):
-        self.assertContains(self.save(most_active=["snapchat"]), "Add your Snapchat name too.")
+        self.assertContains(self.save(most_active=["snapchat"]), "Add your Snapchat link or name too.")
 
     def test_accounts_and_ticks_can_be_removed(self):
         self.save(instagram="ama", most_active=["instagram"])

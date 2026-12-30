@@ -5,7 +5,7 @@
 <div class="dash">
   <aside class="side">
     <a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'brand/logo-light.svg' %}" alt="TapnBuy" width="135" height="32"></a>
-    {% with page_name=request.resolver_match.url_name new=request.store.new_order_count waiting=request.store.waiting_offer_count %}
+    {% with page_name=request.resolver_match.url_name new=request.store.order_alert_count waiting=request.store.waiting_offer_count %}
     <nav aria-label="Dashboard">
       <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}<span>Home</span></a>
       <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="items" %}<span>Items</span></a>

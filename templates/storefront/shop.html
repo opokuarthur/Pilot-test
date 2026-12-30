@@ -24,7 +24,7 @@
           <ul>
             {% if rating %}<li><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></li>{% endif %}
             {% with zone=store.zones.first %}{% if zone %}<li>{% include "includes/icon.html" with name="delivery" %}{% if zone.fee %}Delivery from {{ zone.fee|cedis }}{% else %}Free delivery to {{ zone.name }}{% endif %}</li>{% endif %}{% endwith %}
-            <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
+            <li>{% include "includes/icon.html" with name="pay" %}{{ store.pay_words }}</li>
             {% if one_offs %}<li>{% include "includes/icon.html" with name="done" %}Mostly one of each</li>{% endif %}
           </ul>
         </div>

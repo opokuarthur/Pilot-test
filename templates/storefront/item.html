@@ -47,7 +47,7 @@
       {% with zones=store.zones.all %}
         <ul class="details">
           <li>{% include "includes/icon.html" with name="delivery" %}<span><b>Delivery</b>{% if zones %}{% if zones.0.fee %}From {{ zones.0.fee|cedis }}{% else %}Free to {{ zones.0.name }}{% endif %}{% else %}Arranged with the seller{% endif %}</span></li>
-          <li>{% include "includes/icon.html" with name="pay" %}<span><b>Payment</b>{% if store.momo_number %}Mobile Money or cash{% else %}Cash{% endif %}</span></li>
+          <li>{% include "includes/icon.html" with name="pay" %}<span><b>Payment</b>{{ store.pay_words }}</span></li>
           {% if contacts %}<li>{% include "includes/icon.html" with name="chat" %}<span><b>Ask the seller</b><span class="ways">{% for way in contacts %}<a href="{{ way.url }}" target="_blank" rel="noopener nofollow">{% include "includes/icon.html" with name=way.app %}{{ way.label }}</a>{% endfor %}</span></span></li>{% endif %}
         </ul>
         {% if item.description %}<details class="fold" open><summary>About this item</summary><p>{{ item.description|linebreaksbr }}</p></details>{% endif %}

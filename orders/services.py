@@ -243,6 +243,33 @@ def cancel_order(store, number):
 
 
 @transaction.atomic
+def say_paid(order, paid_from):
+    """
+    The customer says they've sent the money. The vendor is told, and checks: we can't see their Mobile
+    Money, so it isn't paid until they say so. Returns False if there was nothing to say, such as a double tap.
+    """
+    order = Order.objects.select_for_update(of=("self",)).select_related("store__owner").get(pk=order.pk)
+    if not order.can_claim:
+        return False
+    order.claim, order.claimed_at, order.paid_from = Order.Claim.SENT, timezone.now(), paid_from
+    order.payment = Order.Payment.MOMO  # They may have chosen cash first.
+    order.save(update_fields=["claim", "claimed_at", "paid_from", "payment"])
+    alerts.payment_sent(order)
+    return True
+
+
+@transaction.atomic
+def set_paid(store, number, answer):
+    """The vendor's word on the money: "yes", "missing" when a customer's payment hasn't come, or "no"."""
+    order = store.orders.select_for_update().get(number=number)
+    if answer == "missing" and (order.is_paid or order.claim != Order.Claim.SENT):
+        return
+    order.is_paid = answer == "yes"
+    order.claim = Order.Claim.MISSING if answer == "missing" else ""
+    order.save(update_fields=["is_paid", "claim"])
+
+
+@transaction.atomic
 def return_items(store, number, line_pk, *, was, quantity, can_resell, reason):
     """
     Record that some of a completed order came back. "was" is how many had come back when the

@@ -587,3 +587,4 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 419px) { .enter .quiet { display: none; } .begin { flex-direction: column; } }
 @media (max-width: 419px), (min-width: 761px) and (max-width: 1000px) { .order { left: -6px; gap: var(--s2); padding: 10px; } .profit { right: -6px; width: 140px; } .order small { max-width: 92px; } }
 @media (max-width: 359px) { .profit { width: 126px; padding-inline: var(--s3); } .profit b { font-size: 1.25rem; } .top { gap: var(--s1); } .enter .btn { padding-inline: 10px; white-space: nowrap; } .side nav a { padding-inline: 1px; font-size: .6875rem; } }
+.pay-now form, .copyline + .tips + form { margin-top: var(--s4); }
