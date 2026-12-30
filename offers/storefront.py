@@ -4,6 +4,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from accounts.limits import visitor_ip
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
 from orders.yours import remember
@@ -24,7 +25,7 @@ def ask(request, store_slug, item_slug):
     if request.method == "POST" and form.is_valid():
         try:
             app = clean_app(request.GET.get("from"))
-            return redirect(services.ask(item=item, size=size, app=app, **form.cleaned_data))
+            return redirect(services.ask(item=item, size=size, app=app, ip=visitor_ip(request), **form.cleaned_data))
         except services.CannotAnswer as problem:
             form.add_error(None, str(problem))
     return render(request, "offers/ask.html", {"store": item.store, "item": item, "size": size, "form": form})

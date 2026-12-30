@@ -51,3 +51,11 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class Limit(models.Model):
+    """How many times something has happened lately. See accounts/limits.py."""
+
+    key = models.CharField(max_length=64, unique=True)
+    count = models.PositiveIntegerField()
+    ends_at = models.DateTimeField(db_index=True)

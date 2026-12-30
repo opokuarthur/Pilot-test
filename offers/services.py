@@ -2,6 +2,7 @@
 
 from django.db import transaction
 
+from accounts.limits import allow_customer
 from stores import alerts
 
 from .models import PriceRequest
@@ -15,7 +16,7 @@ class CannotAnswer(Exception):
 
 
 @transaction.atomic
-def ask(*, item, size, form_key, **details):
+def ask(*, item, size, form_key, ip="", **details):
     # Locking the size makes a double tap wait, and then find the first request.
     if item.sizes.select_for_update().filter(pk=size.pk, item__is_published=True).first() is None:
         raise CannotAnswer("Sorry, this is no longer available.")
@@ -25,6 +26,8 @@ def ask(*, item, size, form_key, **details):
     waiting = item.store.offers.filter(phone=details["phone"], status=Status.WAITING)
     if waiting.count() >= MAX_WAITING:
         raise CannotAnswer("You have several requests waiting already. Please wait for the seller to answer.")
+    if not allow_customer("offer", item.store, ip):
+        raise CannotAnswer("Too many requests have come from your connection. Please message the seller instead.")
     offer = PriceRequest.objects.create(store=item.store, item=item, item_size=size, form_key=form_key, **details)
     alerts.new_request(offer)
     return offer

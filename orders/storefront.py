@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from accounts.limits import visitor_ip
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.sources import is_vendor
 from catalog.templatetags.money import cedis
@@ -45,7 +46,7 @@ def _checkout(request, item, size, app, offer=None):
     most = None if offer else size.stock
     form = CheckoutForm(request.POST or None, store=item.store, price=price, most=most, initial=known)
     if request.method == "POST" and form.is_valid():
-        details = {"zone": None, "quantity": 1, **form.cleaned_data}
+        details = {"zone": None, "quantity": 1, "ip": visitor_ip(request), **form.cleaned_data}
         try:
             return redirect(place_order(item=item, size_id=size.pk, app=app, offer=offer, **details))
         except CannotOrder as problem:
@@ -105,7 +106,7 @@ def basket_checkout(request, store_slug):
     seen = ",".join(f"{row['size'].pk}x{row['quantity']}@{row['item'].price}" for row in rows)
     form = BasketCheckoutForm(request.POST or None, store=store, price=total, seen=seen)
     if request.method == "POST" and form.is_valid():
-        details = {"zone": None, **form.cleaned_data}
+        details = {"zone": None, "ip": visitor_ip(request), **form.cleaned_data}
         earlier = store.orders.filter(form_key=details["form_key"]).first()
         if earlier:
             return redirect(earlier)  # Tapped twice. The first tap has already emptied the basket.

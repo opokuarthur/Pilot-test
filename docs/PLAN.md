@@ -66,6 +66,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **Private tokens are long and random,** so nobody can guess another customer's link.
 - **Stock goes down inside a database transaction,** so the last item can't be sold twice.
 - **One vendor has one store,** and its address never changes, so shared links keep working.
+- **Limits live in the database** (`accounts/limits.py`), so they need no extra service and survive a restart. Those
+  by internet address are generous, because many phones on one mobile network can share an address.
 - **Money uses decimals,** because floats make rounding mistakes.
 
 ## Phases

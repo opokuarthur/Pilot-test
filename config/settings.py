@@ -138,6 +138,11 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
     SECURE_HSTS_SECONDS = 3600  # Raise this at launch.
+
+# Where to read a visitor's internet address, for the limits in accounts/limits.py. On Render every visit
+# comes through Cloudflare, which writes this header itself. X-Forwarded-For can be faked, so we don't use it.
+VISITOR_IP_HEADER = "HTTP_CF_CONNECTING_IP" if os.environ.get("RENDER_EXTERNAL_HOSTNAME") else "REMOTE_ADDR"
+
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 

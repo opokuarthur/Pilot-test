@@ -18,11 +18,7 @@ urlpatterns = [
     # Django checks the reset links for us: each one works once and then expires.
     path(
         "password-reset/",
-        auth.PasswordResetView.as_view(
-            template_name="accounts/password_reset.html",
-            email_template_name="accounts/password_reset_email.txt",
-            subject_template_name="accounts/password_reset_subject.txt",
-        ),
+        views.PasswordReset.as_view(),
         name="password_reset",
     ),
     path(
@@ -32,7 +28,7 @@ urlpatterns = [
     ),
     path(
         "reset/<uidb64>/<token>/",
-        auth.PasswordResetConfirmView.as_view(template_name="accounts/password_reset_confirm.html"),
+        views.PasswordResetConfirm.as_view(),
         name="password_reset_confirm",
     ),
     path(

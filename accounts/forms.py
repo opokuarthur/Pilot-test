@@ -1,6 +1,8 @@
 from django import forms
+from django.contrib.admin.forms import AdminAuthenticationForm
 from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm
 
+from . import limits
 from .models import User, clean_email
 
 
@@ -21,7 +23,24 @@ class SignUpForm(BaseUserCreationForm):
         return clean_email(self.cleaned_data["email"])
 
 
-class LoginForm(AuthenticationForm):
+class LimitedLogin:
+    """Stops someone from trying password after password. The same message shows whether or not the account exists."""
+
+    def clean(self):
+        email, ip = clean_email(self.cleaned_data.get("username")), limits.visitor_ip(self.request)
+        if email and self.cleaned_data.get("password") and not limits.allow_login(email, ip):
+            raise forms.ValidationError("Too many tries. Please wait an hour, or reset your password to log in now.")
+        data = super().clean()  # Stops here if the password is wrong.
+        if self.get_user():
+            limits.forget_login(email, ip)
+        return data
+
+
+class AdminLoginForm(LimitedLogin, AdminAuthenticationForm):
+    pass
+
+
+class LoginForm(LimitedLogin, AuthenticationForm):
     # Django always calls this field "username". For us it holds an email address.
     username = forms.EmailField(
         label="Email address", widget=forms.EmailInput(attrs={"autocomplete": "email", "autofocus": True})

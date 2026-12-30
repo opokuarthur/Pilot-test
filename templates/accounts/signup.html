@@ -7,6 +7,7 @@
     <h1>Create your account</h1>
     <form method="post" action="{% url 'signup' %}" data-loading="Creating your account">
       {% csrf_token %}
+      {% if too_many %}<div class="alert" role="alert">Too many accounts have been opened from your connection. Please try again in an hour.</div>{% endif %}
       {% include "includes/form.html" %}
       <button class="btn wide">Continue</button>
     </form>

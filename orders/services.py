@@ -12,6 +12,7 @@ from django.db import transaction
 from django.db.models import F, Max
 from django.utils import timezone
 
+from accounts.limits import allow_customer
 from catalog.models import ItemSize
 from offers.models import PriceRequest
 from stores import alerts
@@ -34,7 +35,7 @@ def place_order(*, item, size_id, quantity, price_shown, offer=None, **details):
 
 @transaction.atomic
 def place_basket(
-    store, wanted, *, form_key, name, phone, zone, address, note, payment, app, item=None, offer=None
+    store, wanted, *, form_key, name, phone, zone, address, note, payment, app, ip="", item=None, offer=None
 ):
     """
     Order everything in "wanted", or nothing at all. Each entry is a size's pk, how many, and
@@ -90,6 +91,10 @@ def place_basket(
     # Stops one person from tying up all the stock with orders that aren't real.
     if customer.orders.filter(status=Order.Status.NEW).count() >= MAX_WAITING_ORDERS:
         raise CannotOrder("You have several orders waiting already. Please message the seller first.")
+
+    # The same person can type a different phone number each time.
+    if not allow_customer("order", store, ip):
+        raise CannotOrder("Too many orders have come from your connection. Please message the seller to order.")
 
     fee = zone.fee if zone else 0
     order = Order.objects.create(
