@@ -53,6 +53,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **Shop all shows only shops that chose to be listed.** The rest stay private to people with their link.
 - **Customers follows the same rules as Sales,** so the two always agree. Someone shows up once the vendor confirms an
   order, so fake orders never fill the list. A phone number is what makes two orders the same person.
+- **The orders download is CSV,** which every spreadsheet opens and needs no extra package. Text that looks like a formula
+  is made harmless, because customers type their own names and addresses.
 - **Alert emails leave out the customer's details,** because we don't check that a vendor typed their email correctly.
   They are sent after the order is saved, so an email problem never costs a vendor an order.
 - **Orders added by hand are always marked.** They count in every total, but we only have the seller's word for them, so

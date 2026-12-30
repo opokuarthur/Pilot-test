@@ -24,7 +24,8 @@ addEventListener("submit", (event) => {
 
 addEventListener("click", (event) => {
   const link = event.target.closest("a[href]");
-  if (!link || event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  if (!link || "download" in link.dataset) return; // A file arrives without a new page.
+  if (event.defaultPrevented || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
   const samePage = link.pathname === location.pathname && link.search === location.search && link.hash;
   if (link.origin === location.origin && !link.target && !samePage) show();
 });

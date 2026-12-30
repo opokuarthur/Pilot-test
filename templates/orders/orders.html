@@ -22,4 +22,5 @@
     </ul>
   </section>
   {% include "includes/pages.html" %}
+  {% if tabs.0.count and not search %}<p><a href="{% url 'order_download' %}" data-download>Download all orders</a> <span class="mute">to open in Excel or Google Sheets. It has your customers' details, so keep it private.</span></p>{% endif %}
 {% endblock %}

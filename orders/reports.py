@@ -36,9 +36,14 @@ def first_day(period):
 
 
 def _orders(store, period):
-    orders = store.orders.exclude(status__in=NOT_COUNTED)
-    day = first_day(period)
-    return orders.filter(created_at__gte=timezone.make_aware(datetime.combine(day, time.min))) if day else orders
+    return orders_since(store, first_day(period)).exclude(status__in=NOT_COUNTED)
+
+
+def orders_since(store, day):
+    """Every order from this day on, whatever its status. None means all of them."""
+    if day is None:
+        return store.orders.all()
+    return store.orders.filter(created_at__gte=timezone.make_aware(datetime.combine(day, time.min)))
 
 
 def totals(store, period):

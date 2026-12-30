@@ -15,6 +15,7 @@ from stores.phones import whatsapp_link
 from . import reports, services
 from .customers import SORTS, find_customers
 from .customers import search as search_customers
+from .download import orders_file
 from .forms import AddOrderForm, ReturnForm
 from .models import Order, OrderItem
 
@@ -56,6 +57,12 @@ def _search(orders, words):
         # Phones are saved as +233555550142, but people type 055 555 0142.
         match |= Q(customer__phone__contains=digits.removeprefix("0"))
     return orders.filter(match)
+
+
+@vendor_page
+def order_download(request):
+    period = request.GET.get("period")
+    return orders_file(request.store, period if period in reports.PERIODS else "all")
 
 
 @vendor_page
