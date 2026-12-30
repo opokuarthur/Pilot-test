@@ -2,6 +2,7 @@ from django.urls import reverse
 
 from catalog.tests.helpers import make_item
 from orders import reports
+from orders.periods import period
 from orders.models import Customer, Order
 from stores.tests.test_store import make_store
 
@@ -36,7 +37,7 @@ class CustomerTests(OrderTestCase):
         self.assertEqual(self.list(), [("Yaw Mensah", 1, 200, 0), ("Efua Test", 2, 600, 220)])
         self.assertEqual([row[0] for row in self.list(sort="most")], ["Efua Test", "Yaw Mensah"])
         self.assertEqual([row[0] for row in self.list(sort="owing")], ["Efua Test"])
-        self.assertEqual(sum(row[2] for row in self.list()), reports.totals(self.store, "all")["sales"])
+        self.assertEqual(sum(row[2] for row in self.list()), reports.totals(self.store, period("all"))["sales"])
         self.assertEqual(sum(row[3] for row in self.list()), reports.owed(self.store)["total"])
 
     def test_returns_are_taken_off(self):

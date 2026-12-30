@@ -14,6 +14,7 @@ from catalog.models import LinkTap
 from catalog.sharing import bio_links
 from config.sites import customer_link
 from orders import reports
+from orders.periods import period
 from orders.reviews import rating
 
 from . import alerts
@@ -63,16 +64,17 @@ def dashboard(request):
     ]  # fmt: skip
     week = timezone.localdate() - timedelta(days=6)
     taps = LinkTap.objects.filter(item__store=request.store, day__gte=week)
+    month = period("month")
     latest = request.store.orders.prefetch_related("lines__item")[:4]
     context = {
         "steps": steps,
         "all_done": all(step["done"] for step in steps),
         "latest": latest,
         "rating": rating(request.store.reviews, show=3),
-        "month": reports.totals(request.store, "month"),
+        "month": reports.totals(store, month),
         "owed": reports.owed(request.store),
-        "chart": reports.by_day(request.store, "month"),
-        "best": reports.by_item(request.store, "month")[:4],
+        "chart": reports.chart(store, month),
+        "best": reports.by_item(store, month)[:4],
         "items": request.store.items.filter(is_published=True)[:4],
         "item_count": request.store.items.count(),
         "bios": bio_links(store, customer_link(request, store.get_absolute_url())),

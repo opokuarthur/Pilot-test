@@ -1,45 +1,99 @@
 {% extends "stores/base.html" %}
-{% load money %}
+{% load l10n money %}
 
 {% block title %}Sales and profit{% endblock %}
 
 {% block content %}
-  <h1>Sales and profit</h1>
-  <nav class="tabs" aria-label="Period">
-    {% for key, each in periods.items %}<a href="{% querystring period=key %}" {% if key == period %}aria-current="true"{% endif %}>{{ each.0 }}</a>{% endfor %}
-  </nav>
+  <div class="line heading">
+    <h1>Sales and profit</h1>
+    <nav class="periods" aria-label="Period">
+      {% for key, label in periods.items %}<a href="{% querystring period=key from=None to=None %}" {% if key == period.key %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      <details {% if period.key == "dates" %}class="on"{% endif %}><summary>Pick dates</summary>
+        <form method="get">
+          <label>From <input type="date" name="from" required min="2020-01-01" max="{{ today|date:'Y-m-d' }}" value="{{ period.first|date:'Y-m-d' }}"></label>
+          <label>To <input type="date" name="to" required min="2020-01-01" max="{{ today|date:'Y-m-d' }}" value="{{ period.last|date:'Y-m-d' }}"></label>
+          <button class="btn">Show</button>
+        </form>
+      </details>
+    </nav>
+  </div>
 
-  {% include "orders/figures.html" %}
-  <p class="mute small">{{ totals.orders }} order{{ totals.orders|pluralize }}. Sales leave out delivery fees.{% if owed.orders %} {{ owed.orders }} order{{ owed.orders|pluralize }} not paid yet, from any time, delivery included.{% endif %}</p>
+  <section class="headline">
+    <h2>{% if totals.profit < 0 %}Lost{% else %}Profit{% endif %}, {{ period.name }}</h2>
+    <p class="sum">{{ totals.profit|cedis }}</p>
+    {% if change %}
+      <p>{% include "orders/change.html" with change=change.profit %}{% if change.profit.way != "same" %} {{ change.profit.by|cedis }} {% if change.profit.way == "up" %}more{% else %}less{% endif %} than{% else %} from{% endif %} the {% if change.days == 1 %}day{% else %}{{ change.days }} days{% endif %} before</p>
+    {% elif compares_from %}<p>From {{ compares_from|date:"j F" }}, we'll show if you're up or down.</p>{% endif %}
+    {% if chart and totals.orders %}
+      <h3>Sales each {{ chart.each }}</h3>
+      <div class="graph">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+          {% if chart.line_before %}<polyline class="then" points="{{ chart.line_before }}"/>{% endif %}
+          <polyline points="{{ chart.line }}"/>
+        </svg>
+        <ol class="days">{% for day in chart.days %}<li><span class="tip">{{ day.label }}: {{ day.sales|cedis }}{% if day.before is not None %}<br>Before: {{ day.before|cedis }}{% endif %}</span><span class="dot" style="bottom: {{ day.height|unlocalize }}%"></span></li>{% endfor %}</ol>
+      </div>
+      <p class="ends" aria-hidden="true"><span>{{ chart.first|date:"j M" }}</span><span>{{ chart.last|date:"j M" }}</span></p>
+      {% if chart.line_before %}<p class="key" aria-hidden="true"><span>This period</span><span class="then">The {{ change.days }} days before</span></p>{% endif %}
+    {% endif %}
+  </section>
+
+  <dl class="tiles">
+    <div><dt>Sales</dt><dd>{{ totals.sales|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.sales %}</dd>{% endif %}</div>
+    <div><dt>Orders</dt><dd>{{ totals.orders }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.orders plain=True %}</dd>{% else %}<dd class="mute">{{ totals.sold }} item{{ totals.sold|pluralize }}</dd>{% endif %}</div>
+    <div><dt>Average order</dt><dd>{{ totals.average|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.average %}</dd>{% endif %}</div>
+    <div><dt>Not paid yet</dt><dd>{{ owed.total|cedis }}</dd><dd class="mute">{{ owed.orders }} order{{ owed.orders|pluralize }}, any time</dd></div>
+  </dl>
   {% if totals.by_hand %}<p class="mute small">{{ totals.by_hand_sales|cedis }} is from {{ totals.by_hand }} order{{ totals.by_hand|pluralize }} you added yourself.</p>{% endif %}
   {% if totals.came_back %}<p class="mute small">{{ totals.came_back }} item{{ totals.came_back|pluralize }} came back, worth {{ totals.came_back_value|cedis }}. That's already taken off{% if totals.lost %}, along with {{ totals.lost|cedis }} for what can't be sold again{% endif %}.</p>{% endif %}
-  {% if new_orders %}<p class="notice warning">{{ new_orders }} new order{{ new_orders|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}">Confirm {{ new_orders|pluralize:"it,them" }}</a></p>{% endif %}
+  {% with new=request.store.new_order_count %}{% if new %}<p class="notice warning">{{ new }} new order{{ new|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}?show=new">Confirm {{ new|pluralize:"it,them" }}</a></p>{% endif %}{% endwith %}
 
-  {% if chart and totals.orders %}
-    <section class="box"><h2>Sales each day</h2>{% include "includes/chart.html" %}</section>
-  {% endif %}
-
-  {% if items %}
-    <section class="box">
-      <div class="line"><h2>Your best items</h2>
-        <span class="switch">{% if most == "sold" %}<a href="{% querystring most=None %}">Most profit</a> <b>Most sold</b>{% else %}<b>Most profit</b> <a href="{% querystring most='sold' %}">Most sold</a>{% endif %}</span></div>
-      {% include "orders/best.html" %}
-    </section>
-  {% else %}<section class="box"><p>No sales {% if period == "all" %}yet{% else %}in this period{% endif %}. An order counts here once you confirm it.</p></section>{% endif %}
-
-  {% if apps %}
-    <section class="box">
-      <h2>Where buyers come from</h2>
-      <ul class="bars">
-        {% for app in apps %}
-          <li><span class="line"><b>{{ app.label }}</b><span>{{ app.sales|cedis }}</span></span>
-            <span class="bar" aria-hidden="true"><span style="width: {{ app.width }}%"></span></span>
-            <span class="mute">{% if app.taps or not app.by_hand %}{{ app.taps }} item view{{ app.taps|pluralize }}, {% endif %}{{ app.orders }} order{{ app.orders|pluralize }}{% if app.by_hand %} ({{ app.by_hand }} added by you){% endif %}</span></li>
-        {% endfor %}
+  {% if advice %}
+    <section class="box"><h2>What to do next</h2>
+      <ul class="advice">
+        {% for each in advice %}<li>{% if each.item %}<img src="{{ each.item.photo.url }}" alt="" loading="lazy">{% else %}<span class="many" aria-hidden="true">{{ each.count }}</span>{% endif %}<div><b>{{ each.title }}</b><p>{{ each.text }}</p></div><a href="{{ each.url }}">{{ each.link }}</a></li>{% endfor %}
       </ul>
-      <p class="mute small">The last app that brought someone to your shop gets the credit, for 7 days. “Somewhere else” means we couldn't tell.</p>
     </section>
   {% endif %}
-  {% if totals.orders or totals.came_back or new_orders %}<p><a href="{% url 'order_download' %}?period={{ period }}" data-download>Download {% if period == "all" %}all orders{% else %}these orders{% endif %}</a> <span class="mute">to open in Excel or Google Sheets.</span></p>{% endif %}
-  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed. Returns are taken off the day of the sale.</p>
+
+  {% if not items %}<section class="box"><p>No sales {% if period.key == "all" %}yet{% else %}in this period{% endif %}. An order counts here once you confirm it.</p></section>{% endif %}
+  <div class="halves">
+    {% if items %}
+      <section class="box">
+        <div class="line"><h2>Your best items</h2>
+          <span class="switch">{% if most == "sold" %}<a href="{% querystring most=None %}">Most profit</a> <b>Most sold</b>{% else %}<b>Most profit</b> <a href="{% querystring most='sold' %}">Most sold</a>{% endif %}</span></div>
+        {% include "orders/best.html" %}
+      </section>
+    {% endif %}
+    {% if apps %}
+      <section class="box">
+        <h2>Which app sells best</h2>
+        <ul class="bars">
+          {% for app in apps %}
+            <li><span class="line"><b>{{ app.label }}</b><span>{{ app.sales|cedis }}</span></span>
+              <span class="bar" aria-hidden="true"><span style="width: {{ app.width }}%"></span></span>
+              <span class="mute">{% if app.taps or not app.by_hand %}{{ app.taps|commas }} item view{{ app.taps|pluralize }}, {% endif %}{{ app.orders }} order{{ app.orders|pluralize }}{% if app.by_hand %} ({{ app.by_hand }} added by you){% endif %}</span></li>
+          {% endfor %}
+        </ul>
+        {% if best_app %}<p class="notice">{% if not best_app.times %}{{ best_app.best.label }} views turn into orders. {{ best_app.worst.label }} brought {{ best_app.worst.taps|commas }} views but no orders.{% elif best_app.times == 2 %}{{ best_app.best.label }} views turn into orders about twice as often as {{ best_app.worst.label }} views.{% else %}{{ best_app.best.label }} views turn into orders about {{ best_app.times }} times as often as {{ best_app.worst.label }} views.{% endif %}</p>{% endif %}
+        <p class="mute small">The last app that brought someone to your shop gets the credit, for 7 days. “Somewhere else” means we couldn't tell.</p>
+      </section>
+    {% endif %}
+    {% if buyers.total %}
+      <section class="box"><div class="line"><h2>Your customers</h2><a href="{% url 'customers' %}">See all</a></div>
+        <p><b>{{ buyers.total }}</b> {{ buyers.total|pluralize:"person,people" }} bought.{% if buyers.again %} <b>{{ buyers.again }}</b> {{ buyers.again|pluralize:"has,have" }} ordered from you more than once.{% endif %}</p>
+        {% if buyers.again %}<p class="split" aria-hidden="true"><span style="flex: {{ buyers.again }}"></span><span style="flex: {{ buyers.once }}"></span></p>
+        <p class="line mute small"><span>More than once: {{ buyers.again }}</span><span>First order: {{ buyers.once }}</span></p>{% endif %}
+        {% if buyers.no_phone %}<p class="mute small">{{ buyers.no_phone }} more order{{ buyers.no_phone|pluralize }} had no phone number, so we can't tell who bought.</p>{% endif %}
+      </section>
+    {% endif %}
+    {% if bargaining.asked %}
+      <section class="box"><div class="line"><h2>Bargaining</h2><a href="{% url 'offers' %}">See requests</a></div>
+        <p><b>{{ bargaining.asked }}</b> request{{ bargaining.asked|pluralize }} for a better price. <b>{{ bargaining.bought }}</b> became {{ bargaining.bought|pluralize:"an order,orders" }}.</p>
+        {% if bargaining.bought %}<p class="mute">You took {{ bargaining.off|cedis }} off and made {{ bargaining.sales|cedis }} in sales.</p>{% endif %}
+      </section>
+    {% endif %}
+  </div>
+  {% if totals.orders or totals.came_back or request.store.new_order_count %}<p><a href="{% url 'order_download' %}?{% if period.key == 'dates' %}from={{ period.first|date:'Y-m-d' }}&amp;to={{ period.last|date:'Y-m-d' }}{% else %}period={{ period.key }}{% endif %}" data-download>Download {% if period.key == "all" %}all orders{% else %}these orders{% endif %}</a> <span class="mute">to open in Excel or Google Sheets.</span></p>{% endif %}
+  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed. Sales leave out delivery fees. Returns are taken off the day of the sale.</p>
 {% endblock %}

@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.paginator import Paginator
 from django.db.models import Count, Exists, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from config.sites import customer_link
@@ -13,12 +14,13 @@ from stores.access import vendor_page
 from stores.phones import whatsapp_link
 
 from . import reports, services
+from .advice import what_next
 from .customers import SORTS, find_customers
 from .customers import search as search_customers
 from .download import orders_file
 from .forms import AddOrderForm, ReturnForm
 from .models import Order, OrderItem
-
+from .periods import PERIODS, read_period
 
 Status = Order.Status
 TABS = {
@@ -61,8 +63,7 @@ def _search(orders, words):
 
 @vendor_page
 def order_download(request):
-    period = request.GET.get("period")
-    return orders_file(request.store, period if period in reports.PERIODS else "all")
+    return orders_file(request.store, read_period(request.GET, default="all"))
 
 
 @vendor_page
@@ -103,19 +104,27 @@ def customer_detail(request, pk):
 
 @vendor_page
 def sales(request):
-    period = request.GET.get("period")
-    period = period if period in reports.PERIODS else "week"
+    store, period = request.store, read_period(request.GET, default="week")
     most = "sold" if request.GET.get("most") == "sold" else "profit"
+    totals = reports.totals(store, period)
+    change = reports.compare(store, period, totals)
+    apps = reports.by_app(store, period)
     context = {
-        "periods": reports.PERIODS,
+        "periods": PERIODS,
         "period": period,
+        "today": timezone.localdate(),
         "most": most,
-        "totals": reports.totals(request.store, period),
-        "owed": reports.owed(request.store),
-        "chart": reports.by_day(request.store, period),
-        "new_orders": request.store.new_order_count,
-        "items": reports.by_item(request.store, period, most),
-        "apps": reports.by_app(request.store, period),
+        "totals": totals,
+        "change": change,
+        "compares_from": None if change else reports.compares_from(store, period),
+        "owed": reports.owed(store),
+        "chart": reports.chart(store, period, with_before=bool(change)),
+        "advice": what_next(store),
+        "items": reports.by_item(store, period, most),
+        "apps": apps,
+        "best_app": reports.best_app(apps),
+        "buyers": reports.buyers(store, period),
+        "bargaining": reports.bargaining(store, period),
     }
     return render(request, "orders/sales.html", context)
 

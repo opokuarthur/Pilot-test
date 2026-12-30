@@ -7,6 +7,7 @@ from django.utils import timezone
 
 from catalog.tests.helpers import make_item
 from orders import reports
+from orders.periods import period
 from orders.models import Order, OrderItem
 from orders.services import place_basket
 from stores.tests.test_store import make_store
@@ -58,7 +59,7 @@ class DownloadTests(OrderTestCase):
 
         rows = self.rows()
         self.assertEqual([row["Order"] for row in rows], ["1004", "1003", "1002", "1001", "1001"])
-        totals = reports.totals(self.store, "all")
+        totals = reports.totals(self.store, period("all"))
         self.assertEqual(self.total(rows, "Sales"), totals["sales"])
         self.assertEqual(self.total(rows, "Profit"), totals["profit"])
         self.assertEqual(self.total(rows, "Still owed"), reports.owed(self.store)["total"])

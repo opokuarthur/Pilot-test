@@ -9,6 +9,7 @@ from django.urls import reverse
 
 from catalog.tests.helpers import STORAGES, make_item
 from orders import reports
+from orders.periods import period
 from orders.models import Order, Review
 from orders.services import place_basket
 from stores.tests.test_store import make_store
@@ -74,9 +75,9 @@ class BasketTests(OrderTestCase):
         for url in [reverse("orders"), reverse("dashboard")]:
             self.assertContains(self.client.get(url), "Black Shirt and 1 more")
         self.client.post(reverse("order_move", args=[1001]), {"status": "new"})
-        totals = reports.totals(self.store, "week")
+        totals = reports.totals(self.store, period("week"))
         self.assertEqual((totals["orders"], totals["sold"], totals["sales"], totals["profit"]), (1, 3, 800, 483))
-        self.assertEqual([app["orders"] for app in reports.by_app(self.store, "week")], [1])
+        self.assertEqual([app["orders"] for app in reports.by_app(self.store, period("week"))], [1])
         self.client.post(reverse("order_cancel", args=[1001]))
         self.assertEqual(self.stocks(), (2, 3))
 

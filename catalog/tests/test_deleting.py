@@ -9,6 +9,7 @@ from offers.services import CannotAnswer
 from offers.services import ask as services_ask
 from offers.tests.test_offers import ask
 from orders import reports
+from orders.periods import period
 from orders.models import Order
 from orders.services import CannotOrder, cancel_order, move_order
 from orders.tests.helpers import order
@@ -49,14 +50,14 @@ class DeleteItemTests(CatalogTestCase):
         move_order(self.store, placed.number, Order.Status.NEW)
         LinkTap.add(self.item, "tiktok")
         photo = self.item.photo
-        before = [reports.totals(self.store, "all"), reports.by_app(self.store, "all")]
+        before = [reports.totals(self.store, period("all")), reports.by_app(self.store, period("all"))]
         page = self.item.get_absolute_url()
         self.assertContains(self.client.get(self.url), "Your past orders, sales and profit stay the same")
         with self.captureOnCommitCallbacks(execute=True):
             self.client.post(self.url)
 
-        self.assertEqual([reports.totals(self.store, "all"), reports.by_app(self.store, "all")], before)
-        self.assertEqual(reports.by_item(self.store, "all")[0]["item"], self.item)
+        self.assertEqual([reports.totals(self.store, period("all")), reports.by_app(self.store, period("all"))], before)
+        self.assertEqual(reports.by_item(self.store, period("all"))[0]["item"], self.item)
         self.assertTrue(photo.storage.exists(photo.name))
         self.assertContains(self.client.get(reverse("order_detail", args=[placed.number])), photo.url)
         self.assertEqual(self.client.get(page).status_code, 404)

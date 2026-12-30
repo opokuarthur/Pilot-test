@@ -1,11 +1,17 @@
+import uuid
 from datetime import timedelta
 
 from django.urls import reverse
 from django.utils import timezone
 
-from catalog.models import LinkTap
+from catalog.models import Item, LinkTap
 from catalog.tests.helpers import make_item
+from offers.models import PriceRequest
+from offers.services import ask
+from orders import reports
 from orders.models import Order
+from orders.periods import Period, read_period
+from stores.models import Store
 from stores.tests.test_store import make_store
 
 from .helpers import OrderTestCase, order
@@ -65,7 +71,7 @@ class SalesTests(OrderTestCase):
                     self.assertEqual(self.totals(period=period)[2], int(period in counted))
 
     def test_unknown_period_shows_the_week(self):
-        self.assertEqual(self.page(period="<script>").context["period"], "week")
+        self.assertEqual(self.page(period="<script>").context["period"].key, "week")
 
     def test_money_owed_includes_delivery_and_old_orders(self):
         self.change(total=430, created_at=timezone.now() - timedelta(days=90))
@@ -111,7 +117,9 @@ class SalesTests(OrderTestCase):
         self.assertEqual([day["sales"] for day in chart["days"]], [0, 0, 0, 200, 0, 0, 400])
         self.assertEqual((chart["top"], chart["days"][-1]["height"]), (400, 100))
         self.assertEqual(len(self.page(period="month").context["chart"]["days"]), 30)
-        self.assertIsNone(self.page(period="all").context["chart"])
+        # A shop's first sales can be older than the shop, when they were added by hand.
+        self.assertEqual([day["sales"] for day in self.page(period="all").context["chart"]["days"]], [200, 0, 0, 400])
+        self.assertIsNone(self.page(period="today").context["chart"])
 
     def test_chart_is_empty_for_another_vendor(self):
         self.client.force_login(make_store("Kofi Wear", "kofi@example.com").owner)
@@ -123,3 +131,153 @@ class SalesTests(OrderTestCase):
         Order.objects.all().delete()
 
         self.assertContains(self.page(period="all"), "No sales yet")
+
+
+class ComparingTests(OrderTestCase):
+    """Three sales in the last 7 days, and what came before them."""
+
+    def setUp(self):
+        super().setUp()
+        self.size.stock = 100
+        self.size.save()
+        self.start(days_ago=60)
+        for days in [0, 1, 2]:
+            self.sell(days)
+
+    def start(self, days_ago):
+        Store.objects.filter(pk=self.store.pk).update(created_at=timezone.now() - timedelta(days=days_ago))
+
+    def sell(self, days_ago, minutes=5, **changes):
+        placed = order(self.item)
+        when = timezone.now() - timedelta(days=days_ago, minutes=minutes)
+        Order.objects.filter(pk=placed.pk).update(**{"status": "completed", "is_paid": True, "created_at": when, **changes})
+        return placed
+
+    def context(self, **query):
+        return self.client.get(reverse("sales"), query).context
+
+    def test_up_down_and_the_same(self):
+        self.assertEqual(self.context()["change"]["sales"], {"by": 600, "way": "up", "percent": None})
+        for days in [7, 8, 9, 10, 11]:
+            self.sell(days)
+        change = self.context()["change"]
+        self.assertEqual(change["sales"], {"by": 400, "way": "down", "percent": 40})
+        self.assertEqual(change["average"]["way"], "same")
+        self.assertContains(self.client.get(reverse("sales")), "GH₵166 less than the 7 days before")
+
+    def test_the_time_before_stops_at_the_same_time_of_day(self):
+        self.sell(7, minutes=-5)  # Five minutes later than now, a week ago. It isn't in either period.
+        context = self.context()
+        self.assertEqual((context["totals"]["sales"], context["change"]["sales"]["by"]), (600, 600))
+        self.assertEqual(sum(day["before"] for day in context["chart"]["days"]), 0)
+
+    def test_a_young_shop_is_not_compared(self):
+        self.start(days_ago=10)
+        context = self.context()
+        self.assertIsNone(context["change"])
+        self.assertEqual(context["compares_from"], timezone.localdate() + timedelta(days=3))
+        self.assertIsNone(context["chart"]["line_before"] or None)
+        self.start(days_ago=13)
+        self.assertIsNotNone(self.context()["change"])
+        self.assertIsNone(self.context(period="all")["change"])
+
+    def test_picking_dates(self):
+        self.sell(40)
+        day = timezone.localdate() - timedelta(days=40)
+        for first, last in [(day, day + timedelta(days=5)), (day + timedelta(days=5), day)]:
+            context = self.context(**{"from": first.isoformat(), "to": last.isoformat()})
+            self.assertEqual((context["totals"]["sales"], len(context["chart"]["days"])), (200, 6))
+            self.assertIn(day.strftime("%-d %b %Y"), context["period"].name)
+        rows = self.client.get(reverse("order_download"), {"from": day.isoformat(), "to": day.isoformat()})
+        self.assertEqual(len(rows.content.decode().strip().splitlines()), 2)
+
+    def test_dates_that_make_no_sense(self):
+        for first, last in [("x", "2026-01-01"), ("2026-02-31", "2026-03-01"), ("", "2026-01-01"), ("\x00", "1")]:
+            self.assertEqual(read_period({"from": first, "to": last}, "week").key, "week")
+        long = read_period({"from": "0001-01-01", "to": "9999-12-31"}, "week")
+        self.assertEqual((long.first.year, long.last), (2020, timezone.localdate()))
+        self.assertEqual(self.context(**{"from": "0001-01-01", "to": "9999-12-31"})["totals"]["sales"], 600)
+
+    def test_long_periods_are_drawn_by_week_or_month(self):
+        today = timezone.localdate()
+        for days, each in [(62, "day"), (63, "week"), (190, "week"), (191, "month"), (800, "month")]:
+            for days_ago in [days - 1, days // 2]:
+                self.sell(days_ago, minutes=0)
+            period = Period("dates", today - timedelta(days=days - 1), today)
+            chart = reports.chart(self.store, period)
+            with self.subTest(days=days):
+                self.assertEqual(chart["each"], each)
+                self.assertEqual(
+                    sum(day["sales"] for day in chart["days"]), reports.totals(self.store, period)["sales"]
+                )
+                self.start(days_ago=4000)
+                both = reports.chart(self.store, period, with_before=True)
+                before = reports.totals(self.store, period.before)["sales"]
+                self.assertEqual(sum(day["before"] for day in both["days"]), before)
+
+    def test_customers_who_came_back(self):
+        self.sell(20)  # The same phone every time.
+        Order.objects.filter(pk=self.sell(1).pk).update(customer=None)
+        other = order(self.item, phone="+233555550177")
+        Order.objects.filter(pk=other.pk).update(status="confirmed")
+        self.assertEqual(self.context()["buyers"], {"total": 2, "again": 1, "once": 1, "no_phone": 1})
+
+    def test_bargaining(self):
+        offers = [
+            ask(item=self.item, size=self.size, form_key=uuid.uuid4(), name="Efua", phone="+233555550190",
+                asked=150, note="", app="instagram")
+            for _ in range(2)
+        ]  # fmt: skip
+        PriceRequest.objects.filter(pk=offers[0].pk).update(order=Order.objects.first())
+        Order.objects.first().lines.update(price=150)
+        self.assertEqual(self.context()["bargaining"], {"asked": 2, "sales": 150, "off": 50, "bought": 1})
+
+    def test_best_app_needs_enough_behind_it(self):
+        def row(app, taps, orders, by_hand=0):
+            return {"app": app, "label": app, "taps": taps, "orders": orders, "by_hand": by_hand}
+
+        best = reports.best_app([row("whatsapp", 100, 10), row("tiktok", 200, 4)])
+        self.assertEqual((best["best"]["app"], best["worst"]["app"], best["times"]), ("whatsapp", "tiktok", 5))
+        for rows in [
+            [row("whatsapp", 49, 10), row("tiktok", 200, 4)],  # Too few views.
+            [row("whatsapp", 100, 10, by_hand=8), row("tiktok", 200, 1)],  # Mostly added by hand.
+            [row("whatsapp", 100, 10), row("tiktok", 100, 9)],  # Too close.
+            [row("whatsapp", 100, 10), row("other", 200, 0)],  # We don't know who that was.
+        ]:
+            self.assertIsNone(reports.best_app(rows))
+        self.assertIsNone(reports.best_app([row("x", 100, 9), row("tiktok", 90, 0)])["times"])
+
+    def advice(self):
+        return [each["title"] for each in self.context()["advice"]]
+
+    def test_advice(self):
+        self.assertEqual(self.advice(), [])
+        self.size.stock = 2
+        self.size.save()
+        self.assertEqual(self.advice(), ["Black Shirt is almost finished"])
+        self.size.stock = 0
+        self.size.save()
+        self.assertEqual(self.advice(), ["Black Shirt is sold out"])
+
+        coat = make_item(self.store, "Coat", price=900, cost=100, stock=3)
+        LinkTap.objects.create(item=coat, app="tiktok", count=60)
+        self.assertEqual(self.advice()[1:], ["Many people look at Coat, few buy it"])
+        Item.objects.filter(pk=coat.pk).update(created_at=timezone.now() - timedelta(days=31))
+        LinkTap.objects.all().delete()
+        (quiet,) = self.context()["advice"][1:]
+        self.assertEqual(quiet["title"], "1 item hasn't sold in 30 days")
+        self.assertIn("GH₵300", quiet["text"])
+
+    def test_advice_about_unpaid_orders(self):
+        self.sell(2, is_paid=False)
+        self.assertEqual(self.advice(), [])  # It may not have been delivered yet.
+        old = self.sell(9, is_paid=False)
+        (late,) = self.context()["advice"]
+        self.assertEqual((late["title"], late["url"]), ("1 order still not paid", reverse("order_detail", args=[old.number])))
+        self.assertContains(self.client.get(reverse("sales")), "9 days ago")
+
+    def test_another_vendor_sees_none_of_it(self):
+        self.sell(9, is_paid=False)
+        self.client.force_login(make_store("Kofi Wear", "kofi@example.com").owner)
+        context = self.context(period="all")
+        self.assertEqual((context["advice"], context["buyers"]["total"], context["bargaining"]["asked"]), ([], 0, 0))

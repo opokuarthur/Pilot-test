@@ -10,6 +10,7 @@ from django.utils import timezone
 from catalog.models import clean_app
 from catalog.tests.helpers import STORAGES, make_item
 from orders import reports
+from orders.periods import period
 from orders.forms import AddOrderForm
 from orders.models import Customer, Order
 from orders.services import add_order
@@ -39,7 +40,7 @@ class AddOrderTests(OrderTestCase):
         return self.client.post(url or self.url, data, follow=True)
 
     def totals(self):
-        totals = reports.totals(self.store, "week")
+        totals = reports.totals(self.store, period("week"))
         return totals["sales"], totals["profit"], totals["sold"], totals["orders"]
 
     def test_a_sale_in_a_chat_counts_like_any_other(self):
@@ -84,7 +85,7 @@ class AddOrderTests(OrderTestCase):
     def test_past_sales_land_on_their_own_day(self):
         self.add(sold_on=(timezone.localdate() - timedelta(days=2)).isoformat())
 
-        days = reports.by_day(self.store, "week")["days"]
+        days = reports.chart(self.store, period("week"))["days"]
         self.assertEqual([day["sales"] for day in days], [0, 0, 0, 0, 200, 0, 0])
 
     def test_stock_already_counted(self):
@@ -100,8 +101,8 @@ class AddOrderTests(OrderTestCase):
         self.add(self.other, name="Red Belt", cost="10", price="30", app="in_person")
 
         self.assertEqual(self.totals(), (130, 80, 2, 2))
-        self.assertEqual([row["title"] for row in reports.by_item(self.store, "week")], ["Old Bag", "Red Belt"])
-        self.assertEqual({row["label"] for row in reports.by_app(self.store, "week")}, {"WhatsApp", "In person"})
+        self.assertEqual([row["title"] for row in reports.by_item(self.store, period("week"))], ["Old Bag", "Red Belt"])
+        self.assertEqual({row["label"] for row in reports.by_app(self.store, period("week"))}, {"WhatsApp", "In person"})
         page = self.client.get(reverse("order_detail", args=[1002]))
         self.assertContains(page, "in person")
         line = Order.objects.get(number=1002).lines.get()

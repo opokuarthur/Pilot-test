@@ -6,6 +6,7 @@ from django.utils import timezone
 
 from catalog.tests.helpers import make_item
 from orders import reports
+from orders.periods import period
 from orders.models import Order, Return
 from stores.tests.test_store import make_store
 
@@ -30,7 +31,7 @@ class ReturnTests(OrderTestCase):
         return response
 
     def totals(self):
-        totals = reports.totals(self.store, "week")
+        totals = reports.totals(self.store, period("week"))
         return totals["sales"], totals["profit"], totals["sold"], totals["orders"]
 
     def test_one_of_two_comes_back(self):
@@ -47,8 +48,8 @@ class ReturnTests(OrderTestCase):
 
         self.assertEqual((self.order.status, self.stock()), ("returned", 2))
         self.assertEqual(self.totals(), (0, 0, 0, 0))
-        self.assertEqual(reports.by_item(self.store, "week"), [])
-        self.assertEqual(reports.by_app(self.store, "week"), [])
+        self.assertEqual(reports.by_item(self.store, period("week")), [])
+        self.assertEqual(reports.by_app(self.store, period("week")), [])
         page = self.client.get(self.page)
         self.assertContains(page, "Give the refund yourself")
         self.assertNotContains(page, "Record a return")
@@ -58,14 +59,14 @@ class ReturnTests(OrderTestCase):
 
         self.assertEqual(self.stock(), 0)
         self.assertEqual(self.totals(), (0, -234, 0, 0))
-        self.assertEqual(reports.by_item(self.store, "week")[0]["profit"], -234)
+        self.assertEqual(reports.by_item(self.store, period("week"))[0]["profit"], -234)
         self.assertContains(self.client.get(reverse("sales")), "GH₵234 for what can't be sold again")
 
     def test_returns_come_off_the_day_of_the_sale(self):
         Order.objects.filter(pk=self.order.pk).update(created_at=timezone.now() - timedelta(days=2))
         self.send()
 
-        days = reports.by_day(self.store, "week")["days"]
+        days = reports.chart(self.store, period("week"))["days"]
         self.assertEqual([day["sales"] for day in days], [0, 0, 0, 0, 200, 0, 0])
 
     def test_unpaid_orders_owe_less(self):

@@ -11,7 +11,7 @@ import csv
 from django.http import HttpResponse
 from django.utils import timezone
 
-from .reports import NOT_COUNTED, first_day, orders_since
+from .reports import NOT_COUNTED
 
 COLUMNS = [
     "Order", "Date", "Status", "Added by you", "Customer", "Phone", "Delivery area", "Address", "Message", "Came from",
@@ -27,7 +27,7 @@ def orders_file(store, period):
     response.write("\ufeff")  # Tells Excel how to read letters such as ɛ and ɔ.
     writer = csv.writer(response)
     writer.writerow(COLUMNS)
-    orders = orders_since(store, first_day(period)).select_related("customer").prefetch_related("lines")
+    orders = store.orders.filter(period.filter("created_at")).select_related("customer").prefetch_related("lines")
     for order in orders:
         for place, line in enumerate(order.lines.all()):
             writer.writerow([_safe(value) for value in _row(order, line, first=place == 0)])

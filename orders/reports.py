@@ -10,40 +10,31 @@ Adds up a vendor's sales.
   item later never changes the past.
 """
 
-from datetime import datetime, time, timedelta
+from dataclasses import replace
+from datetime import timedelta
 
 from django.db.models import Case, Count, F, Max, Q, Sum, Value, When
 from django.db.models.functions import TruncDate
 from django.utils import timezone
 
 from catalog.models import Item, LinkTap
+from offers.models import PriceRequest
 
 from .models import Order, OrderItem
 
-PERIODS = {"week": ("7 days", 7), "month": ("30 days", 30), "all": ("All time", None)}
 NOT_COUNTED = [Order.Status.NEW, Order.Status.CANCELLED]
+UNPAID = ~Q(status__in=[*NOT_COUNTED, Order.Status.RETURNED]) & Q(is_paid=False)
 
 KEPT = F("quantity") - F("returned")
 SOLD = Sum(KEPT, default=0)
 SALES = Sum(F("price") * KEPT, default=0)
 PROFIT = Sum((F("price") - F("cost")) * KEPT - F("cost") * F("spoiled"), default=0)
 
-
-def first_day(period):
-    """The first day of the period, with today as its last day. None means no limit."""
-    days = PERIODS[period][1]
-    return timezone.localdate() - timedelta(days=days - 1) if days else None
+ENOUGH_ORDERS, ENOUGH_VIEWS = 5, 50  # Below these, a percentage or a ranking says more than we know.
 
 
 def _orders(store, period):
-    return orders_since(store, first_day(period)).exclude(status__in=NOT_COUNTED)
-
-
-def orders_since(store, day):
-    """Every order from this day on, whatever its status. None means all of them."""
-    if day is None:
-        return store.orders.all()
-    return store.orders.filter(created_at__gte=timezone.make_aware(datetime.combine(day, time.min)))
+    return store.orders.filter(period.filter("created_at")).exclude(status__in=NOT_COUNTED)
 
 
 def totals(store, period):
@@ -58,32 +49,113 @@ def totals(store, period):
         lost=Sum(F("cost") * F("spoiled"), default=0),
     )
     by_hand = lines.filter(order__by_hand=True).aggregate(sales=SALES, orders=Count("order", distinct=True))
+    count = orders.exclude(status=Order.Status.RETURNED).count()
     return {
         **sums,
-        "orders": orders.exclude(status=Order.Status.RETURNED).count(),
+        "orders": count,
+        "average": round(sums["sales"] / count) if count else 0,
         "by_hand": by_hand["orders"],
         "by_hand_sales": by_hand["sales"],
     }
 
 
+def compare(store, period, now):
+    """
+    How it went against the same number of days before. None if the shop wasn't here for all of those,
+    because half a period would make any shop look like it's growing.
+    """
+    before = period.before
+    if before is None or _began(store) > before.first:
+        return None
+    then = totals(store, before)
+    changes = {key: _change(now[key], then[key], then["orders"]) for key in ("sales", "profit", "orders", "average")}
+    return {"days": period.length, **changes}
+
+
+def compares_from(store, period):
+    """The day a young shop first gets a comparison. Only for periods that move along with today."""
+    if period.key not in ("today", "week", "month"):
+        return None
+    day = _began(store) + timedelta(days=2 * period.length - 1)
+    return day if day > timezone.localdate() else None
+
+
+def _began(store):
+    first = store.orders.exclude(status__in=NOT_COUNTED).order_by("created_at").values_list("created_at", flat=True)[:1]
+    return min(timezone.localdate(moment) for moment in [store.created_at, *first])
+
+
+def _change(now, then, orders):
+    by = now - then
+    percent = round(abs(by) * 100 / then) if then > 0 and orders >= ENOUGH_ORDERS else None
+    return {"by": abs(by), "way": "up" if by > 0 else "down" if by < 0 else "same", "percent": percent}
+
+
 def owed(store):
     """What customers still have to pay, delivery included. Not tied to a period: old debts matter most."""
-    unpaid = store.orders.exclude(status__in=NOT_COUNTED).filter(is_paid=False)
-    unpaid = unpaid.exclude(status=Order.Status.RETURNED)
-    return unpaid.aggregate(total=Sum(F("total") - F("returned_value"), default=0), orders=Count("pk"))
+    return store.orders.filter(UNPAID).aggregate(
+        total=Sum(F("total") - F("returned_value"), default=0), orders=Count("pk")
+    )
 
 
-def by_day(store, period):
-    """Sales for every day of the period, quiet days included, ready to draw. None for all time."""
-    first = first_day(period)
-    if first is None:
+def chart(store, period, with_before=False):
+    """
+    Sales along the period, quiet days included, ready to draw. Long periods are drawn by week or by
+    month. None if there would be only one point.
+    """
+    first = period.first or _began(store)
+    days = (period.last - first).days + 1
+    each = "day" if days <= 62 else "week" if days <= 190 else "month"
+    starts = _starts(first, period.last, each)
+    if len(starts) < 2:
         return None
+    sales = _place(store, period, first, each, len(starts))
+    before = _place(store, period.before, period.before.first, each, len(starts)) if with_before else None
+    top = _round_up(max([*sales, *(before or [])]))
+    points = []
+    for n, start in enumerate(starts):
+        end = starts[n + 1] - timedelta(days=1) if n + 1 < len(starts) else period.last
+        points.append({
+            "label": f"{start:%-d %b}" if each == "day" else f"{start:%-d %b} to {end:%-d %b}",
+            "sales": sales[n],
+            "height": _height(sales[n], top),
+            "before": before[n] if before else None,
+        })  # fmt: skip
+    return {
+        "each": each, "top": top, "middle": top / 2, "days": points, "first": first, "last": period.last,
+        "line": _line(sales, top), "line_before": _line(before, top) if before else "",
+    }  # fmt: skip
+
+
+def _starts(first, last, each):
+    """The first day of every part of the chart."""
+    if each != "month":
+        return [first + timedelta(days=n) for n in range(0, (last - first).days + 1, 7 if each == "week" else 1)]
+    months = range(first.year * 12 + first.month, last.year * 12 + last.month)  # Counts from the month after.
+    return [first, *(first.replace(year=n // 12, month=n % 12 + 1, day=1) for n in months)]
+
+
+def _place(store, period, first, each, size):
+    """Sales in each part of the chart."""
     lines = OrderItem.objects.filter(order__in=_orders(store, period))
-    sales = dict(lines.annotate(day=TruncDate("order__created_at")).values_list("day").annotate(sales=SALES))
-    top = _round_up(max(sales.values(), default=0))
-    days = [first + timedelta(days=n) for n in range(PERIODS[period][1])]
-    days = [{"day": day, "sales": sales.get(day, 0), "height": round(sales.get(day, 0) * 100 / top, 1)} for day in days]
-    return {"top": top, "middle": top / 2, "days": days}
+    parts = [0] * size
+    for day, sales in lines.annotate(day=TruncDate("order__created_at")).values_list("day").annotate(sales=SALES):
+        if each == "month":
+            n = (day.year - first.year) * 12 + day.month - first.month
+        else:
+            n = (day - first).days // (7 if each == "week" else 1)
+        parts[min(n, size - 1)] += sales  # The months before can touch one month more.
+    return parts
+
+
+def _height(sales, top):
+    return round(float(sales) * 100 / top, 1)
+
+
+def _line(amounts, top):
+    """The points of an SVG line, in a box of 100 by 100. Each one is in the middle of its part."""
+    wide = 100 / len(amounts)
+    return " ".join(f"{(n + 0.5) * wide:.2f},{100 - _height(each, top):.1f}" for n, each in enumerate(amounts))
 
 
 def _round_up(amount):
@@ -116,13 +188,12 @@ def by_app(store, period):
         row["order__app"]: row
         for row in lines.values("order__app").annotate(orders=kept_orders, by_hand=by_hand, sales=SALES)
     }
-    taps = LinkTap.objects.filter(item__store=store)
-    if first_day(period):
-        taps = taps.filter(day__gte=first_day(period))
+    taps = LinkTap.objects.filter(period.filter_days("day"), item__store=store)
     taps = dict(taps.values_list("app").annotate(Sum("count")))
 
     rows = [
         {
+            "app": app.value,
             "label": app.label,
             "taps": taps.get(app.value, 0),
             "orders": sold.get(app.value, {}).get("orders", 0),
@@ -137,3 +208,42 @@ def by_app(store, period):
     for row in rows:
         row["width"] = round(row["sales"] * 100 / best) if best else 0
     return rows
+
+
+def best_app(rows):
+    """Which app's views turn into orders most often, and which least. None unless both have enough behind them."""
+    rated = [
+        {**row, "bought": row["orders"] - row["by_hand"]}
+        for row in rows
+        if row["taps"] >= ENOUGH_VIEWS and row["app"] not in (LinkTap.App.OTHER, LinkTap.App.SHOP, LinkTap.App.MARKET)
+    ]
+    rated.sort(key=lambda row: row["bought"] / row["taps"], reverse=True)
+    if len(rated) < 2 or rated[0]["bought"] < ENOUGH_ORDERS:
+        return None
+    best, worst = rated[0], rated[-1]
+    if not worst["bought"]:
+        return {"best": best, "worst": worst, "times": None}
+    times = (best["bought"] / best["taps"]) / (worst["bought"] / worst["taps"])
+    return {"best": best, "worst": worst, "times": round(times)} if times >= 1.5 else None
+
+
+def buyers(store, period):
+    """Who bought in the period, and how many of them have ordered more than once by the end of it."""
+    kept = store.orders.exclude(status__in=[*NOT_COUNTED, Order.Status.RETURNED])
+    now = kept.filter(period.filter("created_at"))
+    so_far = kept.filter(replace(period, first=None).filter("created_at"), customer__in=now.values("customer"))
+    again = so_far.values("customer").annotate(orders=Count("pk")).filter(orders__gt=1).count()
+    total = now.exclude(customer=None).values("customer").distinct().count()
+    return {"total": total, "again": again, "once": total - again, "no_phone": now.filter(customer=None).count()}
+
+
+def bargaining(store, period):
+    """Price requests made in the period, and what came of them."""
+    asked = PriceRequest.objects.filter(period.filter("created_at"), store=store)
+    lines = OrderItem.objects.filter(order__offer__in=asked).exclude(order__status__in=NOT_COUNTED)
+    sums = lines.aggregate(
+        sales=SALES,
+        off=Sum((F("listed_price") - F("price")) * KEPT, default=0),
+        bought=Count("order", distinct=True, filter=~Q(order__status=Order.Status.RETURNED)),
+    )
+    return {"asked": asked.count(), **sums}

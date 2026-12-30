@@ -73,6 +73,9 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **One vendor has one store,** and its address never changes, so shared links keep working.
 - **Browsers run only our own scripts** (`config/guard.py`), as a second lock behind escaping what people type.
 - **A changed Mobile Money number is always emailed to the owner,** because whoever changes it gets the customers' money.
+- **The Sales page compares only like with like.** The time before is the same number of days, up to the same time of
+  day, and a shop that's too young for that isn't compared. Tips and percentages need enough orders behind them
+  (`orders/advice.py`, `orders/reports.py`), so a new vendor never gets a guess that looks like a fact.
 - **`config/tests/test_attacks.py` tries every vendor page from another shop's account.** A new page is included by itself.
 - **Limits live in the database** (`accounts/limits.py`), so they need no extra service and survive a restart. Those
   by internet address are generous, because many phones on one mobile network can share an address.
