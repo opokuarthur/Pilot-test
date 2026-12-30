@@ -67,7 +67,7 @@ class StoreCreateForm(forms.ModelForm):
 class StoreForm(StoreCreateForm):
     class Meta(StoreCreateForm.Meta):
         fields = ["name", "whatsapp", *SOCIALS, "most_active", "momo_network", "momo_number", "momo_name", "returns",
-                  "is_listed"]  # fmt: skip
+                  "email_alerts", "is_listed"]  # fmt: skip
         widgets = {
             **StoreCreateForm.Meta.widgets,
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
@@ -77,6 +77,10 @@ class StoreForm(StoreCreateForm):
             "whatsapp": "Customers will use this to message you.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["email_alerts"].help_text = f"We send them to {self.instance.owner.email}."
 
     def clean_momo_number(self):
         number = self.cleaned_data["momo_number"]

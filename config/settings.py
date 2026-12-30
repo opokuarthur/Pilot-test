@@ -31,6 +31,8 @@ if SITE not in ("", "vendor", "customer"):
     raise ValueError("SITE must be vendor, customer or empty.")
 VENDOR_URL = full_address(os.environ.get("VENDOR_URL", ""))
 CUSTOMER_URL = full_address(os.environ.get("CUSTOMER_URL", ""))
+# This copy's own address, for when one address serves both.
+OWN_URL = full_address(os.environ.get("RENDER_EXTERNAL_URL", "")) or "http://localhost:8000"
 
 # How people reach us. Each one shows on the Contact page once it is filled in.
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
@@ -139,6 +141,11 @@ if not DEBUG:
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG
 
-# For now, emails such as password resets are printed in the Terminal.
-# We connect a real email service when we launch.
-EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Emails go out through Brevo once both of these are set. Until then, they are printed in the Terminal.
+BREVO_API_KEY = os.environ.get("BREVO_API_KEY", "").strip()
+EMAIL_FROM = os.environ.get("EMAIL_FROM", "").strip()  # The sender address you confirmed in Brevo.
+if BREVO_API_KEY and EMAIL_FROM:
+    EMAIL_BACKEND = "config.email.BrevoBackend"
+    DEFAULT_FROM_EMAIL = f"TapnBuy <{EMAIL_FROM}>"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

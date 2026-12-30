@@ -14,6 +14,7 @@ from django.utils import timezone
 
 from catalog.models import ItemSize
 from offers.models import PriceRequest
+from stores import alerts
 from stores.models import Store
 
 from .models import Customer, Order, OrderItem
@@ -92,6 +93,7 @@ def place_order(
         offer.save(update_fields=["status", "order"])
     size.stock -= quantity
     size.save(update_fields=["stock"])
+    alerts.new_order(order)
     return order
 
 

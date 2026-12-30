@@ -57,7 +57,7 @@ pip install -r requirements.txt
 python manage.py migrate
 ```
 
-Password reset emails are printed in Terminal for now, not sent.
+Emails are printed in Terminal unless you fill in `BREVO_API_KEY` and `EMAIL_FROM` in `.env`.
 
 Before you commit, run the tests:
 
@@ -74,7 +74,8 @@ python manage.py test
 - It sleeps when nobody uses it, so the first visit can take about a minute.
 - The free database is deleted after about 30 days.
 - Photos are kept in the database for now (`catalog/storage.py`).
-- Password reset emails aren't sent yet. They show in Render's logs.
+- Emails (order alerts and password resets) are sent once `BREVO_API_KEY` and `EMAIL_FROM` are filled in on both sites.
+  Until then they show in Render's logs. If one can't be sent, the logs say why.
 
 ## Where things are
 

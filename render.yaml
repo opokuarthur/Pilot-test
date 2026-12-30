@@ -25,6 +25,11 @@ services:
         value: "False"
       - key: PHOTOS_IN_DATABASE
         value: "True"
+      # Type these in Render, on both sites. They must never be written in this file.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: tapbuy-test-db
@@ -53,6 +58,11 @@ services:
         value: "False"
       - key: PHOTOS_IN_DATABASE
         value: "True"
+      # Type these in Render, on both sites. They must never be written in this file.
+      - key: BREVO_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false
       - key: DATABASE_URL
         fromDatabase:
           name: tapbuy-test-db

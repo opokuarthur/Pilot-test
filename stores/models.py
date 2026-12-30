@@ -82,6 +82,7 @@ class Store(models.Model):
     momo_name = models.CharField("name on the Mobile Money account", max_length=80, blank=True)
     # Off until the vendor chooses it: their customers are their own.
     is_listed = models.BooleanField("show my shop in Explore shops", default=False)
+    email_alerts = models.BooleanField("email me new orders and price requests", default=True, db_default=True)
     returns = models.TextField("returns and exchanges", max_length=300, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

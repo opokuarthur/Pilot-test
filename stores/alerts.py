@@ -1,0 +1,80 @@
+"""
+Emails that tell a vendor someone ordered or asked for a better price.
+
+They never include the customer's name, phone or address. We don't check that a vendor typed
+their email correctly, so an alert could reach a stranger. The details stay behind the login.
+"""
+
+from datetime import timedelta
+
+from django.core.mail import send_mail
+from django.db import transaction
+from django.template.loader import render_to_string
+from django.urls import reverse
+from django.utils import timezone
+
+from catalog.templatetags.money import cedis
+from config.sites import vendor_link
+
+# Stops someone from filling a vendor's inbox, and using up our emails, with fake orders.
+MAX_AN_HOUR = 20
+
+
+def new_order(order):
+    line = order.lines.get()
+    _send_later(
+        order.store,
+        subject=f"New order: {line.name}, {cedis(order.total)}",
+        title="You have a new order",
+        rows=[
+            ("Item", line.name),
+            ("Size", line.size),
+            ("How many", line.quantity),
+            ("Total", cedis(order.total)),
+            ("Payment", order.get_payment_display()),
+        ],
+        button="See the order",
+        link=vendor_link(reverse("order_detail", args=[order.number])),
+    )
+
+
+def new_request(offer):
+    _send_later(
+        offer.store,
+        subject=f"Price request: {offer.item.name}, {cedis(offer.asked)}",
+        title="Someone asked for a better price",
+        rows=[
+            ("Item", offer.item.name),
+            ("Size", offer.item_size.size),
+            ("Your price", cedis(offer.item.price)),
+            ("They asked for", cedis(offer.asked)),
+        ],
+        button="Answer them",
+        link=vendor_link(reverse("offers")),
+    )
+
+
+def _send_later(store, *, subject, **details):
+    """
+    Wait until the order is safely saved, and nobody else is waiting on it, before sending.
+    With robust=True, a problem here can never undo the order or show the customer an error.
+    """
+    if store.email_alerts:
+        transaction.on_commit(lambda: _send(store, subject, details), robust=True)
+
+
+def _send(store, subject, details):
+    an_hour_ago = timezone.now() - timedelta(hours=1)
+    recent = store.orders.filter(by_hand=False, created_at__gte=an_hour_ago).count()
+    recent += store.offers.filter(created_at__gte=an_hour_ago).count()
+    if recent > MAX_AN_HOUR:
+        return
+    context = {"store": store, "settings_link": vendor_link(reverse("store_edit")), **details}
+    send_mail(
+        " ".join(subject.split()),
+        render_to_string("emails/alert.txt", context),
+        None,  # Our own address, from settings.
+        [store.owner.email],
+        html_message=render_to_string("emails/alert.html", context),
+        fail_silently=True,  # The reason is in the logs. See config/email.py.
+    )

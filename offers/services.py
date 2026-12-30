@@ -2,6 +2,8 @@
 
 from django.db import transaction
 
+from stores import alerts
+
 from .models import PriceRequest
 
 Status = PriceRequest.Status
@@ -23,7 +25,9 @@ def ask(*, item, size, form_key, **details):
     waiting = item.store.offers.filter(phone=details["phone"], status=Status.WAITING)
     if waiting.count() >= MAX_WAITING:
         raise CannotAnswer("You have several requests waiting already. Please wait for the seller to answer.")
-    return PriceRequest.objects.create(store=item.store, item=item, item_size=size, form_key=form_key, **details)
+    offer = PriceRequest.objects.create(store=item.store, item=item, item_size=size, form_key=form_key, **details)
+    alerts.new_request(offer)
+    return offer
 
 
 @transaction.atomic

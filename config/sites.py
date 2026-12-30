@@ -27,6 +27,11 @@ def customer_link(request, path):
     return settings.CUSTOMER_URL + path if settings.CUSTOMER_URL else request.build_absolute_uri(path)
 
 
+def vendor_link(path):
+    """A full link to a vendor page, for emails."""
+    return (settings.VENDOR_URL or settings.OWN_URL) + path
+
+
 def addresses(request):
     """Lets every template link to the other site."""
     return {

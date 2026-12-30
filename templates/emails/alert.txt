@@ -1,0 +1,8 @@
+{% autoescape off %}{{ title }}
+
+{% for label, value in rows %}{{ label }}: {{ value }}
+{% endfor %}
+{{ button }}: {{ link }}
+
+You get these because you sell on TapnBuy as {{ store.name }}. Turn them off in My store: {{ settings_link }}
+{% endautoescape %}

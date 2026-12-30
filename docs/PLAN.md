@@ -44,6 +44,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 - **Deleting an item never changes past sales.** Items with orders or price requests are only hidden (`deleted_at`);
   the rest are erased with their photo. See `catalog/services.py`.
+- **Alert emails leave out the customer's details,** because we don't check that a vendor typed their email correctly.
+  They are sent after the order is saved, so an email problem never costs a vendor an order.
 - **Orders added by hand are always marked.** They count in every total, but we only have the seller's word for them, so
   Sales says how much they make up. Sellers can delete these, and never an order a customer placed.
 - **Returns correct the original sale.** They come off the day it was sold. Damaged returns also cost the seller what they
