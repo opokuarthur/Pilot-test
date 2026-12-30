@@ -45,11 +45,17 @@
 
     <section class="band" id="how">
       <h2>How it works</h2>
+      <div class="watch">
+      <video controls playsinline preload="none" width="720" height="1280" poster="{% static 'video/how-it-works.webp' %}" aria-label="How TapnBuy works, 72 seconds">
+        <source src="{% static 'video/how-it-works.mp4' %}" type="video/mp4">
+        <track kind="captions" src="{% static 'video/how-it-works.vtt' %}" srclang="en" label="English">
+      </video>
       <ol class="numbers">
         <li>{% include "includes/icon.html" with name="photo" %}<b>Post</b><span>Add your photo, price and sizes. You get a link.</span></li>
         <li>{% include "includes/icon.html" with name="link" %}<b>Share</b><span>Put the link on your story, status or bio. It opens that exact item.</span></li>
         <li>{% include "includes/icon.html" with name="done" %}<b>Confirm</b><span>The size, phone number and delivery area arrive together.</span></li>
       </ol>
+      </div>
       <form class="try" id="try">
         <div class="phone">
           <p class="who-sees">What your customer sees</p>

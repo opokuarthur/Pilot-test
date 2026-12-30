@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.test import Client, TestCase, override_settings
 
 from config.sites import SHARED_PAGES
@@ -15,6 +16,13 @@ class FrontPageTests(TestCase):
                 front = self.client.get("/")
                 self.assertContains(front, 'href="https://shop.example.com/shops/"')
                 self.assertContains(front, 'href="https://sell.example.com/signup/"')
+
+    def test_the_video_is_on_the_front_page_of_both_sites(self):
+        for site in ["vendor", "customer"]:
+            with override_settings(SITE=site, **ADDRESSES):
+                self.assertContains(self.client.get("/"), "video/how-it-works")
+        for kind in ["mp4", "webp", "vtt"]:
+            self.assertTrue(finders.find(f"video/how-it-works.{kind}"), kind)
 
     def test_email_typed_on_the_front_page_is_filled_in(self):
         # The customer site is another address, so the usual form check can't apply.

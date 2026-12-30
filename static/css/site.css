@@ -164,6 +164,9 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .numbers .icon { display: block; width: 32px; height: 32px; margin-bottom: var(--s4); color: var(--forest); stroke-width: 1.5; }
 .numbers b { display: block; margin-bottom: var(--s1); font: var(--t-h2); }
 .numbers span { color: var(--mute); }
+.watch { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 420px); justify-content: center; align-items: center; gap: var(--s7); margin-top: var(--s6); }
+.watch video { display: block; width: 100%; height: auto; border-radius: var(--r2); background: var(--deep); }
+.watch .numbers { grid-template-columns: minmax(0, 1fr); margin: 0; }
 
 /* Front page. The pictures are drawn with real parts, so they stay sharp on every screen. */
 .doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -526,6 +529,7 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .bottom > div { grid-column: 1 / -1; }
   .shop-name { font-size: 1.0625rem; }
   .menu > div { width: 100%; border-radius: 0 0 var(--r2) var(--r2); }
+  .watch { grid-template-columns: minmax(0, 340px); gap: var(--s6); }
   .numbers { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .numbers li { display: grid; grid-template-columns: 48px 1fr; }
   .numbers .icon { grid-row: 1 / 3; margin: 0; }
