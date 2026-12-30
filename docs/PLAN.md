@@ -16,7 +16,7 @@ Vendors keep selling where they sell now. The platform gives each photo a link, 
 
 **In:** vendor accounts, posting items, a link per app, item page, checkout, price requests, order tracking, order management, orders added by hand, customers, reports, CSV export, a simple shop page.
 
-**Later:** Mobile Money inside the app, subscriptions, WhatsApp automation, Google Sheets sync, staff accounts, customer accounts, a basket.
+**Later:** Mobile Money inside the app, subscriptions, WhatsApp automation, Google Sheets sync, staff accounts.
 
 ## How it is built
 
@@ -47,7 +47,10 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **One basket for each shop,** because each vendor delivers and gets paid separately. It lives in the customer's browser
   and keeps no prices, so the order always uses today's. Everything in it is ordered together, or nothing is.
 - **Customers still don't need an account.** Their browser remembers their orders, and "My orders" lists them across all
-  shops. Forcing an account loses sales. An optional login by phone can come later, if customers ask for it.
+  shops. Forcing an account loses sales.
+- **Customers can have an account if they want one** (`shoppers`). They sign in with a code sent by email, because a
+  code by SMS costs money each time. It keeps their orders, price requests and baskets on any phone. It's a separate
+  table from vendors' logins, so it can never open a dashboard, and vendors can't see it.
 - **Reviews come only from real orders,** one each, after completion. Orders added by hand don't count, and a vendor can't
   hide a bad review. Only we can, in the admin.
 - **Shop all shows only shops that chose to be listed.** The rest stay private to people with their link.

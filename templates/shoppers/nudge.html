@@ -1,0 +1,1 @@
+{% if not shopper %}<section class="box"><h2>Keep this on any phone</h2><p>Right now, only this browser remembers your orders. Sign in with your email and they'll follow you.</p><a class="btn second wide" href="{% url 'shopper_sign_in' %}?next={{ request.path|urlencode }}">Sign in or open an account</a></section>{% endif %}

@@ -22,6 +22,7 @@ urlpatterns = [
     path("themes/<slug:theme>/use/", theme_use, name="theme_use"),
     *[path(f"{page}/", TemplateView.as_view(template_name=f"pages/{page}.html"), name=page) for page in PAGES],
     path("", include("accounts.urls")),
+    path("", include("shoppers.urls")),
     path("dashboard/", include("stores.urls")),
     path("dashboard/", include("catalog.urls")),
     path("dashboard/", include("orders.urls")),

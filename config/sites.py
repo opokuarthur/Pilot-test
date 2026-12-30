@@ -16,6 +16,7 @@ CUSTOMER_PAGES = {
     "shops", "shop_page", "item_page", "checkout", "offer_ask", "offer_checkout", "offer_page", "offer_take",
     "order_track", "my_orders", "all_orders", "order_review",
     "market", "item_choose", "basket", "basket_checkout",
+    "shopper_account", "shopper_sign_in", "shopper_code", "shopper_sign_out", "shopper_delete",
 }  # fmt: skip
 SHARED_PAGES = {
     "home", "photo", "pricing", "about", "help", "contact", "terms", "privacy", "theme_page", "sample_shop",
@@ -37,6 +38,7 @@ def addresses(request):
     """Lets every template link to the other site."""
     return {
         "vendor_url": settings.VENDOR_URL,
+        "is_customer_site": settings.SITE == "customer",
         "customer_url": settings.CUSTOMER_URL,
         "contact_email": settings.CONTACT_EMAIL,
         "contact_whatsapp": settings.CONTACT_WHATSAPP,

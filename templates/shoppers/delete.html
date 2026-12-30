@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}Delete my account, TapnBuy{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <div class="narrow">
+    <h1>Delete your account?</h1>
+    <p>We'll delete {{ email }}, your saved details and your baskets, and you'll lose this list of your orders. The shops keep the orders you placed with them, and your private links still work.</p>
+    <form method="post">{% csrf_token %}<button class="btn danger wide">Delete my account</button></form>
+    <p class="after"><a href="{% url 'shopper_account' %}">Keep my account</a></p>
+  </div>
+{% endblock %}

@@ -8,6 +8,7 @@ from accounts.limits import visitor_ip
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.templatetags.money import cedis
 from orders.yours import remember
+from shoppers.signin import details as known_details
 from stores.phones import whatsapp_link
 
 from . import services
@@ -21,7 +22,7 @@ def ask(request, store_slug, item_slug):
     size = find_size(item, request.GET.get("size"))
     if size is None or not size.stock or not item.can_bargain:
         return redirect(item)
-    form = AskForm(request.POST or None, item=item)
+    form = AskForm(request.POST or None, item=item, initial=known_details(request))
     if request.method == "POST" and form.is_valid():
         try:
             app = clean_app(request.GET.get("from"))

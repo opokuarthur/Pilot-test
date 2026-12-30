@@ -10,6 +10,7 @@
     {% if rows %}<ul class="rows">{% for row in rows %}<li><span class="mini"><img src="{{ row.item.photo.url }}" alt=""><span><b>{{ row.item.name }}</b><br><span class="mute">{% if row.size.size != "One size" %}Size {{ row.size.size }}, {% endif %}quantity {{ row.quantity }}</span></span></span><span class="amount">{{ row.total|cedis }}</span></li>{% endfor %}</ul>
     {% else %}<div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{% if price < item.price %}<s class="mute">{{ item.price|cedis }}</s> <b>{{ price|cedis }}, your price</b>{% else %}{{ price|cedis }}{% endif %}</span></div>{% endif %}
     <h1 class="after">Where should we send it?</h1>
+    {% if not shopper and not offer %}<p class="mute">Ordered before? <a href="{% url 'shopper_sign_in' %}?next={{ request.get_full_path|urlencode }}">Sign in</a> and we'll fill this in. You don't have to.</p>{% endif %}
     <form method="post" id="checkout" data-loading="Placing your order" data-price="{{ price }}">
       {% csrf_token %}
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}

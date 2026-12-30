@@ -57,6 +57,7 @@
     {% endif %}
 
     <section class="box"><h2>What you ordered</h2>{% include "orders/lines.html" with lines=order.lines.all %}</section>
+    {% include "shoppers/nudge.html" %}
     <p class="mute">Keep this page's link. It is private, and it's how you follow your order.</p>
     {% if order.status != "new" and order.status != "cancelled" %}<p><a href="{{ whatsapp_url }}">Message the seller on WhatsApp</a></p>{% endif %}
   </main>

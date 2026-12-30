@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}My account, TapnBuy{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <div class="narrow">
+    <h1>My account</h1>
+    <p>You're signed in as <b>{{ email }}</b>.</p>
+    {% include "includes/messages.html" %}
+    <p><a class="btn wide" href="{% url 'all_orders' %}">My orders and baskets</a></p>
+    <section class="box"><h2>Your details</h2>
+      <p class="mute">We fill these in for you when you order. A shop sees them only when you order from it or ask it for a price.</p>
+      <form method="post">{% csrf_token %}{% include "includes/form.html" %}<button class="btn second wide">Save my details</button></form>
+    </section>
+    <form method="post" action="{% url 'shopper_sign_out' %}">{% csrf_token %}<button class="btn second wide">Sign out</button></form>
+    <p class="after"><a href="{% url 'shopper_delete' %}">Delete my account</a></p>
+  </div>
+{% endblock %}

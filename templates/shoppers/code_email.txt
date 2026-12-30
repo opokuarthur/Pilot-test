@@ -1,0 +1,6 @@
+Your TapnBuy code is {{ code }}
+
+Type it on the page where you asked for it. It works for {{ minutes }} minutes.
+
+Never give this code to anyone. We'll never ask you for it, and neither will a seller.
+If you didn't ask for a code, you can ignore this email.

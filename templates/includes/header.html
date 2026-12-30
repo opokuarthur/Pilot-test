@@ -2,8 +2,9 @@
   <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="135" height="32"></a>
   <nav class="links" aria-label="Main">{% include "includes/links.html" %}</nav>
   <div class="enter">
-    {% if user.is_authenticated %}<a class="btn" href="{{ vendor_url }}{% url 'dashboard' %}">Dashboard</a>
+    {% if is_customer_site %}<a class="btn quiet" href="{% url 'shopper_account' %}">{% if shopper %}My account{% else %}Sign in{% endif %}</a> <a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a>
+    {% elif user.is_authenticated %}<a class="btn" href="{{ vendor_url }}{% url 'dashboard' %}">Dashboard</a>
     {% else %}<a class="btn quiet" href="{{ vendor_url }}{% url 'login' %}">Log in</a> <a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a>{% endif %}
-    <details class="menu"><summary class="icon-btn" aria-label="Menu">{% include "includes/icon.html" with name="menu" %}</summary><div>{% include "includes/links.html" %}{% if not user.is_authenticated %}<a href="{{ vendor_url }}{% url 'login' %}">Log in</a>{% endif %}</div></details>
+    <details class="menu"><summary class="icon-btn" aria-label="Menu">{% include "includes/icon.html" with name="menu" %}</summary><div>{% include "includes/links.html" %}{% if is_customer_site %}<a href="{% url 'shopper_account' %}">{% if shopper %}My account{% else %}Sign in{% endif %}</a><a href="{{ vendor_url }}{% url 'login' %}">Seller log in</a>{% elif not user.is_authenticated %}<a href="{{ vendor_url }}{% url 'login' %}">Log in</a>{% endif %}</div></details>
   </div>
 </header>

@@ -1,23 +1,54 @@
 """
 Baskets: one for each shop, because each vendor delivers and gets paid separately.
 
-A basket lives in the customer's browser session, so it needs no login. We only keep which sizes
-and how many. Names, prices and stock are read fresh each time, so a basket is never out of date.
+A basket lives in the customer's browser session, so it needs no login. For someone who has signed in
+it lives in their account, so it's the same on every phone. We only keep which sizes and how many. Names, prices and stock are read fresh each time, so a basket is never out of date.
 """
 
+from django.db import transaction
+
 from catalog.models import ItemSize
+from shoppers.signin import YEAR, find_shopper
 
 MAX_LINES, MAX_SHOPS = 20, 20
 
 
+def _all(request):
+    shopper = find_shopper(request)
+    return shopper.baskets if shopper else request.session.get("baskets", {})
+
+
 def _basket(request, store):
-    return request.session.get("baskets", {}).get(str(store.pk), {"app": "other", "sizes": {}})
+    return _all(request).get(str(store.pk), {"app": "other", "sizes": {}})
 
 
 def _save(request, store, basket):
-    others = [pair for pair in request.session.get("baskets", {}).items() if pair[0] != str(store.pk)]
-    mine = [(str(store.pk), basket)] if basket["sizes"] else []
-    request.session["baskets"] = dict([*others[1 - MAX_SHOPS :], *mine])
+    shopper = find_shopper(request)
+    if shopper:
+        with transaction.atomic():  # They may be using another phone at the same moment.
+            now = type(shopper).objects.select_for_update().get(pk=shopper.pk)
+            shopper.baskets = _with(now.baskets, store.pk, basket)
+            shopper.save(update_fields=["baskets"])
+    else:
+        request.session["baskets"] = _with(request.session.get("baskets", {}), store.pk, basket)
+        request.session.set_expiry(YEAR)
+
+
+def _with(baskets, shop, basket):
+    others = [pair for pair in baskets.items() if pair[0] != str(shop)]
+    mine = [(str(shop), basket)] if basket["sizes"] else []
+    return dict([*others[1 - MAX_SHOPS :], *mine])
+
+
+def move_in(request, shopper):
+    """This browser's baskets go into the account of whoever just signed in, on top of what's there."""
+    for shop, basket in request.session.pop("baskets", {}).items():
+        sizes = dict(shopper.baskets.get(shop, {}).get("sizes", {}))
+        for size, many in basket["sizes"].items():
+            if size in sizes or len(sizes) < MAX_LINES:
+                sizes[size] = max(many, sizes.get(size, 0))  # Not added up: it's often the same thing twice.
+        shopper.baskets = _with(shopper.baskets, shop, {**basket, "sizes": sizes})
+    shopper.save(update_fields=["baskets"])
 
 
 def add(request, store, size, app):
@@ -53,7 +84,7 @@ def came_from(request, store):
 
 def shops(request):
     """The shops where this customer has something in a basket, and how many things."""
-    return {int(key): sum(basket["sizes"].values()) for key, basket in request.session.get("baskets", {}).items()}
+    return {int(key): sum(basket["sizes"].values()) for key, basket in _all(request).items()}
 
 
 def read(request, store):

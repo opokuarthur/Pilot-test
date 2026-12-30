@@ -1,4 +1,4 @@
-"""Ordering pages for customers. No login."""
+"""Ordering pages for customers. Signing in is optional. See the shoppers app."""
 
 from django.contrib import messages
 from django.shortcuts import get_object_or_404, redirect, render
@@ -11,6 +11,8 @@ from catalog.models import clean_app, find_public_item, find_size
 from catalog.sources import is_vendor
 from catalog.templatetags.money import cedis
 from offers.models import PriceRequest
+from shoppers.signin import details as known_details
+from shoppers.signin import keep_details
 from stores.models import Store
 from stores.phones import whatsapp_link
 
@@ -42,13 +44,15 @@ def offer_checkout(request, token):
 
 def _checkout(request, item, size, app, offer=None):
     price = offer.price if offer else item.price
-    known = {"name": offer.name, "phone": offer.phone} if offer else None
+    known = {"name": offer.name, "phone": offer.phone} if offer else known_details(request)
     most = None if offer else size.stock
     form = CheckoutForm(request.POST or None, store=item.store, price=price, most=most, initial=known)
     if request.method == "POST" and form.is_valid():
         details = {"zone": None, "quantity": 1, "ip": visitor_ip(request), **form.cleaned_data}
         try:
-            return redirect(place_order(item=item, size_id=size.pk, app=app, offer=offer, **details))
+            order = place_order(item=item, size_id=size.pk, app=app, offer=offer, **details)
+            _keep(request, details)
+            return redirect(order)
         except CannotOrder as problem:
             form.add_error(None, str(problem))
             size = item.sizes.filter(pk=size.pk).first()
@@ -63,6 +67,10 @@ def _checkout(request, item, size, app, offer=None):
         "fees": _fees(item.store),
     }  # fmt: skip
     return render(request, "orders/checkout.html", context)
+
+
+def _keep(request, details):
+    keep_details(request, **{field: details[field] for field in ["name", "phone", "address"]})
 
 
 def _fees(store):
@@ -104,7 +112,7 @@ def basket_checkout(request, store_slug):
     rows = [row for row in basket.read(request, store) if row["quantity"]]
     total = sum(row["total"] for row in rows)
     seen = ",".join(f"{row['size'].pk}x{row['quantity']}@{row['item'].price}" for row in rows)
-    form = BasketCheckoutForm(request.POST or None, store=store, price=total, seen=seen)
+    form = BasketCheckoutForm(request.POST or None, store=store, price=total, seen=seen, initial=known_details(request))
     if request.method == "POST" and form.is_valid():
         details = {"zone": None, "ip": visitor_ip(request), **form.cleaned_data}
         earlier = store.orders.filter(form_key=details["form_key"]).first()
@@ -120,6 +128,7 @@ def basket_checkout(request, store_slug):
                 problem = str(error)
             else:
                 basket.empty(request, store)
+                _keep(request, details)
                 return redirect(order)
         form.add_error(None, problem)
         form.data = {**form.data.dict(), "price_shown": total, "seen": seen}
@@ -176,14 +185,14 @@ def _track(request, order, form=None):
 
 @never_cache
 def my_orders(request, store_slug):
-    """Everything this browser ordered or asked for at one shop."""
+    """Everything this customer ordered or asked for at one shop."""
     store = get_object_or_404(Store, slug=store_slug)
     return render(request, "storefront/yours.html", {"store": store, "parts": sort_out(find_yours(request, store))})
 
 
 @never_cache
 def all_orders(request):
-    """Everything this browser ordered or asked for, at every shop."""
+    """Everything this customer ordered or asked for, at every shop."""
     counts = basket.shops(request)
     baskets = [{"shop": shop, "count": counts[shop.pk]} for shop in Store.objects.filter(pk__in=counts)]
     return render(request, "storefront/all_yours.html", {"parts": sort_out(find_yours(request)), "baskets": baskets})

@@ -12,7 +12,7 @@
       <summary class="icon-btn" aria-label="Menu">{% include "includes/icon.html" with name="menu" %}</summary>
       <div>
         <a href="{{ store.get_absolute_url }}#items">All items</a>
-        {% if not store.is_sample %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% endif %}
+        {% if not store.is_sample %}<a href="{% url 'my_orders' store.slug %}">Your orders and requests</a>{% if not store.is_preview %}<a href="{% url 'shopper_account' %}">{% if shopper %}My account{% else %}Sign in{% endif %}</a>{% endif %}{% endif %}
         <a href="#contact">Contact</a>
         {% if store.whatsapp %}<a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">Chat on WhatsApp</a>{% endif %}
         <a href="{{ vendor_url }}{% url 'home' %}" target="_top">Open your own shop</a>

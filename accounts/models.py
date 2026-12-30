@@ -34,7 +34,7 @@ class User(AbstractUser):
     """
     A person who can log in: a vendor, or us as admins.
 
-    Customers are not users. They order with a name and phone number.
+    Customers are not users. They order with a name and phone number, and may have a shoppers.Shopper.
     """
 
     username = None

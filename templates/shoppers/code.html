@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Type your code, TapnBuy{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+{% block content %}
+  <div class="narrow">
+    <h1>Check your email</h1>
+    <p>We sent a code to <b>{{ email }}</b>. It works for 10 minutes. If you can't see it, look in your spam folder.</p>
+    {% include "includes/messages.html" %}
+    <form method="post">{% csrf_token %}{% include "includes/form.html" %}<button class="btn wide">Sign in</button></form>
+    <p class="after"><a href="{% url 'shopper_sign_in' %}">Use another email, or send a new code</a></p>
+  </div>
+{% endblock %}
