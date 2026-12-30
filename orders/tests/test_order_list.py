@@ -53,5 +53,5 @@ class OrderListTests(OrderTestCase):
         for placed in Order.objects.all():
             self.client.get(placed.get_absolute_url())
         page = self.client.get("/orders/ama-fashion/")
-        self.assertEqual((len(page.context["now"]), len(page.context["past"])), (3, 3))
+        self.assertEqual([len(rows) for _, rows in page.context["parts"]], [0, 3, 3])
         self.assertContains(page, "In progress")

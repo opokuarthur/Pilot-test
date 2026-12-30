@@ -6,10 +6,9 @@
 {% block content %}
   <main class="page narrow">
     <h1>Your orders and requests</h1>
-    {% if now %}{% include "storefront/yours_rows.html" with title="In progress" rows=now %}{% endif %}
-    {% if past %}{% include "storefront/yours_rows.html" with title="Past" rows=past %}{% endif %}
-    {% if not now and not past %}<p>Nothing here yet.</p>{% endif %}
+    {% include "storefront/yours_rows.html" %}
     <p class="mute">We only know the ones you opened in this browser. If you ordered on another phone or inside an app such as Instagram, open your private link there{% if store.whatsapp %}, or <a href="https://wa.me/{{ store.whatsapp|cut:'+' }}">message the seller</a>{% endif %}.</p>
+    <p><a href="{% url 'all_orders' %}">Your orders at every shop</a></p>
     <a class="btn second wide" href="{{ store.get_absolute_url }}">Back to the shop</a>
   </main>
 {% endblock %}

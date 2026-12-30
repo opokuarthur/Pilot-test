@@ -1,0 +1,3 @@
+<li><div><span class="given" role="img" aria-label="{{ review.stars }} out of 5">{% for n in "12345" %}<span {% if forloop.counter > review.stars %}class="off"{% endif %}>★</span>{% endfor %}</span>
+  {% if review.words %}<p>{{ review.words|linebreaksbr }}</p>{% endif %}
+  <p class="mute small">{{ review.first_name }}, {{ review.created_at|date:"j M Y" }}{% if review.item and not item %}, {{ review.item.name }}{% endif %}</p></div></li>

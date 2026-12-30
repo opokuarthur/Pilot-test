@@ -13,6 +13,7 @@ from catalog.models import LinkTap
 from catalog.sharing import bio_links
 from config.sites import customer_link
 from orders import reports
+from orders.reviews import rating
 
 from .access import vendor_page
 from .forms import DeliveryZoneForm, LookForm, StoreCreateForm, StoreForm
@@ -57,6 +58,7 @@ def dashboard(request):
         "steps": steps,
         "all_done": all(step["done"] for step in steps),
         "latest": latest,
+        "rating": rating(request.store.reviews, show=3),
         "month": reports.totals(request.store, "month"),
         "owed": reports.owed(request.store),
         "chart": reports.by_day(request.store, "month"),

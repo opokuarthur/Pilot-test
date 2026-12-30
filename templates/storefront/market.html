@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+
+{% block title %}Shop all, TapnBuy{% endblock %}
+
+{% block body %}
+  {% include "includes/header.html" %}
+  <main class="market">
+    <h1>Shop all</h1>
+    <form class="search" role="search">
+      {% if category %}<input type="hidden" name="category" value="{{ category }}">{% endif %}
+      <input type="search" name="q" value="{{ search }}" placeholder="Search items and shops" aria-label="Search items and shops">
+      <select name="sort" aria-label="Sort by">{% for key, label in sorts %}<option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}</select>
+      <button class="btn">Search</button>
+    </form>
+    {% if categories %}
+      <nav class="tabs" aria-label="Categories">
+        <a href="{% querystring category=None page=None %}" {% if not category %}aria-current="true"{% endif %}>Everything</a>
+        {% for key, label in categories %}<a href="{% querystring category=key page=None %}" {% if key == category %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+      </nav>
+    {% endif %}
+    {% if page.object_list %}
+      <p class="mute">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }}</p>
+      <div class="grid">{% for item in page %}{% include "storefront/card.html" with from="market" %}{% endfor %}</div>
+      {% include "includes/pages.html" %}
+    {% elif search or category %}<p>Nothing matches. <a href="{% url 'market' %}">See everything</a></p>
+    {% else %}<p>Nothing here yet. Items show up once sellers choose to be listed on TapnBuy.</p><p><a class="btn second" href="{% url 'shops' %}">Explore shops</a></p>{% endif %}
+  </main>
+  {% include "includes/footer.html" %}
+{% endblock %}

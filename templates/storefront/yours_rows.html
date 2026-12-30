@@ -1,5 +1,8 @@
-<section class="box"><h2>{{ title }}</h2>
-  <ul class="rows">
-    {% for each in rows %}<li><a class="mini" href="{{ each.url }}">{% if each.photo %}<img src="{{ each.photo.url }}" alt="">{% endif %}<span><b>{{ each.name }}</b><br>{{ each.status }}<br><span class="mute">{{ each.when|date:"j M, H:i" }}</span></span></a>{% include "includes/icon.html" with name="next" %}</li>{% endfor %}
-  </ul>
-</section>
+{% for title, rows in parts %}{% if rows %}
+  <section class="box"><h2>{{ title }}</h2>
+    <ul class="rows">
+      {% for each in rows %}<li><a class="mini" href="{{ each.url }}{% if each.to_review %}#review{% endif %}">{% if each.photo %}<img src="{{ each.photo.url }}" alt="">{% endif %}<span><b>{{ each.name }}</b><br>{{ each.status }}{% if each.to_review %}<br><span class="now">Leave a review</span>{% endif %}<br><span class="mute">{% if not store %}{{ each.shop }}, {% endif %}{{ each.when|date:"j M, H:i" }}</span></span></a>{% include "includes/icon.html" with name="next" %}</li>{% endfor %}
+    </ul>
+  </section>
+{% endif %}{% endfor %}
+{% if not parts.0.1 and not parts.1.1 and not parts.2.1 %}<p>Nothing here yet.</p>{% endif %}

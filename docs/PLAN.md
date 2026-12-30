@@ -44,6 +44,11 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 - **Deleting an item never changes past sales.** Items with orders or price requests are only hidden (`deleted_at`);
   the rest are erased with their photo. See `catalog/services.py`.
+- **Customers still don't need an account.** Their browser remembers their orders, and "My orders" lists them across all
+  shops. Forcing an account loses sales. An optional login by phone can come later, if customers ask for it.
+- **Reviews come only from real orders,** one each, after completion. Orders added by hand don't count, and a vendor can't
+  hide a bad review. Only we can, in the admin.
+- **Shop all shows only shops that chose to be listed.** The rest stay private to people with their link.
 - **Alert emails leave out the customer's details,** because we don't check that a vendor typed their email correctly.
   They are sent after the order is saved, so an email problem never costs a vendor an order.
 - **Orders added by hand are always marked.** They count in every total, but we only have the seller's word for them, so

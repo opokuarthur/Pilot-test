@@ -87,6 +87,11 @@ class Order(models.Model):
         return self.next_status is not None
 
     @property
+    def can_review(self):
+        """Only someone who really bought can review. Orders a vendor typed in don't count."""
+        return not self.by_hand and self.status in (self.Status.COMPLETED, self.Status.RETURNED)
+
+    @property
     def can_delete(self):
         """A vendor can take back what they typed, but never an order a customer placed."""
         return self.by_hand and not self.returned_value and not self.lines.filter(returned__gt=0).exists()
@@ -164,3 +169,28 @@ class Return(models.Model):
 
     def __str__(self):
         return f"{self.quantity} x {self.line.name}"
+
+
+class Review(models.Model):
+    """What a customer thought, one for each finished order. Everyone can read it."""
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="review")
+    store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="reviews")
+    item = models.ForeignKey(Item, on_delete=models.SET_NULL, null=True, related_name="reviews")
+    stars = models.PositiveSmallIntegerField()
+    words = models.CharField(max_length=400, blank=True)
+    # Only we can hide one, in the admin, such as for insults. A vendor can't hide a bad review.
+    is_hidden = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [models.CheckConstraint(condition=Q(stars__gte=1, stars__lte=5), name="one_to_five_stars")]
+
+    @property
+    def first_name(self):
+        """All we show in public."""
+        return (self.order.name.split() or ["Customer"])[0]
+
+    def __str__(self):
+        return f"{self.stars} stars, order {self.order.number}"

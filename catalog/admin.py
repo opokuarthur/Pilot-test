@@ -10,8 +10,8 @@ class ItemSizeInline(admin.TabularInline):
 
 @admin.register(Item)
 class ItemAdmin(admin.ModelAdmin):
-    list_display = ["name", "store", "price", "is_published", "created_at"]
-    list_filter = ["is_published"]
+    list_display = ["name", "store", "category", "price", "is_published", "created_at"]
+    list_filter = ["is_published", "category"]
     list_select_related = ["store"]
     search_fields = ["name", "store__name"]
     readonly_fields = ["slug", "created_at"]

@@ -18,6 +18,7 @@
         <h1>{{ item.name }}</h1>
         <p class="price">{% if item.percent_off %}<s class="mute">{{ item.old_price|cedis }}</s><span class="now">{{ item.price|cedis }}</span>{% else %}{{ item.price|cedis }}{% endif %}</p>
       </div>
+      {% if rating %}<p><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></p>{% endif %}
       {% if item.stock %}
         {% if store.is_sample %}<p class="notice" id="sample" role="status">This is a sample shop, so nothing was sent. In a real shop, the order goes straight to the seller.</p>{% endif %}
         <form action="{% if store.is_sample %}#sample{% else %}{% url 'checkout' store.slug item.slug %}{% endif %}">
@@ -53,6 +54,7 @@
       {% endwith %}
     </div>
   </main>
+  {% include "orders/reviews.html" with title="Reviews" %}
   {% if more %}
     <section class="more">
       <h2>You may also like</h2>

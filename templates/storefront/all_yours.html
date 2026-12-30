@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}My orders, TapnBuy{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block body %}
+  {% include "includes/header.html" %}
+  <main class="page narrow">
+    <h1>My orders</h1>
+    {% include "storefront/yours_rows.html" %}
+    <p class="mute">You don't need an account. This page shows what you ordered or asked for in this browser. For anything from another phone, or from inside an app such as Instagram, use your private link or message the seller.</p>
+    <a class="btn second wide" href="{% url 'market' %}">Shop all items</a>
+  </main>
+  {% include "includes/footer.html" %}
+{% endblock %}

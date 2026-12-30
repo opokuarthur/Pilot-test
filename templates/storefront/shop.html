@@ -17,6 +17,7 @@
       </section>
       {% if store.tagline %}<p class="statement">{{ store.tagline }}</p>{% endif %}
       <ul class="facts">
+        {% if rating %}<li><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></li>{% endif %}
         <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
         {% if store.zones.all %}<li>{% include "includes/icon.html" with name="delivery" %}Delivery to your area</li>{% endif %}
         {% if can_bargain %}<li>{% include "includes/icon.html" with name="items" %}Ask for a better price</li>{% endif %}
@@ -26,10 +27,11 @@
     {% endif %}
     <section id="items">
       {% if not show_cover %}<h1 class="sr">{{ store.name }}</h1>{% endif %}
-      {% if filtered or not store.is_small %}<div class="tools">
+      {% if filtered or not store.is_small or categories|length > 1 %}<div class="tools">
       <nav class="tabs" aria-label="Filter">
         <a href="{{ store.get_absolute_url }}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
         {% if has_sale %}<a href="?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
+        {% if categories|length > 1 or category %}{% for key, label in categories %}<a href="?category={{ key }}#items" {% if key == category %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}{% endif %}
         {% if sizes|length > 1 or size %}{% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}{% endif %}
       </nav>
       <form class="search" role="search"><input id="search" type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn shop">Search</button></form>
@@ -47,5 +49,6 @@
         <p>Open an item and tap “Ask for a better price”. If the seller agrees, that price is yours for 24 hours.</p>
       </section>
     {% endif %}
+    {% include "orders/reviews.html" with title="What customers say" %}
   </main>
 {% endblock %}

@@ -1,7 +1,8 @@
-{% load money %}<a class="card" href="{{ item.get_absolute_url }}?from=shop">
+{% load money %}<a class="card" href="{{ item.get_absolute_url }}?from={{ from|default:"shop" }}">
   <span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy">
     {% if not item.stock %}<span class="badge gone">Sold out</span>{% elif item.percent_off %}<span class="badge">{{ item.percent_off }}% off</span>{% elif item.stock == 1 and not one_offs %}<span class="badge last">Only 1 left</span>{% endif %}</span>
   <b>{{ item.name }}</b>
+  {% if from %}<span class="mute">{{ item.store.name }}</span>{% endif %}
   <span>{% if item.percent_off %}<s class="mute">{{ item.old_price|cedis }}</s> <span class="now">{{ item.price|cedis }}</span>{% else %}{{ item.price|cedis }}{% endif %}</span>
   <span class="card-sizes">{% for size in item.sizes.all %}{% if size.size != "One size" %}{% if size.stock %}<span>{{ size.size }}</span>{% else %}<s>{{ size.size }}<span class="sr"> sold out</span></s>{% endif %}{% endif %}{% endfor %}</span>
 </a>

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Customer, Order, OrderItem
+from .models import Customer, Order, OrderItem, Review
 
 
 class ReadOnly:
@@ -35,3 +35,17 @@ class CustomerAdmin(ReadOnly, admin.ModelAdmin):
     list_display = ["name", "phone", "store"]
     list_select_related = ["store"]
     search_fields = ["name", "phone"]
+
+
+@admin.register(Review)
+class ReviewAdmin(admin.ModelAdmin):
+    """We can hide a review, but never write or change one."""
+
+    list_display = ["store", "stars", "words", "is_hidden", "created_at"]
+    list_filter = ["is_hidden", "stars"]
+    list_select_related = ["store"]
+    fields = ["store", "item", "stars", "words", "is_hidden"]
+    readonly_fields = ["store", "item", "stars", "words"]
+
+    def has_add_permission(self, request):
+        return False

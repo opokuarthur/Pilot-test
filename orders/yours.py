@@ -27,15 +27,28 @@ def remember(request, thing):
         request.session["yours"] = dict([*others[1 - MAX_SHOPS :], (shop, [*tokens[1 - MAX_EACH_SHOP :], thing.token])])
 
 
-def find_yours(request, store):
-    """This browser's orders and price requests at this shop, newest first."""
-    tokens = request.session.get("yours", {}).get(str(store.pk))
+def find_yours(request, store=None):
+    """This browser's orders and price requests, at one shop or at all of them, newest first."""
+    shops = request.session.get("yours", {})
+    tokens = shops.get(str(store.pk), []) if store else [token for shop in shops.values() for token in shop]
     if not tokens:
         return []
-    orders = store.orders.filter(token__in=tokens).prefetch_related("lines__item")
-    offers = store.offers.filter(token__in=tokens, order=None).select_related("item", "item_size")
+    # A token is long, random and only in this customer's hands, so it can't bring up anyone else's.
+    orders = Order.objects.filter(token__in=tokens).select_related("store", "review").prefetch_related("lines__item")
+    offers = PriceRequest.objects.filter(token__in=tokens, order=None).select_related("store", "item", "item_size")
+    if store:
+        orders, offers = orders.filter(store=store), offers.filter(store=store)
     found = [_order(order) for order in orders] + [_offer(offer) for offer in offers]
     return sorted(found, key=lambda each: each["when"], reverse=True)
+
+
+def sort_out(yours):
+    """Split them into the parts of the page."""
+    return [
+        ("Price requests", [each for each in yours if each["open"] and each["is_request"]]),
+        ("In progress", [each for each in yours if each["open"] and not each["is_request"]]),
+        ("Past", [each for each in yours if not each["open"]]),
+    ]
 
 
 def _order(order):
@@ -46,6 +59,9 @@ def _order(order):
         "photo": line.item.photo if line.item else None,
         "status": "Order sent" if order.status == Status.NEW else f"Order {order.get_status_display().lower()}",
         "open": order.status in (Status.NEW, Status.CONFIRMED, Status.ON_THE_WAY),
+        "is_request": False,
+        "to_review": order.can_review and not hasattr(order, "review"),
+        "shop": order.store.name,
         "when": order.created_at,
         "url": order.get_absolute_url(),
     }
@@ -69,6 +85,8 @@ def _offer(offer):
         "photo": offer.item.photo,
         "status": status,
         "open": is_open,
+        "is_request": True,
+        "shop": offer.store.name,
         "when": offer.created_at,
         "url": offer.get_absolute_url(),
     }

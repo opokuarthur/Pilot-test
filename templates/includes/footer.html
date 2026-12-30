@@ -1,6 +1,6 @@
 {% load static %}<footer class="bottom">
   <div><img src="{% static 'brand/logo-white.svg' %}" alt="TapnBuy" width="135" height="32"><p>For people in Ghana who sell on Instagram, WhatsApp, TikTok and Snapchat.</p></div>
-  <nav aria-label="Buying"><b>Buying</b><a href="{{ customer_url }}{% url 'shops' %}">Explore shops</a><a href="{% url 'help' %}#buying">Help with an order</a></nav>
+  <nav aria-label="Buying"><b>Buying</b><a href="{{ customer_url }}{% url 'market' %}">Shop all</a><a href="{{ customer_url }}{% url 'shops' %}">Explore shops</a><a href="{{ customer_url }}{% url 'all_orders' %}">My orders</a><a href="{% url 'help' %}#buying">Help with an order</a></nav>
   <nav aria-label="Selling"><b>Selling</b><a href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a><a href="{{ vendor_url }}{% url 'login' %}">Log in</a><a href="{% url 'pricing' %}">Pricing</a><a href="{% url 'help' %}#selling">Help for sellers</a></nav>
   <nav aria-label="TapnBuy"><b>TapnBuy</b><a href="{% url 'about' %}">About</a><a href="{% url 'contact' %}">Contact</a><a href="{% url 'terms' %}">Terms of service</a><a href="{% url 'privacy' %}">Privacy policy</a></nav>
   <p class="made">© {% now "Y" %} TapnBuy</p>

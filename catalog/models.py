@@ -30,11 +30,22 @@ class LiveItems(models.Manager):
 class Item(models.Model):
     """One photo a vendor posts. A black shirt and a white shirt are two items."""
 
+    class Category(models.TextChoices):
+        WOMEN = "women", "Women"
+        MEN = "men", "Men"
+        KIDS = "kids", "Kids"
+        SHOES = "shoes", "Shoes"
+        BAGS = "bags", "Bags"
+        ACCESSORIES = "accessories", "Accessories"
+        BEAUTY = "beauty", "Beauty"
+        OTHER = "other", "More"
+
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="items")
     name = models.CharField("what is it?", max_length=80)
     # Set once, like the shop's address, so shared links keep working.
     slug = models.SlugField(max_length=90, editable=False)
     photo = models.ImageField(upload_to=photo_path)
+    category = models.CharField("where does it belong?", max_length=12, choices=Category, blank=True, db_default="")
     price = models.DecimalField(
         "selling price (GH₵)", max_digits=8, decimal_places=2, validators=[MinValueValidator(1)]
     )
@@ -121,6 +132,7 @@ class LinkTap(models.Model):
         FACEBOOK = "facebook", "Facebook"
         X = "x", "X"
         SHOP = "shop", "Your shop page"
+        MARKET = "market", "TapnBuy's Shop all page"
         IN_PERSON = "in_person", "In person"  # Only for orders the vendor adds. Never in a link.
         OTHER = "other", "Somewhere else"
 

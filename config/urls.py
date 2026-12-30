@@ -15,6 +15,7 @@ PAGES = ["pricing", "about", "help", "contact", "terms", "privacy"]
 urlpatterns = [
     path("", storefront.home, name="home"),
     path("shops/", storefront.shops, name="shops"),
+    path("items/", storefront.market, name="market"),
     path("themes/<slug:theme>/", samples.theme_page, name="theme_page"),
     path("themes/<slug:theme>/shop/", samples.sample_shop, name="sample_shop"),
     path("themes/<slug:theme>/shop/<slug:item_slug>/", samples.sample_item, name="sample_item"),
@@ -29,6 +30,8 @@ urlpatterns = [
     path("offer/<slug:token>/take/", bargaining.offer_take, name="offer_take"),
     path("offer/<slug:token>/order/", ordering.offer_checkout, name="offer_checkout"),
     path("order/<slug:token>/", ordering.order_track, name="order_track"),
+    path("order/<slug:token>/review/", ordering.order_review, name="order_review"),
+    path("orders/", ordering.all_orders, name="all_orders"),
     path("orders/<slug:store_slug>/", ordering.my_orders, name="my_orders"),
     path("admin/", admin.site.urls),
     path("photo/<path:name>", photo, name="photo"),

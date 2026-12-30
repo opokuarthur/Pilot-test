@@ -21,6 +21,7 @@
     <div>
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.category %}
       <div class="pair">{% include "includes/field.html" with field=form.price %}{% include "includes/field.html" with field=form.cost %}</div>
       <p id="gain" class="gain" role="status"></p>
 

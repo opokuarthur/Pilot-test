@@ -2,17 +2,19 @@
 
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_POST
 
 from catalog.models import clean_app, find_public_item, find_size
+from catalog.sources import is_vendor
 from catalog.templatetags.money import cedis
 from offers.models import PriceRequest
 from stores.models import Store
 from stores.phones import whatsapp_link
 
-from .forms import CheckoutForm
-from .models import Order
+from .forms import CheckoutForm, ReviewForm
+from .models import Order, Review
 from .services import CannotOrder, place_order
-from .yours import find_yours, remember
+from .yours import find_yours, remember, sort_out
 
 
 @never_cache
@@ -61,7 +63,28 @@ def _checkout(request, item, size, app, offer=None):
 
 @never_cache
 def order_track(request, token):
-    order = get_object_or_404(Order.objects.select_related("store").prefetch_related("lines__item"), token=token)
+    return _track(request, _find(token))
+
+
+@require_POST
+def order_review(request, token):
+    order = _find(token)
+    if not order.can_review or is_vendor(request, order.store):
+        return redirect(order)
+    form = ReviewForm(request.POST)
+    if not form.is_valid():
+        return _track(request, order, form)
+    line = order.lines.all()[0]
+    Review.objects.update_or_create(order=order, defaults={"store": order.store, "item": line.item, **form.cleaned_data})
+    return redirect(order.get_absolute_url() + "#review")
+
+
+def _find(token):
+    orders = Order.objects.select_related("store", "review").prefetch_related("lines__item")
+    return get_object_or_404(orders, token=token)
+
+
+def _track(request, order, form=None):
     remember(request, order)
     link = request.build_absolute_uri(order.get_absolute_url())
     lines = ", ".join(f"{line.quantity} x {line.name} ({line.size})" for line in order.lines.all())
@@ -74,6 +97,9 @@ def order_track(request, token):
         if order.status in steps
         else [],
         "whatsapp_url": whatsapp_link(order.store.whatsapp, message),
+        "review": getattr(order, "review", None),
+        "review_form": form or ReviewForm(),
+        "is_own_shop": is_vendor(request, order.store),
     }
     return render(request, "orders/track.html", context)
 
@@ -82,10 +108,10 @@ def order_track(request, token):
 def my_orders(request, store_slug):
     """Everything this browser ordered or asked for at one shop."""
     store = get_object_or_404(Store, slug=store_slug)
-    yours = find_yours(request, store)
-    context = {
-        "store": store,
-        "now": [each for each in yours if each["open"]],
-        "past": [each for each in yours if not each["open"]],
-    }
-    return render(request, "storefront/yours.html", context)
+    return render(request, "storefront/yours.html", {"store": store, "parts": sort_out(find_yours(request, store))})
+
+
+@never_cache
+def all_orders(request):
+    """Everything this browser ordered or asked for, at every shop."""
+    return render(request, "storefront/all_yours.html", {"parts": sort_out(find_yours(request))})

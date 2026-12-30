@@ -1,0 +1,8 @@
+{% if rating %}
+  <section class="reviews" id="reviews">
+    <h2>{{ title }}</h2>
+    <p>{% include "orders/stars.html" %}</p>
+    <ul class="rows">{% for review in rating.newest %}{% include "orders/review.html" %}{% endfor %}</ul>
+    <p class="mute small">Only people who ordered here can leave a review.</p>
+  </section>
+{% endif %}

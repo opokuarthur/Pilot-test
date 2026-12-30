@@ -113,6 +113,19 @@ class AddOrderForm(forms.Form):
         return {"item": self.item, "size": None, "name": "", "cost": 0, "from_stock": False, **self.cleaned_data}
 
 
+class ReviewForm(forms.Form):
+    stars = forms.TypedChoiceField(
+        choices=[(1, "1 star"), (2, "2 stars"), (3, "3 stars"), (4, "4 stars"), (5, "5 stars")],
+        coerce=int,
+        widget=forms.RadioSelect,
+        error_messages={"required": "Tap the stars first."},
+    )
+    words = forms.CharField(
+        label="how was it?", max_length=400, required=False, widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Everyone can read this, with your first name.",
+    )  # fmt: skip
+
+
 class ReturnForm(forms.Form):
     """What came back. The order page draws one for each line that still has something to return."""
 

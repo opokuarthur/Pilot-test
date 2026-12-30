@@ -35,6 +35,10 @@
       </section>
     </div>
   {% endif %}
+  {% if rating %}
+    <section class="box"><div class="line"><h2>Your reviews</h2>{% include "orders/stars.html" %}</div>
+      <ul class="rows">{% for review in rating.newest %}{% include "orders/review.html" %}{% endfor %}</ul></section>
+  {% endif %}
   {% if items %}
     <section class="box">
       <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all {{ item_count }} item{{ item_count|pluralize }}</a></div>

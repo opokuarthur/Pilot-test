@@ -18,7 +18,7 @@ class ItemForm(forms.ModelForm):
 
     class Meta:
         model = Item
-        fields = ["photo", "name", "price", "cost", "description", "old_price", "can_bargain", "is_published"]
+        fields = ["photo", "name", "category", "price", "cost", "description", "old_price", "can_bargain", "is_published"]
         money = {"inputmode": "decimal", "step": "0.01"}
         widgets = {
             # Naming the types makes iPhones send a normal JPG.
@@ -39,6 +39,8 @@ class ItemForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.old_photo = self.instance.photo.name if self.instance.pk else ""
+        self.fields["category"].choices = [("", "Choose one"), *Item.Category.choices]
+        self.fields["category"].help_text = "Helps customers find it."
         if not self.instance.pk:
             del self.fields["is_published"]  # A new item is always visible.
 

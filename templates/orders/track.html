@@ -40,6 +40,22 @@
       </section>
     {% endif %}
 
+    {% if order.can_review %}
+      <section class="box" id="review">
+        {% if is_own_shop %}<h2>Reviews</h2><p class="mute">Your customer can leave a review here. You can't review your own shop.</p>
+        {% elif review %}<h2>Your review</h2><ul class="rows">{% include "orders/review.html" %}</ul><p class="mute">Thank you. It helps other people choose.</p>
+        {% else %}
+          <h2>How was it?</h2>
+          <form method="post" action="{% url 'order_review' order.token %}">{% csrf_token %}
+            <fieldset class="stars"><legend class="sr">Stars</legend>{% for choice in review_form.stars %}<label>{{ choice.tag }}<span aria-hidden="true">★</span><span class="sr">{{ choice.choice_label }}</span></label>{% endfor %}</fieldset>
+            {{ review_form.stars.errors }}
+            {% include "includes/field.html" with field=review_form.words %}
+            <button class="btn shop wide">Send my review</button>
+          </form>
+        {% endif %}
+      </section>
+    {% endif %}
+
     <section class="box"><h2>What you ordered</h2>{% include "orders/lines.html" with lines=order.lines.all %}</section>
     <p class="mute">Keep this page's link. It is private, and it's how you follow your order.</p>
     {% if order.status != "new" and order.status != "cancelled" %}<p><a href="{{ whatsapp_url }}">Message the seller on WhatsApp</a></p>{% endif %}
