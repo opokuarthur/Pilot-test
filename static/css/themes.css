@@ -22,9 +22,6 @@
 .cover .tagline { margin: var(--s3) 0 0; }
 .cover .go { margin-top: var(--s5); }
 .statement { display: none; }
-.tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s6); margin-bottom: var(--s5); }
-.tools .tabs { min-width: 0; margin: 0; border: 0; }
-.tools .search { flex: 0 1 340px; margin: 0; }
 #sample { display: none; }
 #sample:target { display: block; }
 /* Words on photos sit on a dark fade, so they read well on any photo a vendor adds. */
@@ -91,8 +88,6 @@
 .labone .hero { max-width: none; font: 400 clamp(2.5rem, 1.4rem + 4vw, 4.75rem)/1.05 var(--head); letter-spacing: -.02em; }
 .labone .cover .tagline { display: none; }
 .labone .statement { display: block; max-width: 24em; margin: 0 auto; padding: clamp(40px, 5vw, 72px) var(--gutter); font: 400 clamp(1.375rem, 1.1rem + 1.2vw, 2rem)/1.35 var(--head); text-align: center; text-wrap: balance; }
-.labone .facts { justify-content: center; gap: var(--s3) var(--s7); border-top: 1px solid var(--line); }
-.labone #items { padding-top: var(--s5); }
 .labone .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s8) var(--s5); }
 .labone .more .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .labone .card { text-align: center; }
@@ -106,6 +101,61 @@
 
 /* A shop with only a few items still fills its row */
 @media (min-width: 761px) { .osu #items .grid:not(:has(> :nth-child(4))) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+
+/* The shop's front page: who they are, tabs, photo tiles, then rows to swipe through */
+.idcard { display: flex; align-items: center; gap: var(--s5); padding: var(--s5) var(--gutter); }
+.idcard-logo { z-index: 2; flex: none; display: grid; place-items: center; width: 88px; height: 88px; overflow: hidden; border: 4px solid var(--white); border-radius: 50%; background: var(--shop); color: var(--on-shop); font: 600 1.75rem/1 var(--head); }
+.cover ~ .idcard .idcard-logo { margin-top: -68px; }
+.idcard-logo.has-logo { padding: 8px; background: var(--white); box-shadow: 0 0 0 1px var(--line); }
+.idcard-logo img { width: 100%; height: 100%; object-fit: contain; }
+.idcard-words { flex: 1; min-width: 0; }
+.shop .idcard-name, .lane-top h2, .deal-box h2 { margin: 0; font: 600 1.625rem/1.15 var(--head); letter-spacing: normal; }
+.idcard ul { display: flex; flex-wrap: wrap; gap: 4px var(--s5); margin: var(--s2) 0 0; padding: 0; font-size: .9375rem; list-style: none; }
+.idcard li { display: inline-flex; align-items: center; gap: 6px; }
+.idcard li .icon { width: 20px; height: 20px; }
+.idcard-ways { display: flex; gap: var(--s2); }
+.idcard-ways .second { width: 48px; padding: 0; }
+.shop-tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: var(--s6); padding: 0 var(--gutter); overflow-x: auto; border-block: 1px solid var(--line); background: var(--white); scrollbar-width: none; }
+.shop-tabs a { flex: none; padding: 15px 0 13px; border-bottom: 2px solid transparent; color: var(--mute); font: var(--t-label); text-decoration: none; }
+.shop-tabs a:hover, .shop-tabs [aria-current] { border-color: var(--ink); color: var(--ink); }
+.shop-tabs small { font-size: .8125rem; font-weight: 400; }
+.ways-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s3); padding: var(--s6) var(--gutter) 0; }
+.ways-in a { position: relative; height: clamp(220px, 23vw, 320px); overflow: hidden; border-radius: var(--r1); background: var(--sand); color: var(--white); text-decoration: none; }
+.ways-in img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 25%; }
+.ways-in a::after { content: ""; position: absolute; inset: 0; background: linear-gradient(transparent 20%, rgb(0 0 0 / 62%) 62%, rgb(0 0 0 / 82%)); }
+.ways-in span { position: absolute; right: 12px; bottom: 14px; left: 16px; z-index: 1; }
+.ways-in b { display: block; font: 600 1.25rem/1.2 var(--head); }
+.ways-in a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+.lane { padding-top: var(--s7); scroll-margin-top: 40px; }
+.lane-top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px var(--s4); margin-bottom: var(--s4); }
+.lane-top p { margin: 0; font-size: .9375rem; }
+.lane > .lane-top { margin-inline: var(--gutter); }
+/* position: keeps the hidden "sold out" words inside the row. Without it, they widen the whole page. */
+.lane-row { position: relative; display: flex; gap: var(--s3); padding: 0 var(--gutter) var(--s2); overflow-x: auto; scrollbar-width: thin; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
+.shop .lane-row .card { flex: 0 0 236px; padding-bottom: 0; box-shadow: none; scroll-snap-align: start; }
+.adum .lane-row .card > :not(.photo) { padding-inline: 0; }
+.deal-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: var(--s7) var(--gutter) 0; overflow: hidden; border-radius: var(--r2); background: var(--shop); color: var(--on-shop); }
+.deal-box img { display: block; width: 100%; height: 320px; object-fit: cover; object-position: 50% 25%; }
+.deal-box > div { align-self: center; padding: var(--s5) var(--s7); }
+.shop .deal-box h2 { font-size: clamp(1.625rem, 1rem + 2.2vw, 2.75rem); }
+.deal-box p { margin: 10px 0 20px; }
+.shop #items { padding-top: var(--s7); scroll-margin-top: 20px; }
+.sorts { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); margin-bottom: var(--s5); }
+.sorts .search { flex: 0 1 340px; margin: 0; }
+.picks { display: flex; gap: var(--s2); max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.picks label { flex: none; display: flex; align-items: center; gap: 4px; padding-left: 14px; border: 1px solid var(--edge); border-radius: var(--r1); background: var(--white); color: var(--mute); font-size: .9375rem; }
+.picks label:focus-within { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.picks select { min-height: 46px; padding: 0 8px 0 2px; border: 0; background: none; color: var(--ink); font-weight: 500; outline: 0; }
+.shop main > .reviews { max-width: none; padding-top: var(--s7); }
+.shop main > .reviews h2 { margin-bottom: var(--s2); font: 600 1.625rem/1.15 var(--head); letter-spacing: normal; }
+.shop main > .reviews ul { margin-bottom: var(--s3); display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: var(--s3); }
+.shop main > .reviews li { align-items: flex-start; padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r2); }
+.osu :is(.idcard-name, .lane-top h2, .deal-box h2), .shop.osu main > .reviews h2 { font-weight: 700; letter-spacing: -.02em; }
+.adum :is(.idcard-name, .lane-top h2, .deal-box h2), .shop.adum main > .reviews h2 { font-size: 2.125rem; text-transform: uppercase; }
+.adum .ways-in b { font-size: 1.625rem; text-transform: uppercase; }
+.labone .shop-tabs { background: #fcfaf7; }
+.labone :is(.idcard-name, .lane-top h2, .deal-box h2), .shop.labone main > .reviews h2 { font-weight: 400; font-size: 2rem; }
+.labone .ways-in b { font-weight: 400; font-size: 1.5rem; }
 
 /* One item's page */
 .osu .item { grid-template-columns: minmax(0, 1.35fr) minmax(320px, 1fr); max-width: none; padding: 0 max(var(--gutter), calc(50vw - 720px)) var(--s7) 0; }
@@ -140,6 +190,27 @@
   .shop .shop-links { display: none; }
   .shop .shop-name { grid-row: 1; grid-column: 2; }
   .shop .shop-icons { grid-row: 1; grid-column: 3; justify-self: end; }
+  .idcard { flex-wrap: wrap; gap: var(--s3) var(--s4); padding-block: var(--s4); }
+  .idcard-logo { width: 72px; height: 72px; border: 0; font-size: 1.375rem; }
+  .cover ~ .idcard .idcard-logo { margin-top: 0; }
+  .idcard-words { flex: 1 1 60%; }
+  .shop .idcard-name { font-size: 1.375rem; }
+  .shop.adum .idcard-name { font-size: 1.75rem; }
+  .idcard ul { gap: 2px var(--s4); }
+  .idcard-ways { width: 100%; }
+  .idcard-ways .shop { flex: 1; }
+  .shop-tabs { gap: var(--s5); }
+  .ways-in { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); padding-top: var(--s5); }
+  .ways-in a { height: 46vw; }
+  .ways-in a:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .lane { padding-top: var(--s6); }
+  .shop .lane-row .card { flex-basis: 42vw; }
+  .deal-box { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); margin-top: var(--s6); }
+  .deal-box img { height: 100%; min-height: 220px; }
+  .deal-box > div { padding: var(--s4); }
+  .sorts .search { flex: 1 0 100%; }
+  .shop main > .reviews ul { display: flex; align-items: stretch; margin-inline: calc(var(--gutter) * -1); padding-inline: var(--gutter); overflow-x: auto; scrollbar-width: none; }
+  .shop main > .reviews li:not(:only-child) { flex: 0 0 78vw; }
   .shop .cover { grid-template-columns: minmax(0, 1fr); }
   .cover figure ~ figure { display: none; }
   :is(.osu, .labone) .cover { height: min(76svh, 620px); }
@@ -150,9 +221,6 @@
   .labone .grid { gap: var(--s6) var(--s3); }
   .adum .card b { font-size: 1.1875rem; }
   .labone .card b { font-size: 1.0625rem; }
-  .tools .tabs { flex: 1 0 100%; margin-bottom: var(--s3); }
-  .tools .search { flex: 1; }
-  .shop .facts { justify-content: stretch; gap: var(--s3); }
   .shop #items .grid:not(:has(> :nth-child(2))) { grid-template-columns: minmax(0, 1fr); }
   .shop .item { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 0 var(--s6); }
   .shop .big { height: auto; max-height: 64vh; aspect-ratio: auto; }

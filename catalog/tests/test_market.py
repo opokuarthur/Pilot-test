@@ -45,11 +45,11 @@ class MarketTests(CatalogTestCase):
         self.client.get("/ama-fashion/blue-dress/?from=market")
         self.assertEqual(LinkTap.objects.get().app, "market")
 
-    def test_a_shop_has_category_tabs(self):
+    def test_a_shop_can_be_narrowed_by_category(self):
         page = self.client.get("/ama-fashion/?category=women")
         self.assertContains(page, "Blue Dress")
         self.assertNotContains(page, "Tan Loafer")
-        self.assertContains(page, "?category=shoes#items")
+        self.assertContains(page, '<option value="shoes"')
 
     def test_my_orders_covers_every_shop_but_only_this_browser(self):
         theirs = self.hidden_store.items.get()

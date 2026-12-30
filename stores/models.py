@@ -111,6 +111,12 @@ class Store(models.Model):
         return text_on(self.colour)
 
     @property
+    def initials(self):
+        """Stands in for a logo."""
+        words = [word for word in self.name.split() if word[0].isalnum()]
+        return "".join(word[0] for word in words[:2]).upper()
+
+    @property
     def momo(self):
         """Where customers send their money."""
         return self.momo_network, self.momo_number, self.momo_name

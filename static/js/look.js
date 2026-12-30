@@ -27,6 +27,11 @@
       const logo = page.createElement("img");
       logo.src = photos.logo;
       page.querySelector(".shop-name").replaceChildren(logo);
+      const round = page.querySelector(".idcard-logo");
+      if (round) {
+        round.classList.add("has-logo");
+        round.replaceChildren(logo.cloneNode());
+      }
     }
     frame.contentWindow.scrollTo(0, scroll);
   });

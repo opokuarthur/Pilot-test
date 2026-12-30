@@ -18,6 +18,7 @@ from stores.models import Store
 from stores.themes import THEMES
 
 from .models import Item, ItemSize, LinkTap, find_public_item
+from .shopfront import best_sellers, front_rows, price_steps
 from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor, try_on
 from .templatetags.money import cedis
 
@@ -120,6 +121,9 @@ def _draw_shop(request, store, new_cover=False):
 
     search, size = request.GET.get("q", "")[:80].strip(), request.GET.get("size", "")[:20]
     sale, category = "sale" in request.GET, request.GET.get("category", "")
+    under, sort = request.GET.get("under", ""), request.GET.get("sort")
+    under = int(under) if under.isascii() and under.isdigit() and len(under) < 7 else 0
+    sort = sort if sort in SORTS else "new"
     used = set(visible.order_by().values_list("category", flat=True).distinct())
     categories = [each for each in Item.Category.choices if each[0] in used]
     category = category if category in used else ""
@@ -130,15 +134,20 @@ def _draw_shop(request, store, new_cover=False):
         found = found.filter(category=category)
     if size:
         found = found.filter(sizes__size__iexact=size, sizes__stock__gt=0)
+    if under:
+        found = found.filter(price__lte=under)
+    found = found.order_by(SORTS[sort][1], "-pk")
 
     in_stock = ItemSize.objects.filter(item__store=store, item__is_published=True, stock__gt=0)
     sizes = in_stock.exclude(size=ItemSize.ONE_SIZE).order_by("size").values_list("size", flat=True).distinct()
     # S, M, L first in their usual order, then anything else, such as shoe sizes.
     sizes = sorted(sizes, key=lambda size: USUAL_SIZES.index(size) if size in USUAL_SIZES else len(USUAL_SIZES))
     page = Paginator(found, 24).get_page(request.GET.get("page"))
-    filtered = bool(search or size or sale or category)
+    filtered = bool(search or size or sale or category or under or sort != "new")
+    is_front = not filtered and page.number == 1
+    items = list(visible)
     # The cover, then the newest items. No cover photo yet? Then only the newest items.
-    newest = [item.photo for item in visible[:3]]
+    newest = [item.photo for item in items[:3]]
     opening = [store.cover, *newest] if store.cover else newest
     if new_cover and not store.cover:  # Not uploaded yet, so the Customise page fills this in itself.
         opening = [SimpleNamespace(url="data:,"), *newest]
@@ -147,19 +156,26 @@ def _draw_shop(request, store, new_cover=False):
         "page": page,
         "cover_url": request.build_absolute_uri(opening[0].url) if opening else "",
         "opening": opening[: THEMES[store.look]["photos"]],
-        "show_cover": bool(opening) and not filtered and page.number == 1,
+        "show_cover": bool(opening) and is_front,
         # Thrift shops have one of everything. Saying so once is better than a badge on every photo.
         "one_offs": _mostly_one_offs(page.object_list),
         "sizes": sizes[:12],
         "categories": categories,
         "category": category,
         "rating": rating(store.reviews),
-        "has_sale": on_sale.exists(),
+        "has_sale": any(item.percent_off for item in items),
+        "is_front": is_front,
+        "count": len(items),
+        "rows": front_rows(items, best_sellers(store, items), categories) if is_front else {},
+        "prices": sorted({*price_steps(items), *([under] if under else [])}),
+        "under": under,
+        "sorts": [(key, label) for key, (label, _) in SORTS.items()],
+        "sort": sort,
         "search": search,
         "size": size,
         "sale": sale,
         "filtered": filtered,
-        "can_bargain": visible.filter(can_bargain=True).exists(),
+        "can_bargain": any(item.can_bargain for item in items),
     }
     return render(request, "storefront/shop.html", context)
 

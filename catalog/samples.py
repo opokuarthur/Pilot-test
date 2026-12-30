@@ -6,19 +6,30 @@ what they get. They are written here and not in the database, so they can never 
 with real shops, orders or sales.
 """
 
+from datetime import timedelta
 from types import SimpleNamespace
 
 from django.http import Http404
 from django.shortcuts import render
 from django.templatetags.static import static
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
 from stores.colours import text_on
 from stores.themes import THEMES
 
+from .models import Item
+from .shopfront import front_rows, price_steps
+
 CLOTHES, TROUSERS, SHOES, HEELS = "S M L XL", "30 32 34 36", "40 41 42 43 44", "37 38 39 40 41"
 
+# What each sample shop "sells most".
+BEST = {
+    "osu": ["suit", "tee", "adum-loafer", "hoodie", "biker", "chinos"],
+    "adum": ["chukka", "floral", "cover", "nude", "black"],
+    "labone": ["violet", "gown", "sea", "rose", "red"],
+}
 # Photo, name, price, old price, sizes, and which sizes are sold out.
 SHOPS = {
     "osu": {
@@ -33,6 +44,8 @@ SHOPS = {
             ("shirt", "White Office Shirt", 180, None, CLOTHES, ""),
             ("hoodie", "Grey Hoodie", 240, 290, CLOTHES, "XL"),
             ("trousers", "Black Straight Trousers", 230, None, TROUSERS, ""),
+            ("adum-loafer", "Tan Horsebit Loafers", 480, None, SHOES, ""),
+            ("adum-boot", "Brown Lace-Up Boots", 560, 640, SHOES, ""),
         ],
     },
     "adum": {
@@ -91,6 +104,7 @@ def _build(theme):
     store = SimpleNamespace(
         **{field: shop[field] for field in ["name", "headline", "tagline", "colour"]},
         is_sample=True,
+        initials="".join(word[0] for word in shop["name"].split() if word[0].isalpha())[:2],
         look=theme,
         text_colour=text_on(shop["colour"]),
         get_absolute_url=home,
@@ -98,12 +112,15 @@ def _build(theme):
         momo_number=True,
         returns="Tell us within two days if the size is wrong and we will swap it.",
     )
-    items = [_item(theme, row) for row in shop["items"]]
+    items = [_item(theme, row, days=3 if place < 4 else 60) for place, row in enumerate(shop["items"])]
     return store, items
 
 
-def _item(theme, row):
+def _item(theme, row, days):
     photo, name, price, old_price, sizes, sold_out = row
+    category = "shoes" if sizes == SHOES else "men" if theme == "osu" else "women"
+    if theme == "adum":  # A shoe shop, so what matters is who the shoes are for.
+        category = "men" if sizes == SHOES else "women"
     sizes = Rows(SimpleNamespace(pk=size, size=size, stock=0 if size in sold_out.split() else 4) for size in sizes.split())
     return SimpleNamespace(
         slug=photo,
@@ -111,10 +128,12 @@ def _item(theme, row):
         price=price,
         old_price=old_price,
         percent_off=round(100 - price * 100 / old_price) if old_price else 0,
-        photo=_photo(f"{theme}/{photo}"),
+        photo=_photo(photo.replace("-", "/") if "-" in photo else f"{theme}/{photo}"),
         sizes=sizes,
         stock=sum(size.stock for size in sizes),
         can_bargain=True,
+        category=category,
+        created_at=timezone.now() - timedelta(days=days),
         description="",
         get_absolute_url=reverse("sample_item", args=[theme, photo]),
     )
@@ -130,21 +149,41 @@ def theme_page(request, theme):
 def sample_shop(request, theme):
     store, items = _build(theme)
     search, size, sale = request.GET.get("q", "")[:80].strip(), request.GET.get("size", ""), "sale" in request.GET
+    used = {item.category for item in items}
+    categories = [each for each in Item.Category.choices if each[0] in used]
+    category, under, sort = request.GET.get("category", ""), request.GET.get("under", ""), request.GET.get("sort", "new")
+    category, under = category if category in used else "", int(under) if under in map(str, price_steps(items)) else 0
     found = [
         item
         for item in items
         if search.lower() in item.name.lower()
         and (not sale or item.percent_off)
+        and (not category or item.category == category)
+        and (not under or item.price <= under)
         and (not size or any(each.size == size and each.stock for each in item.sizes))
     ]
-    filtered = bool(search or size or sale)
+    if sort in ("low", "high"):
+        found.sort(key=lambda item: item.price, reverse=sort == "high")
+    else:
+        sort = "new"
+    filtered = bool(search or size or sale or category or under or sort != "new")
     stocked = {each.size for item in items for each in item.sizes}
+    best = [item for slug in BEST[theme] for item in items if item.slug == slug]
     opening = [_photo(SHOPS[theme]["cover"]), *(item.photo for item in items)]
     context = {
         "store": store,
         "page": SimpleNamespace(object_list=found, paginator=SimpleNamespace(count=len(found)), has_other_pages=False),
         "opening": opening[: THEMES[theme]["photos"]],
         "show_cover": not filtered,
+        "is_front": not filtered,
+        "count": len(items),
+        "rows": {} if filtered else front_rows(items, best, categories),
+        "categories": categories,
+        "category": category,
+        "prices": price_steps(items),
+        "under": under,
+        "sorts": [("new", "Newest"), ("low", "Lowest price"), ("high", "Highest price")],
+        "sort": sort,
         "sizes": list(dict.fromkeys(size for sizes in (CLOTHES, TROUSERS, HEELS, SHOES) for size in sizes.split() if size in stocked)),
         "has_sale": True,
         "search": search,

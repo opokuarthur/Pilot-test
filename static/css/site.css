@@ -152,8 +152,6 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .menu > div a:first-child { border-top: 0; }
 .menu > div a:hover { text-decoration: underline; }
 
-.facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--s3) var(--s5); margin: 0; padding: 20px var(--gutter); border-bottom: 1px solid var(--line); list-style: none; font: var(--t-small); }
-.facts li { display: flex; align-items: center; gap: var(--s3); }
 
 /* Wide bands on our own pages */
 .band { padding: clamp(48px, 7vw, 88px) max(var(--gutter), calc(50vw - 560px)); }
@@ -520,7 +518,6 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .bottom > div { grid-column: 1 / -1; }
   .shop-name { font-size: 1.0625rem; }
   .menu > div { width: 100%; border-radius: 0 0 var(--r2) var(--r2); }
-  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .numbers { grid-template-columns: minmax(0, 1fr); gap: var(--s5); }
   .numbers li { display: grid; grid-template-columns: 48px 1fr; }
   .numbers .icon { grid-row: 1 / 3; margin: 0; }

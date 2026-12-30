@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load money %}
+{% load money static %}
 
 {% block title %}{{ store.name }}{% endblock %}
 {% block head %}<meta property="og:title" content="{{ store.name }}">{% if store.tagline %}<meta property="og:description" content="{{ store.tagline }}">{% endif %}{% if cover_url %}<meta property="og:image" content="{{ cover_url }}">{% endif %}{% endblock %}
@@ -15,28 +15,49 @@
           <a class="btn go" href="#items">Shop now</a>
         </div>
       </section>
-      {% if store.tagline %}<p class="statement">{{ store.tagline }}</p>{% endif %}
-      <ul class="facts">
-        {% if rating %}<li><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></li>{% endif %}
-        <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
-        {% if store.zones.all %}<li>{% include "includes/icon.html" with name="delivery" %}Delivery to your area</li>{% endif %}
-        {% if can_bargain %}<li>{% include "includes/icon.html" with name="items" %}Ask for a better price</li>{% endif %}
-        {% if one_offs %}<li>{% include "includes/icon.html" with name="done" %}Mostly one of each</li>{% endif %}
-        {% with ways=store.contacts %}{% if ways %}<li>{% include "includes/icon.html" with name="chat" %}<a href="#contact">Message us on {{ ways.0.label }}{% if ways|length == 2 %} or {{ ways.1.label }}{% elif ways|length > 2 %}, {{ ways.1.label }} and more{% endif %}</a></li>{% endif %}{% endwith %}
-      </ul>
     {% endif %}
-    <section id="items">
-      {% if not show_cover %}<h1 class="sr">{{ store.name }}</h1>{% endif %}
-      {% if filtered or not store.is_small or categories|length > 1 %}<div class="tools">
-      <nav class="tabs" aria-label="Filter">
-        <a href="{{ store.get_absolute_url }}#items" {% if not filtered %}aria-current="true"{% endif %}>All</a>
-        {% if has_sale %}<a href="?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
-        {% if categories|length > 1 or category %}{% for key, label in categories %}<a href="?category={{ key }}#items" {% if key == category %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}{% endif %}
-        {% if sizes|length > 1 or size %}{% for each in sizes %}<a href="?size={{ each|urlencode }}#items" {% if each == size %}aria-current="true"{% endif %}>Size {{ each }}</a>{% endfor %}{% endif %}
+    {% if is_front %}
+      <section class="idcard">
+        {% if store.logo %}<span class="idcard-logo has-logo"><img src="{{ store.logo.url }}" alt=""></span>{% else %}<span class="idcard-logo" aria-hidden="true">{{ store.initials }}</span>{% endif %}
+        <div class="idcard-words">
+          <{% if show_cover %}h2{% else %}h1{% endif %} class="idcard-name">{{ store.name }}</{% if show_cover %}h2{% else %}h1{% endif %}>
+          <ul>
+            {% if rating %}<li><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></li>{% endif %}
+            {% with zone=store.zones.first %}{% if zone %}<li>{% include "includes/icon.html" with name="delivery" %}{% if zone.fee %}Delivery from {{ zone.fee|cedis }}{% else %}Free delivery to {{ zone.name }}{% endif %}</li>{% endif %}{% endwith %}
+            <li>{% include "includes/icon.html" with name="pay" %}{% if store.momo_number %}Mobile Money or cash{% else %}Pay with cash{% endif %}</li>
+            {% if one_offs %}<li>{% include "includes/icon.html" with name="done" %}Mostly one of each</li>{% endif %}
+          </ul>
+        </div>
+        {% with ways=store.contacts %}{% if ways %}<div class="idcard-ways">{% for way in ways|slice:":4" %}<a class="btn {% if forloop.first %}shop{% else %}second{% endif %}" href="{{ way.url }}" target="_blank" rel="noopener nofollow" aria-label="{% if way.is_chat %}Message on{% else %}Open{% endif %} {{ way.label }}">{% include "includes/icon.html" with name=way.app %}{% if forloop.first %}{% if way.is_chat %}Message{% else %}{{ way.label }}{% endif %}{% endif %}</a>{% endfor %}</div>{% endif %}{% endwith %}
+      </section>
+      {% if store.tagline and show_cover %}<p class="statement">{{ store.tagline }}</p>{% endif %}
+    {% endif %}
+    {% if not store.is_small or rating or filtered %}
+      <nav class="shop-tabs" aria-label="This shop">
+        <a href="{{ store.get_absolute_url }}" {% if is_front %}aria-current="true"{% endif %}>Home</a>
+        <a href="{{ store.get_absolute_url }}#items">All items <small>{{ count }}</small></a>
+        {% if rows.new %}<a href="#new">New in</a>{% endif %}
+        {% if has_sale %}<a href="{{ store.get_absolute_url }}?sale#items" {% if sale %}aria-current="true"{% endif %}>On sale</a>{% endif %}
+        {% if rating %}<a href="#reviews">Reviews <small>{{ rating.count }}</small></a>{% endif %}
       </nav>
-      <form class="search" role="search"><input id="search" type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn shop">Search</button></form>
-      </div>{% endif %}
-      {% if filtered %}<p class="found mute">{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} found</p>{% endif %}
+    {% endif %}
+    {% if rows.tiles %}<nav class="ways-in" aria-label="Shop by">{% for tile in rows.tiles %}<a href="{{ store.get_absolute_url }}{{ tile.link }}#items"><img src="{{ tile.photo.url }}" alt="" loading="lazy"><span><b>{{ tile.label }}</b><small>{{ tile.count }} item{{ tile.count|pluralize }}</small></span></a>{% endfor %}</nav>{% endif %}
+    {% if rows.new %}<section class="lane" id="new"><div class="lane-top"><h2>New in</h2><p class="mute">Added in the last two weeks</p></div><div class="lane-row">{% for item in rows.new %}{% include "storefront/card.html" %}{% endfor %}</div></section>{% endif %}
+    {% if rows.deal %}<section class="deal-box"><img src="{{ rows.deal.photo.url }}" alt="" loading="lazy"><div><h2>On sale now</h2><p>Up to {{ rows.deal.percent_off }}% off, while sizes last.</p><a class="btn light" href="{{ store.get_absolute_url }}?sale#items">See the sale</a></div></section>{% endif %}
+    {% if rows.best %}<section class="lane"><div class="lane-top"><h2>Best sellers</h2><p class="mute">What people order most here</p></div><div class="lane-row">{% for item in rows.best %}{% include "storefront/card.html" %}{% endfor %}</div></section>{% endif %}
+    <section id="items">
+      {% if not is_front %}<h1 class="sr">{{ store.name }}</h1>{% endif %}
+      <div class="lane-top"><h2>{% if sale %}On sale{% elif filtered %}{{ page.paginator.count }} item{{ page.paginator.count|pluralize }} found{% else %}All items{% endif %}</h2>{% if filtered %}<a href="{{ store.get_absolute_url }}#items">See everything</a>{% endif %}</div>
+      {% if filtered or not store.is_small %}<form class="sorts" role="search" action="{{ store.get_absolute_url }}#items" data-sorts>
+        {% if sale %}<input type="hidden" name="sale" value="1">{% endif %}
+        <div class="search"><input id="search" type="search" name="q" value="{{ search }}" placeholder="Search this shop" aria-label="Search this shop"><button class="btn shop">Search</button></div>
+        <div class="picks">
+        {% if categories|length > 1 or category %}<label>Type <select name="category"><option value="">All</option>{% for key, label in categories %}<option value="{{ key }}" {% if key == category %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>{% endif %}
+        {% if sizes|length > 1 or size %}<label>Size <select name="size"><option value="">Any</option>{% for each in sizes %}<option {% if each == size %}selected{% endif %}>{{ each }}</option>{% endfor %}</select></label>{% endif %}
+        {% if prices %}<label>Price <select name="under"><option value="">Any</option>{% for price in prices %}<option value="{{ price }}" {% if price == under %}selected{% endif %}>{{ price|cedis }} and under</option>{% endfor %}</select></label>{% endif %}
+        <label>Sort <select name="sort">{% for key, label in sorts %}<option value="{{ key }}" {% if key == sort %}selected{% endif %}>{{ label }}</option>{% endfor %}</select></label>
+        </div>
+      </form>{% endif %}
       <div class="grid">
         {% for item in page.object_list %}{% include "storefront/card.html" %}{% endfor %}
       </div>
@@ -51,4 +72,5 @@
     {% endif %}
     {% include "orders/reviews.html" with title="What customers say" %}
   </main>
+  <script src="{% static 'js/sorts.js' %}"></script>
 {% endblock %}
