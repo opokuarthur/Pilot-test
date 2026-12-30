@@ -47,6 +47,7 @@ class ItemForm(forms.ModelForm):
         self.fields["category"].help_text = "Helps customers find it."
         if not self.instance.pk:
             del self.fields["is_published"]  # A new item is always visible.
+            self.initial["category"] = self.instance.store.sells
 
         if self.is_bound:
             lists = [self.data.getlist(name) for name in ("size", "stock", "was")]

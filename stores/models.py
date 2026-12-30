@@ -11,7 +11,7 @@ from django.utils.text import slugify
 from .colours import text_on
 from .phones import whatsapp_link
 from .socials import SOCIALS, profile_link
-from .themes import DEFAULT_THEME, THEME_CHOICES
+from .themes import DEFAULT_THEME, SUITS, THEME_CHOICES
 
 # Shop addresses look like oursite.com/ama-fashion, so a shop can't take a word
 # that one of our own pages uses, or may use later.
@@ -57,6 +57,8 @@ class Store(models.Model):
     name = models.CharField("shop name", max_length=60)
     # Set once. Changing it would break every link the vendor has already shared.
     slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
+    # One of Item.Category, or empty. It picks their first look and fills in the category when they post.
+    sells = models.CharField("what do you sell most?", max_length=12, blank=True, db_default="")
     tagline = models.CharField("one line about your shop", max_length=120, blank=True)
     cover = models.ImageField("cover photo", upload_to=cover_path, blank=True)
     headline = models.CharField("big words on your cover", max_length=40, blank=True)
@@ -105,7 +107,7 @@ class Store(models.Model):
     @property
     def look(self):
         """The theme to draw this shop with."""
-        return self.theme or DEFAULT_THEME
+        return self.theme or SUITS.get(self.sells, DEFAULT_THEME)
 
     @cached_property
     def is_small(self):

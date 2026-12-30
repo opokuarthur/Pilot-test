@@ -45,4 +45,6 @@ THEMES = {
 }  # fmt: skip
 
 DEFAULT_THEME = "osu"
+# Until a vendor chooses a theme, we use the one made for what they sell. The rest get DEFAULT_THEME.
+SUITS = {"women": "labone", "beauty": "labone", "shoes": "adum", "bags": "adum"}
 THEME_CHOICES = [(slug, theme["name"]) for slug, theme in THEMES.items()]

@@ -1,15 +1,85 @@
 {% extends "base.html" %}
+{% load static %}
 
-{% block title %}Set up your shop{% endblock %}
+{% block title %}Open your shop{% endblock %}
+{% block head %}{{ block.super }}<script src="{% static 'js/checklink.js' %}" defer></script><script src="{% static 'js/setup.js' %}" defer></script>{% endblock %}
 
 {% block content %}
-  <div class="narrow">
-    <h1>Set up your shop</h1>
-    {% include "includes/messages.html" %}
-    <form method="post" data-loading="Creating your shop">
-      {% csrf_token %}
-      {% include "stores/form.html" %}
-      <button class="btn wide">Create my shop</button>
-    </form>
-  </div>
+<div class="open-shop">
+  <header>
+    <svg viewBox="0 0 120 96" width="120" height="96" aria-hidden="true"><path fill="#fff" d="M14 40h92v50H14z"/><path fill="var(--sage)" d="M14 84h92v6H14z"/><path fill="var(--forest)" d="M12 14h96l8 24H4z"/><path fill="#fff" d="m35 14-6 24h16l4-24zM71 14l4 24h16l-6-24z"/><path fill="var(--forest)" d="M4 38h25a12.500 9 0 0 1-25 0zM45 38h30a15 9 0 0 1-30 0zM91 38h25a12.500 9 0 0 1-25 0z"/><path fill="var(--sage)" d="M29 38h16a8 9 0 0 1-16 0zM75 38h16a8 9 0 0 1-16 0z"/><path fill="var(--deep)" d="M70 54h24v36H70z"/><circle cx="75" cy="73" r="1.800" fill="#fff"/><path fill="var(--sage-soft)" stroke="var(--deep)" stroke-width="2.500" d="M25 55h34v22H25z"/><path fill="var(--forest)" d="M35 62h14l1.500 13h-17z"/><path fill="none" stroke="var(--forest)" stroke-width="2" d="M38.500 63v-2a3.500 3.500 0 0 1 7 0v2"/></svg>
+    <h1>Open your shop</h1>
+    <p>Four short steps, then post your first item.</p>
+  </header>
+  {% include "includes/messages.html" %}
+  <form method="post" enctype="multipart/form-data" id="setup" data-loading="Creating your shop" data-check-url="{% url 'store_check' %}" data-who="{{ request.user.pk }}" data-first="{{ form.first_step }}"{% if form.is_bound %} data-returned{% endif %}>
+    {% csrf_token %}
+    {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+
+    <section class="stage">
+      <h2 tabindex="-1">About your shop</h2>
+      <div class="field">
+        <label for="id_name">Shop name</label>
+        {{ form.name }}
+        <p class="mute" id="address" aria-live="polite">Your shop's address is made from this name. It stays the same afterwards.</p>
+        {{ form.name.errors }}
+      </div>
+      <fieldset class="chips">
+        <legend>What do you sell most? <span class="mute">(optional)</span></legend>
+        <div>{% for choice in form.sells %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
+        {{ form.sells.errors }}
+      </fieldset>
+      <div class="field">
+        <label for="id_tagline">Describe your shop in one line <span class="mute">(optional)</span></label>
+        {{ form.tagline }}
+        {{ form.tagline.errors }}
+      </div>
+      <div class="field">
+        <label class="logo-drop" for="id_logo"><span class="logo-seen">{% include "includes/icon.html" with name="photo" %}</span><span><b>Add your logo</b> <span class="mute">(optional)</span><br><span class="mute small" id="logo-name">JPG or PNG. A wide logo on white works best.</span></span></label>
+        {{ form.logo }}
+        {{ form.logo.errors }}
+      </div>
+    </section>
+
+    <section class="stage">
+      <h2 tabindex="-1">Where do you sell?</h2>
+      <p class="mute">Choose every app you use. Customers message you there.</p>
+      <div class="apps" hidden>
+        {% for row in form.social_rows %}<button type="button" data-app="{{ row.app }}" aria-pressed="false">{% include "includes/icon.html" with name=row.app %}<span>{{ row.label }}</span></button>{% endfor %}
+      </div>
+      {% for row in form.social_rows %}
+        <div class="field way" data-way="{{ row.app }}">
+          <label for="{{ row.field.id_for_label }}">{% if row.app == "whatsapp" %}Your WhatsApp number{% else %}Link to your {{ row.label }} page{% endif %}</label>
+          {{ row.field }}
+          {{ row.field.errors }}
+          {% if row.app != "whatsapp" %}<a class="small" href="#" target="_blank" rel="noopener" data-check="{{ row.field.id_for_label }}" hidden>Check that it opens<span class="sr"> {{ row.label }}</span></a>{% endif %}
+          <label class="tickbox"><input type="checkbox" name="most_active" value="{{ row.app }}" {% if row.ticked %}checked{% endif %}><span>I sell here the most<span class="sr"> ({{ row.label }})</span></span></label>
+        </div>
+      {% endfor %}
+      <div data-errors="most_active">{{ form.most_active.errors }}</div>
+      <p class="mute small">To get a link, open your own profile in the app, tap Share or the three dots, then Copy link.</p>
+    </section>
+
+    <section class="stage">
+      <h2 tabindex="-1">How do customers pay you?</h2>
+      <p class="mute">Add your Mobile Money, and customers can pay before you deliver. They see it after they order. You can skip this, but then they can only pay cash.</p>
+      {% for field in form.payment_fields %}{% if field.widget_type != "checkbox" %}{% include "includes/field.html" %}{% endif %}{% endfor %}
+      <label class="choice"><span><b>Customers must pay before I deliver</b><span class="mute small">No cash on delivery. They send the money first, then you send the order.</span></span>{{ form.momo_only }}</label>
+      <div data-errors="momo_only">{{ form.momo_only.errors }}</div>
+    </section>
+
+    <section class="stage">
+      <h2 tabindex="-1">How should your shop work?</h2>
+      <div class="ready" hidden><span class="ready-logo"></span><span><b id="ready-name"></b><span class="mute small" id="ready-address"></span></span></div>
+      <label class="choice">{% include "includes/icon.html" with name="search" %}<span><b>Show my shop in Explore shops</b><span class="mute small">People browsing TapnBuy can find you. Your orders, customers and numbers stay private.</span></span>{{ form.is_listed }}</label>
+      <label class="choice">{% include "includes/icon.html" with name="orders" %}<span><b>Email me about orders</b><span class="mute small">New orders, price requests and payments, sent to {{ request.user.email }}{% if not request.user.email_confirmed_at %} once you've confirmed it{% endif %}.</span></span>{{ form.email_alerts }}</label>
+    </section>
+
+    <div class="stage-bar">
+      <button class="btn second" type="button" id="back" hidden>Back</button>
+      <button class="btn" type="button" id="next" hidden>Continue</button>
+      <button class="btn" id="create">Create my shop</button>
+    </div>
+  </form>
+</div>
 {% endblock %}

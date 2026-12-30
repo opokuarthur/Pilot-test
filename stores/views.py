@@ -4,7 +4,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
 from django.db.models import Sum
-from django.http import Http404
+from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -20,7 +20,7 @@ from orders.reviews import rating
 from . import alerts
 from .access import vendor_page
 from .forms import DeliveryZoneForm, LookForm, StoreCreateForm, StoreForm
-from .models import DeliveryZone, Store
+from .models import DeliveryZone, Store, make_slug
 from .services import delete_store
 from .themes import THEMES
 
@@ -32,7 +32,7 @@ def store_create(request):
     # The owner comes from the login, never from the form.
     # They may have picked a theme before signing up.
     theme = request.session.get("theme", "")
-    form = StoreCreateForm(request.POST or None, instance=Store(owner=request.user, theme=theme))
+    form = StoreCreateForm(request.POST or None, request.FILES or None, instance=Store(owner=request.user, theme=theme))
     if request.method == "POST" and form.is_valid():
         try:
             with transaction.atomic():
@@ -44,8 +44,19 @@ def store_create(request):
                 form.save()
             # Otherwise it was a double tap, and the first one made the shop.
         request.session.pop("theme", None)
+        messages.success(request, "Your shop is open. Now add something to sell.")
         return redirect("dashboard")
     return render(request, "stores/store_create.html", {"form": form})
+
+
+@login_required
+@require_POST
+def store_check(request):
+    """Lets the setup steps check what's typed so far, with the same rules as saving. It saves nothing."""
+    form = StoreCreateForm(request.POST, instance=Store(owner=request.user))
+    name = request.POST.get("name", "")[:60].strip()
+    address = customer_link(request, reverse("shop_page", args=[make_slug(name)])) if name else ""
+    return JsonResponse({"errors": form.errors, "address": address.partition("://")[2].strip("/")})
 
 
 @vendor_page

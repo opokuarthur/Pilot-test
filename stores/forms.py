@@ -4,7 +4,8 @@ from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
-from accounts.limits import allow_photo
+from accounts.limits import HOUR, allow, allow_photo
+from catalog.models import Item
 from catalog.photos import prepare_photo
 
 from .models import DeliveryZone, Store
@@ -15,8 +16,8 @@ from .themes import THEME_CHOICES
 PAYMENT = ["momo_network", "momo_number", "momo_name", "momo_only"]
 
 
-class StoreCreateForm(forms.ModelForm):
-    """Only what we need on day one. The rest can wait."""
+class DetailsForm(forms.ModelForm):
+    """What the setup steps and the Store page share."""
 
     most_active = forms.MultipleChoiceField(choices=ACTIVE_CHOICES, required=False)
 
@@ -28,7 +29,6 @@ class StoreCreateForm(forms.ModelForm):
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
         }
         help_texts = {
-            "name": "Your shop address is made from this name and stays the same afterwards.",
             "momo_only": "No cash on delivery. Customers send the money first, then you send the order.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
@@ -103,11 +103,11 @@ class StoreCreateForm(forms.ModelForm):
         ]
 
 
-class StoreForm(StoreCreateForm):
-    class Meta(StoreCreateForm.Meta):
+class StoreForm(DetailsForm):
+    class Meta(DetailsForm.Meta):
         fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "returns", "email_alerts", "is_listed"]
         widgets = {
-            **StoreCreateForm.Meta.widgets,
+            **DetailsForm.Meta.widgets,
             "returns": forms.Textarea(attrs={"rows": 3}),
         }
         help_texts = {
@@ -121,6 +121,48 @@ class StoreForm(StoreCreateForm):
         when = "" if owner.email_confirmed_at else " once you've confirmed it"
         self.fields["email_alerts"].label = "Email me new orders, price requests and payments"
         self.fields["email_alerts"].help_text = f"We send them to {owner.email}{when}."
+
+
+class StoreCreateForm(DetailsForm):
+    """
+    Opening a shop, in four steps. It's one form: setup.js shows a step at a time, so a shop is never half made.
+    Only the name and one way to reach the seller are needed. The rest can wait.
+    """
+
+    STEPS = [
+        ["name", "sells", "tagline", "logo"],
+        ["whatsapp", *SOCIALS, "most_active"],
+        PAYMENT,
+        ["is_listed", "email_alerts"],
+    ]
+
+    sells = forms.ChoiceField(choices=Item.Category.choices, widget=forms.RadioSelect, required=False)
+
+    class Meta(DetailsForm.Meta):
+        fields = ["name", "sells", "tagline", "logo", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed", "email_alerts"]
+        widgets = {
+            **DetailsForm.Meta.widgets,
+            "tagline": forms.TextInput(attrs={"placeholder": "Everyday dresses, sent across Accra"}),
+            "logo": forms.FileInput(attrs={"accept": "image/jpeg,image/png,image/webp"}),
+        }
+        error_messages = {
+            "name": {"required": "Give your shop a name."},
+            "logo": {"invalid_image": "We can't read this logo. Choose a JPG or PNG."},
+        }
+
+    def clean_logo(self):
+        logo = self.cleaned_data["logo"]
+        if not isinstance(logo, UploadedFile):
+            return logo
+        # There's no shop to count for yet, so this counts for the person.
+        if not allow("first logo", self.instance.owner_id, most=30, within=24 * HOUR):
+            raise forms.ValidationError("That's a lot of photos for one day. You can add your logo later.")
+        return prepare_photo(logo)
+
+    @property
+    def first_step(self):
+        """The step to open: the first one with something to fix."""
+        return next((number for number, names in enumerate(self.STEPS) if any(name in self.errors for name in names)), 0)
 
 
 class LookForm(forms.ModelForm):
