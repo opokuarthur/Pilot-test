@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block body %}
+  <header class="top"><a class="brand" href="{% url 'join' %}"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="135" height="32"></a></header>
+  <main{% block main %} class="page"{% endblock %}>{% block content %}{% endblock %}</main>
+  <footer class="join-foot"><a href="{% url 'privacy' %}">Privacy policy</a> <a href="{% url 'terms' %}">Terms of service</a> <span>© {% now "Y" %} TapnBuy</span></footer>
+{% endblock %}

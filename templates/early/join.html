@@ -1,0 +1,70 @@
+{% extends "early/base.html" %}
+{% load static %}
+
+{% block title %}Join TapnBuy: your own online shop{% endblock %}
+
+{% block head %}<meta property="og:title" content="Get your own online shop with TapnBuy">
+  <meta property="og:description" content="One link with everything you sell. Take orders, bargain, and see what you really make. Join the list before we open.">
+  <meta name="description" content="For people in Ghana who sell on WhatsApp, Instagram, TikTok and Snapchat. Join the list before we open.">
+  <meta property="og:image" content="{{ picture }}">
+  <meta property="og:url" content="{{ link }}">
+  <meta property="og:type" content="website">{% endblock %}
+
+{% block main %}{% endblock %}
+
+{% block content %}
+  <section class="band tint join">
+    <div class="pitch">
+      <h1>Your own online shop, with one link to share</h1>
+      <p>TapnBuy is for people in Ghana who sell on WhatsApp, Instagram, TikTok and Snapchat. We open in January. Join the list and we'll help you set up your shop first.</p>
+      <p class="jump"><a href="#how">How it works</a> <a href="#questions">Questions</a></p>
+    </div>
+    <form method="post" action="{% url 'join' %}#form" class="join-form" id="form" data-loading="Adding you to the list">
+      {% csrf_token %}
+      <h2>Join the list</h2>
+      {% if too_many %}<div class="alert" role="alert">Too many people have joined from your connection. Please try again in an hour.</div>
+      {% elif form.errors %}<div class="alert" role="alert">Some answers are missing or need fixing. They are marked below.</div>{% endif %}
+      {% include "includes/field.html" with field=form.name %}
+      {% include "includes/field.html" with field=form.shop_name %}
+      {% include "includes/field.html" with field=form.whatsapp %}
+      {% for field in form %}{% if field.name == "sells" or field.name == "apps" %}
+        <fieldset class="chips"><legend>{{ field.label }} <span class="mute">Choose all that fit</span></legend><div>{% for box in field %}<label>{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}</div>{{ field.errors }}</fieldset>
+      {% endif %}{% endfor %}
+      {% include "includes/field.html" with field=form.page %}
+      {% include "includes/field.html" with field=form.town %}
+      {% include "includes/field.html" with field=form.hardest %}
+      <div class="trap" aria-hidden="true"><label for="id_website">Leave this empty</label><input type="text" name="website" id="id_website" tabindex="-1" autocomplete="off"></div>
+      <button class="btn wide">Join the list</button>
+      <p class="mute small">It's free. We only use this to message you about TapnBuy. See our <a href="{% url 'privacy' %}">privacy policy</a>.</p>
+    </form>
+    <div class="minute">
+      <video controls playsinline preload="none" width="480" height="854" poster="{% static 'video/for-sellers.webp' %}" aria-label="TapnBuy for sellers, one minute">
+        <source src="{% static 'video/for-sellers.mp4' %}" type="video/mp4">
+        <track kind="captions" src="{% static 'video/for-sellers.vtt' %}" srclang="en" label="English">
+      </video>
+      <div><h2>See it in one minute</h2><p>What your customer sees, how bargaining works, and what you see as the seller.</p></div>
+    </div>
+  </section>
+
+  <section class="band" id="how">
+    <h2>How TapnBuy works</h2>
+    <ol class="tour">
+      <li><img src="{% static 'img/join/shop.webp' %}" alt="A shop page on a phone" width="390" height="430" loading="lazy"><b>1. Open your shop</b><span>Add your name, what you sell and your Mobile Money number. You can do it all on your phone.</span></li>
+      <li><img src="{% static 'img/join/link.webp' %}" alt="A dress posted to a story with a shop link on it" width="390" height="430" loading="lazy"><b>2. Post, and add your link</b><span>Keep posting like you do now. Put your link on your status, story or bio, or send it in a chat.</span></li>
+      <li><img src="{% static 'img/join/bargain.webp' %}" alt="A customer's price request, showing what the seller would still make" width="390" height="430" loading="lazy"><b>3. Customers order or bargain</b><span>They choose a size and order, without an account. If they ask for a lower price, you see what you would still make.</span></li>
+      <li><img src="{% static 'img/join/sales.webp' %}" alt="The Sales page, showing profit for 30 days" width="390" height="430" loading="lazy"><b>4. See your whole business</b><span>Your orders, your profit, what sells best, which app brings buyers, and who still owes you.</span></li>
+    </ol>
+    <p class="note">Sample shop and numbers</p>
+  </section>
+
+  <section class="band deep" id="questions">
+    <h2>Questions sellers ask</h2>
+    <div class="faq">
+      <details class="fold"><summary>When can I open my shop?</summary><p>In January. We'll message you on WhatsApp when it's your turn, and help you set it up.</p></details>
+      <details class="fold"><summary>What do I need to start?</summary><p>A phone, an email address and photos of what you sell. You don't need a laptop or a website.</p></details>
+      <details class="fold"><summary>Does joining the list mean I have to use it?</summary><p>No. It costs nothing, and you can change your mind at any time.</p></details>
+      {% include "includes/faq-selling.html" %}
+    </div>
+    <p class="again"><a class="btn light" href="#form">Join the list</a></p>
+  </section>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "early/base.html" %}
+
+{% block title %}You're on the list, TapnBuy{% endblock %}
+
+{% block content %}
+  <div class="narrow center">
+    <span class="tick-big">{% include "includes/icon.html" with name="done" %}</span>
+    <h1>You're on the list</h1>
+    <p>Thank you. We'll message you on WhatsApp when it's time to open your shop.</p>
+    <p>While you wait, choose a few good photos of your best items, with the price and sizes of each.</p>
+    <h2 class="know">Know someone else who sells online?</h2>
+    <a class="btn wide" href="{{ share }}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %} Share on WhatsApp</a>
+    <p><a href="{% url 'join' %}#how">See how TapnBuy works</a></p>
+  </div>
+{% endblock %}

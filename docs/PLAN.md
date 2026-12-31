@@ -87,6 +87,8 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 - **New stock is added, never typed over** (`add_stock` in `catalog/services.py`). If the new ones cost more or less, the
   item's cost becomes the average of what is in stock. Past orders keep the cost they were sold at.
 - **`config/tests/test_attacks.py` tries every vendor page from another shop's account.** A new page is included by itself.
+- **Sellers join a list before we open** (`early/`, at `/join/`). An entry isn't an account. The owner reads and downloads
+  the list at `/join/list/`, with the account that `make_owner` creates from OWNER_EMAIL and OWNER_PASSWORD in Render.
 - **Limits live in the database** (`accounts/limits.py`), so they need no extra service and survive a restart. Those
   by internet address are generous, because many phones on one mobile network can share an address.
 - **Money uses decimals,** because floats make rounding mistakes.

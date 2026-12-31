@@ -36,6 +36,9 @@ OWN_URL = full_address(os.environ.get("RENDER_EXTERNAL_URL", "")) or "http://loc
 
 # How people reach us. Each one shows on the Contact page once it is filled in.
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
+# TapnBuy's own account. See early/management/commands/make_owner.py.
+OWNER_EMAIL = os.environ.get("OWNER_EMAIL", "")
+OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "")
 CONTACT_WHATSAPP = os.environ.get("CONTACT_WHATSAPP", "")  # Such as +233555550142.
 
 INSTALLED_APPS = [
@@ -52,6 +55,7 @@ INSTALLED_APPS = [
     "orders",
     "offers",
     "shoppers",
+    "early",
 ]
 
 MIDDLEWARE = [

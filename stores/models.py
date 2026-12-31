@@ -18,7 +18,7 @@ from .themes import DEFAULT_THEME, SUITS, THEME_CHOICES
 # that one of our own pages uses, or may use later.
 RESERVED_SLUGS = {
     "about", "account", "accounts", "admin", "api", "app", "blog", "buy", "cart", "checkout",
-    "contact", "dashboard", "find-shop", "help", "home", "item", "items", "login", "logout", "media", "new",
+    "contact", "dashboard", "find-shop", "help", "home", "item", "items", "join", "login", "logout", "media", "new",
     "offer", "offers", "order", "orders", "password-reset", "photo", "pricing", "privacy", "reset",
     "search", "settings", "shop", "shops", "signup", "start", "static", "store", "stores", "support", "terms",
     "themes", "track", "www",

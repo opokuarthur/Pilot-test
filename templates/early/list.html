@@ -1,0 +1,23 @@
+{% extends "early/base.html" %}
+
+{% block title %}Sellers who want to join{% endblock %}
+
+{% block content %}
+  <h1>Sellers who want to join</h1>
+  <p>{{ people }} {{ people|pluralize:"person,people" }} so far. Only you can see this page.</p>
+  {% if sellers %}
+    <p><a class="btn" href="{% url 'join_download' %}">Download the list</a> <a class="btn second" href="{% url 'join' %}">See the form</a></p>
+    <ul class="signed">
+      {% for each in sellers %}
+        <li>
+          <div class="line"><h2>{{ each.shop_name }}</h2><span class="mute small">{{ each.created_at|date:"j M, H:i" }}</span></div>
+          <p>{{ each.name }}{% if each.town %}, {{ each.town }}{% endif %}<br>{{ each.phone }}{% if each.twice %} <span class="status new">Joined more than once</span>{% endif %}</p>
+          <dl><div><dt>Sells</dt><dd>{{ each.sells_names }}</dd></div><div><dt>Sells on</dt><dd>{{ each.apps_names }}</dd></div>{% if each.page %}<div><dt>Page</dt><dd>{% if each.page_link %}<a href="{{ each.page_link }}" target="_blank" rel="noopener noreferrer nofollow">{{ each.page }}</a>{% else %}{{ each.page }}{% endif %}</dd></div>{% endif %}{% if each.hardest %}<div><dt>Hardest part</dt><dd>{{ each.hardest|linebreaksbr }}</dd></div>{% endif %}</dl>
+          <a class="btn second" href="{{ each.chat }}" target="_blank" rel="noopener">{% include "includes/icon.html" with name="whatsapp" %} Message</a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p>Nobody has joined yet. Send people this link: <b>{{ request.scheme }}://{{ request.get_host }}{% url 'join' %}</b></p>
+  {% endif %}
+{% endblock %}

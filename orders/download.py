@@ -30,7 +30,7 @@ def orders_file(store, period):
     orders = store.orders.filter(period.filter("created_at")).select_related("customer").prefetch_related("lines")
     for order in orders:
         for place, line in enumerate(order.lines.all()):
-            writer.writerow([_safe(value) for value in _row(order, line, first=place == 0)])
+            writer.writerow([safe_cell(value) for value in _row(order, line, first=place == 0)])
     return response
 
 
@@ -44,7 +44,7 @@ def _row(order, line, first):
         order.get_status_display(),
         "Yes" if order.by_hand else "No",
         order.name,
-        _phone(order.customer.phone) if order.customer else "",
+        phone_text(order.customer.phone) if order.customer else "",
         order.zone_name,
         order.address,
         order.note,
@@ -64,14 +64,14 @@ def _row(order, line, first):
     ]
 
 
-def _phone(number):
+def phone_text(number):
     """Without a plus sign at the start, and with spaces, so a spreadsheet keeps every digit."""
     if number.startswith("+233") and len(number) == 13:
         return f"0{number[4:6]} {number[6:9]} {number[9:]}"
     return f"00 {number.lstrip('+')}"
 
 
-def _safe(value):
+def safe_cell(value):
     """
     Customers type their own name and address. A spreadsheet runs text starting with one of these
     signs as a formula, which could leak the vendor's data, so we put a ' in front to keep it as text.
