@@ -669,6 +669,8 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .join-form .chips { margin-bottom: var(--s5); }
 .join-form legend .mute { font: var(--t-small); }
 .join-form > :last-child { margin: var(--s4) 0 0; }
+/* Shows once "Something else" is ticked. A browser too old for :has always shows it. */
+@supports selector(:has(a)) { .join-form:not(:has([name="sells"][value="other"]:checked)) .if-other { display: none; } }
 .trap { position: absolute; left: -9999px; }
 .tour { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); margin: var(--s6) 0 var(--s4); padding: 0; list-style: none; }
 .tour img { display: block; width: 100%; height: auto; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); }

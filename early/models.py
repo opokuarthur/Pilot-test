@@ -30,6 +30,7 @@ class EarlySeller(models.Model):
     shop_name = models.CharField("shop name", max_length=80)
     whatsapp = models.CharField("WhatsApp number", max_length=20)
     sells = models.JSONField(default=list)
+    sells_other = models.CharField("what else do you sell?", max_length=120, blank=True)
     apps = models.JSONField(default=list)
     page = models.CharField("your page", max_length=300, blank=True)
     town = models.CharField("where are you?", max_length=80, blank=True)
@@ -44,7 +45,8 @@ class EarlySeller(models.Model):
 
     @property
     def sells_names(self):
-        return _names(self.sells, self.Sells.choices)
+        names = _names(self.sells, self.Sells.choices)
+        return f"{names}: {self.sells_other}" if self.sells_other else names  # "Something else" is always last.
 
     @property
     def apps_names(self):

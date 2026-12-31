@@ -32,6 +32,13 @@ class JoinTests(TestCase):
         self.assertContains(self.join(whatsapp="12345"), "Enter a phone number")
         self.assertEqual(EarlySeller.objects.count(), 1)
 
+    def test_something_else_asks_what_it_is(self):
+        self.assertContains(self.join(sells=["bags", "other"]), "Type what you sell.")
+        self.join(sells=["bags", "other"], sells_other="Candles")
+        self.assertEqual(EarlySeller.objects.get().sells_names, "Bags, Something else: Candles")
+        self.join(sells=["bags"], sells_other="Candles")  # Typed, then unticked.
+        self.assertEqual(EarlySeller.objects.first().sells_names, "Bags")
+
     def test_a_double_tap_is_saved_once_but_new_answers_never_replace_old_ones(self):
         self.join()
         self.join()

@@ -29,6 +29,7 @@
       {% include "includes/field.html" with field=form.whatsapp %}
       {% for field in form %}{% if field.name == "sells" or field.name == "apps" %}
         <fieldset class="chips"><legend>{{ field.label }} <span class="mute">Choose all that fit</span></legend><div>{% for box in field %}<label>{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}</div>{{ field.errors }}</fieldset>
+        {% if field.name == "sells" %}<div class="if-other">{% include "includes/field.html" with field=form.sells_other needed=True %}</div>{% endif %}
       {% endif %}{% endfor %}
       {% include "includes/field.html" with field=form.page %}
       {% include "includes/field.html" with field=form.town %}
