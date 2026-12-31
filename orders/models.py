@@ -3,6 +3,7 @@ import uuid
 from django.db import models
 from django.db.models import F, Q
 from django.urls import reverse
+from django.utils import timezone
 
 from catalog.models import Item, ItemSize, LinkTap
 from stores.models import Store
@@ -61,10 +62,17 @@ class Order(models.Model):
     # so these are always shown as "Added by you".
     by_hand = models.BooleanField(default=False, db_default=False)
     payment = models.CharField(max_length=5, choices=Payment, blank=True)  # Empty: added by hand, not paid yet.
-    is_paid = models.BooleanField(default=False)
+    is_paid = models.BooleanField(default=False)  # All of it.
+    # Everything in "payments" added up, kept here so reports and lists don't have to. An order marked
+    # paid before we kept payments has none, so is_paid always has the last word.
+    paid_amount = models.DecimalField(max_digits=10, decimal_places=2, default=0, db_default=0)
+    # Credit: the vendor agreed that this customer can pay later, or bit by bit.
+    on_credit = models.BooleanField(default=False, db_default=False)
+    pay_by = models.DateField(null=True)
     # What the customer told us. Only the vendor can see their Mobile Money, so this never makes an order paid.
     claim = models.CharField(max_length=7, choices=Claim, blank=True, default="", db_default="")
     claimed_at = models.DateTimeField(null=True)
+    claim_amount = models.DecimalField(max_digits=10, decimal_places=2, null=True)  # Empty: all that's left.
     paid_from = models.CharField("name or number you paid from", max_length=60, blank=True, default="", db_default="")
     app = models.CharField("came from", max_length=10, choices=LinkTap.App, default=LinkTap.App.OTHER)
 
@@ -125,8 +133,50 @@ class Order(models.Model):
     def after_returns(self):
         return self.total - self.returned_value
 
+    @property
+    def left(self):
+        """What the customer still has to pay."""
+        return 0 if self.is_paid else max(self.after_returns - self.paid_amount, 0)
+
+    @property
+    def claimed(self):
+        """How much the customer says they sent."""
+        return min(self.claim_amount or self.left, self.left)
+
+    @property
+    def can_receive(self):
+        """Can the vendor add a payment, or agree on paying later?"""
+        return not self.is_paid and self.status not in (self.Status.CANCELLED, self.Status.RETURNED)
+
+    @property
+    def is_late(self):
+        return bool(self.can_receive and self.pay_by and self.pay_by < timezone.localdate())
+
+    @property
+    def refund(self):
+        """What the customer paid for things they no longer have."""
+        given = self.paid_amount or (self.total if self.is_paid else 0)
+        return given if self.status == self.Status.CANCELLED else max(given - self.after_returns, 0)
+
     def __str__(self):
         return f"Order {self.number}"
+
+
+class OrderPayment(models.Model):
+    """Money the vendor received for an order. An order can be paid bit by bit."""
+
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name="payments")
+    amount = models.DecimalField(max_digits=10, decimal_places=2)
+    method = models.CharField(max_length=5, choices=[("momo", "Mobile Money"), ("cash", "Cash")], blank=True)
+    paid_on = models.DateField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["paid_on", "pk"]
+        constraints = [models.CheckConstraint(condition=Q(amount__gt=0), name="a_payment_is_more_than_nothing")]
+
+    def __str__(self):
+        return f"{self.amount} for {self.order}"
 
 
 class OrderItem(models.Model):

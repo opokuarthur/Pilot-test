@@ -4,6 +4,7 @@ from django.conf import settings
 from django.core.validators import MinValueValidator, RegexValidator
 from django.db import models
 from django.db.models.functions import Lower
+from django.utils import timezone
 from django.urls import reverse
 from django.utils.functional import cached_property
 from django.utils.text import slugify
@@ -163,6 +164,12 @@ class Store(models.Model):
     def payments_to_check(self):
         """Orders whose customer says they've paid."""
         return self.orders.filter(claim="sent")
+
+    @property
+    def late_credit_count(self):
+        """Customers who said they'd finish paying by a day that has passed."""
+        open_orders = self.orders.filter(is_paid=False, pay_by__lt=timezone.localdate())
+        return open_orders.exclude(status__in=["new", "cancelled", "returned"]).count()
 
     @property
     def order_alert_count(self):

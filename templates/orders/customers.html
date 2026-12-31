@@ -25,5 +25,5 @@
     </ul>
   </section>
   {% include "includes/pages.html" with back="Back" more="Next" %}
-  <p class="mute">Amounts leave out delivery and anything returned. “Owes” includes delivery.{% if no_phone %} {{ no_phone }} order{{ no_phone|pluralize:" you added has,s you added have" }} no phone number, so we can't tell who bought.{% endif %}</p>
+  <p class="mute">Amounts leave out delivery and anything returned. “Owes” includes delivery. <a href="{% url 'owing' %}">See who owes you, order by order</a>.{% if no_phone %} {{ no_phone }} order{{ no_phone|pluralize:" you added has,s you added have" }} no phone number, so we can't tell who bought.{% endif %}</p>
 {% endblock %}

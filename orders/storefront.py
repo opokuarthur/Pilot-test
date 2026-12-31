@@ -16,7 +16,7 @@ from shoppers.signin import keep_details
 from stores.models import Store
 
 from . import basket
-from .forms import BasketCheckoutForm, CheckoutForm, ReviewForm
+from .forms import BasketCheckoutForm, CheckoutForm, ReviewForm, SentForm
 from .models import Order, Review
 from .services import CannotOrder, place_basket, place_order, say_paid
 from .yours import find_yours, remember, sort_out
@@ -146,7 +146,11 @@ def order_track(request, token):
 def order_say_paid(request, token):
     """The customer has sent the money by Mobile Money, and tells the seller."""
     order = _find(token)
-    say_paid(order, " ".join(request.POST.get("paid_from", "").replace("\0", "").split())[:60])
+    form = SentForm({"paid_from": request.POST.get("paid_from", "").replace("\0", "")[:60], "amount": request.POST.get("amount")})
+    if form.is_valid():
+        say_paid(order, " ".join(form.cleaned_data["paid_from"].split()), form.cleaned_data["amount"])
+    else:
+        messages.warning(request, "Enter how much you sent, like 100.")
     return redirect(order)
 
 
@@ -166,7 +170,7 @@ def order_review(request, token):
 
 
 def _find(token):
-    orders = Order.objects.select_related("store", "review").prefetch_related("lines__item")
+    orders = Order.objects.select_related("store", "review").prefetch_related("lines__item", "payments")
     return get_object_or_404(orders, token=token)
 
 
@@ -177,7 +181,7 @@ def _track(request, order, form=None):
     message = f"Hello {order.store.name}, I just ordered {lines}. Order {order.number}, {cedis(order.total)}.\n{link}"
     if order.claim == Order.Claim.SENT and not order.is_paid:
         message = (
-            f"Hello {order.store.name}, I have sent {cedis(order.after_returns)} to your Mobile Money "
+            f"Hello {order.store.name}, I have sent {cedis(order.claimed)} to your Mobile Money "
             f"for order {order.number}, {lines}.\n{link}"
         )
     steps = [Order.Status.NEW, *Order.NEXT.values()]

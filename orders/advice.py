@@ -17,11 +17,10 @@ from catalog.templatetags.money import cedis
 
 from .models import Order, OrderItem
 from .periods import period
-from .reports import KEPT, NOT_COUNTED, UNPAID
+from .reports import KEPT, LEFT, NOT_COUNTED, late
 
 SELLS_WELL, NEARLY_GONE = 3, 2
 MANY_VIEWS, VIEWS_FOR_EACH_ORDER = 50, 100
-LATE_AFTER = timedelta(days=3)
 
 
 def what_next(store):
@@ -59,17 +58,17 @@ def _stock(items):
 
 
 def _late(store):
-    late = store.orders.filter(UNPAID, created_at__lt=timezone.now() - LATE_AFTER)
-    sums = late.aggregate(owed=Sum(F("total") - F("returned_value"), default=0), orders=Count("pk"))
-    count, first = sums["orders"], late.order_by("created_at").first()
+    orders = store.orders.filter(late())
+    sums = orders.aggregate(owed=Sum(LEFT, default=0), orders=Count("pk"))
+    count, first = sums["orders"], orders.order_by("created_at").first()
     if first:
         days = (timezone.localdate() - timezone.localdate(first.created_at)).days
         yield {
             "count": count,
             "title": f"{count} order{'' if count == 1 else 's'} still not paid",
             "text": f"{cedis(sums['owed'])} in total. The oldest is from {days} days ago.",
-            "link": "See the oldest",
-            "url": reverse("order_detail", args=[first.number]),
+            "link": "See who owes you",
+            "url": reverse("owing") + "?show=late",
         }
 
 

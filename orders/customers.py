@@ -28,7 +28,7 @@ def find_customers(store):
     return store.customers.annotate(
         order_count=Count("orders", filter=KEPT),
         spent=_add_up(F("orders__total") - F("orders__fee") - F("orders__returned_value"), BOUGHT),
-        owes=_add_up(F("orders__total") - F("orders__returned_value"), KEPT & Q(orders__is_paid=False)),
+        owes=_add_up(F("orders__total") - F("orders__returned_value") - F("orders__paid_amount"), KEPT & Q(orders__is_paid=False)),
         first_order=Min("orders__created_at", filter=BOUGHT),
         last_order=Max("orders__created_at", filter=BOUGHT),
     )

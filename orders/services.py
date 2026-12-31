@@ -9,7 +9,7 @@ customers can't both take the last item.
 from datetime import datetime, time
 
 from django.db import transaction
-from django.db.models import F, Max
+from django.db.models import F, Max, Sum
 from django.utils import timezone
 
 from accounts.limits import allow_customer
@@ -140,11 +140,12 @@ def _next_number(store):
 @transaction.atomic
 def add_order(
     store, *, item, size, name, cost, form_key, quantity, price, sold_on, app, delivered, paid_with, customer_name,
-    phone, address, fee, from_stock,
+    phone, address, fee, from_stock, paid_so_far=None, pay_by=None,
 ):  # fmt: skip
     """
     A sale the vendor made somewhere else, such as in a chat or in person. "item" and "size" are
-    None for something they never posted, and then "name" and "cost" say what it was.
+    None for something they never posted, and then "name" and "cost" say what it was. "paid_so_far"
+    is only for a sale that's partly paid.
     """
     if size:
         size = item.sizes.select_for_update().filter(pk=size.pk).first()
@@ -173,7 +174,9 @@ def add_order(
         by_hand=True,
         status=Order.Status.COMPLETED if delivered else Order.Status.CONFIRMED,
         payment=paid_with,
-        is_paid=bool(paid_with),
+        is_paid=bool(paid_with) and paid_so_far is None,
+        on_credit=paid_so_far is not None or pay_by is not None,
+        pay_by=pay_by,
         app=app,
         name=customer_name,
         address=address,
@@ -196,6 +199,8 @@ def add_order(
         quantity=quantity,
         from_stock=bool(size and from_stock),
     )
+    if paid_with:
+        _receive(order, paid_so_far or order.total, paid_with, sold_on)
     return order
 
 
@@ -243,30 +248,92 @@ def cancel_order(store, number):
 
 
 @transaction.atomic
-def say_paid(order, paid_from):
+def say_paid(order, paid_from, amount=None):
     """
     The customer says they've sent the money. The vendor is told, and checks: we can't see their Mobile
-    Money, so it isn't paid until they say so. Returns False if there was nothing to say, such as a double tap.
+    Money, so it isn't paid until they say so. Without an amount, they mean all that's left. Returns
+    False if there was nothing to say, such as a double tap.
     """
     order = Order.objects.select_for_update(of=("self",)).select_related("store__owner").get(pk=order.pk)
     if not order.can_claim:
         return False
     order.claim, order.claimed_at, order.paid_from = Order.Claim.SENT, timezone.now(), paid_from
+    order.claim_amount = amount if amount and amount < order.left else None
     order.payment = Order.Payment.MOMO  # They may have chosen cash first.
-    order.save(update_fields=["claim", "claimed_at", "paid_from", "payment"])
+    order.save(update_fields=["claim", "claimed_at", "claim_amount", "paid_from", "payment"])
     alerts.payment_sent(order)
     return True
 
 
 @transaction.atomic
 def set_paid(store, number, answer):
-    """The vendor's word on the money: "yes", "missing" when a customer's payment hasn't come, or "no"."""
+    """
+    The vendor's word on the money: "yes" for all that's left, "got" for what the customer says they
+    sent, "missing" when that hasn't come. Anything else takes back an order marked as paid.
+    """
     order = store.orders.select_for_update().get(number=number)
-    if answer == "missing" and (order.is_paid or order.claim != Order.Claim.SENT):
+    claimed = order.claim == Order.Claim.SENT
+    if answer in ("missing", "got") and (order.is_paid or not claimed):
         return
-    order.is_paid = answer == "yes"
-    order.claim = Order.Claim.MISSING if answer == "missing" else ""
-    order.save(update_fields=["is_paid", "claim"])
+    if order.is_paid and answer not in ("yes", "got", "missing"):
+        last = order.payments.last()
+        if last:
+            last.delete()
+        _add_up_payments(order)
+    elif answer in ("yes", "got") and not order.is_paid:
+        method = Order.Payment.MOMO if claimed else order.payment
+        _receive(order, order.claimed if answer == "got" else order.left, method, timezone.localdate())
+        order.is_paid = order.is_paid or answer == "yes"  # Something free has nothing to receive.
+    order.claim, order.claim_amount = Order.Claim.MISSING if answer == "missing" else "", None
+    order.save(update_fields=["is_paid", "claim", "claim_amount"])
+
+
+@transaction.atomic
+def add_payment(store, number, *, was, amount, method, paid_on):
+    """
+    Part of the money came. "was" is what had been paid when the vendor opened the page, so a double
+    tap can't record it twice. Returns False if the order has changed since then.
+    """
+    order = store.orders.select_for_update().get(number=number)
+    if not order.can_receive or order.paid_amount != was or not 0 < amount <= order.left:
+        return False
+    _receive(order, amount, method, paid_on)
+    order.payment = order.payment or method
+    order.claim, order.claim_amount = "", None  # They've looked, so there's nothing left to check.
+    order.save(update_fields=["payment", "claim", "claim_amount"])
+    return True
+
+
+@transaction.atomic
+def remove_payment(store, number, pk):
+    """Take back a payment the vendor typed by mistake."""
+    order = store.orders.select_for_update().get(number=number)
+    if order.payments.filter(pk=pk).delete()[0]:
+        _add_up_payments(order)
+
+
+@transaction.atomic
+def give_credit(store, number, pay_by):
+    """The vendor agrees that the customer can pay later. "pay_by" is None when they set no day."""
+    order = store.orders.select_for_update().get(number=number)
+    if not order.can_receive:
+        return False
+    order.on_credit, order.pay_by = True, pay_by
+    order.save(update_fields=["on_credit", "pay_by"])
+    return True
+
+
+def _receive(order, amount, method, day):
+    """Call these two only while the order is locked, or brand new."""
+    if amount > 0:
+        order.payments.create(amount=amount, method=method, paid_on=day)
+        _add_up_payments(order)
+
+
+def _add_up_payments(order):
+    order.paid_amount = order.payments.aggregate(sum=Sum("amount", default=0))["sum"]
+    order.is_paid = 0 < order.paid_amount >= order.after_returns
+    order.save(update_fields=["paid_amount", "is_paid"])
 
 
 @transaction.atomic
@@ -290,5 +357,7 @@ def return_items(store, number, line_pk, *, was, quantity, can_resell, reason):
     order.returned_value += line.price * quantity
     if not order.lines.filter(returned__lt=F("quantity")).exists():
         order.status = Order.Status.RETURNED
-    order.save(update_fields=["returned_value", "status"])
+    elif 0 < order.paid_amount >= order.after_returns:
+        order.is_paid = True  # What they'd paid so far covers what they kept.
+    order.save(update_fields=["returned_value", "status", "is_paid"])
     return True

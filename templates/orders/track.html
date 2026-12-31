@@ -6,7 +6,8 @@
 
 {% block content %}
   <main class="page narrow">
-    {% if order.status == "new" and order.payment == "momo" and order.can_claim %}
+    {% include "includes/messages.html" %}
+    {% if order.status == "new" and order.payment == "momo" and order.can_claim and not order.on_credit and not order.paid_amount %}
       <h1>{% if order.claim == "missing" %}The seller hasn't seen your payment{% else %}Your order is in. Now send the money{% endif %}</h1>
     {% elif order.status == "new" and order.claim == "sent" and not order.is_paid %}
       <h1>Thank you. {{ store.name }} is checking your payment</h1>
@@ -18,7 +19,7 @@
     {% elif order.status == "cancelled" %}
       <h1>This order was cancelled</h1>
       <p>If you don't know why, message {{ store.name }}.</p>
-      {% if order.is_paid or order.claim %}<p>Already sent the money? Ask {{ store.name }} to send it back. Payments go straight to them, so TapnBuy can't refund you.</p>{% endif %}
+      {% if order.is_paid or order.claim or order.paid_amount %}<p>Already sent the money? Ask {{ store.name }} to send it back. Payments go straight to them, so TapnBuy can't refund you.</p>{% endif %}
       <p><a class="btn second wide" href="#contact">Message the seller</a></p>
     {% elif order.status == "returned" %}
       <h1>You returned this order</h1>
@@ -26,19 +27,30 @@
       <h1>Your order is {{ order.get_status_display|lower }}</h1>
     {% endif %}
 
-    {% if order.payment != "cash" and order.can_claim %}<section class="box pay-now">{% include "orders/pay.html" %}</section>{% endif %}
+    {% if order.can_receive and order.on_credit or order.can_receive and order.paid_amount %}
+      <section class="box" id="payment"><h2>{{ order.left|cedis }} left to pay</h2>
+        {% if order.on_credit %}<p>{{ store.name }} agreed that you can pay later{% if order.pay_by %}. {% if order.is_late %}It was due on{% else %}Finish by{% endif %} <b>{{ order.pay_by|date:"j F Y" }}</b>{% endif %}.</p>{% endif %}
+        {% if order.paid_amount %}<p>You've paid {{ order.paid_amount|cedis }} of {{ order.after_returns|cedis }}.</p>
+          <ul class="rows">{% for each in order.payments.all %}<li><span>{{ each.paid_on|date:"j M Y" }}{% if each.method %}<br><span class="mute small">{{ each.get_method_display }}</span>{% endif %}</span><b>{{ each.amount|cedis }}</b></li>{% endfor %}</ul>{% endif %}
+        {% if order.claim == "sent" %}<p>You said you sent <b>{{ order.claimed|cedis }}</b> on {{ order.claimed_at|date:"j M, H:i" }}. {{ store.name }} is checking.</p>
+        {% elif order.can_claim %}<details class="fold" {% if order.claim == "missing" %}open{% endif %}><summary>Pay some or all by Mobile Money</summary><div>{% include "orders/pay.html" %}</div></details>
+        {% else %}<p>Ask {{ store.name }} how to pay.</p>{% endif %}
+        <p class="mute small">Something not right? <a href="#contact">Message {{ store.name }}</a>.</p>
+      </section>
+    {% elif order.payment != "cash" and order.can_claim %}<section class="box pay-now">{% include "orders/pay.html" %}</section>{% endif %}
     {% if steps %}
       <section class="box"><h2>Order {{ order.number }}</h2>
         <ul class="steps">{% for step in steps %}<li {% if not step.done %}class="mute"{% endif %}><span class="tick {% if step.done %}done{% endif %}">{% if step.done %}✓{% endif %}</span>{% if forloop.first %}Order sent{% else %}{{ step.label }}{% endif %}</li>{% endfor %}</ul>
       </section>
     {% endif %}
 
-    {% if order.status != "cancelled" and order.payment == "cash" or order.status != "cancelled" and not order.can_claim %}
+    {% if order.can_receive and order.on_credit or order.can_receive and order.paid_amount %}
+    {% elif order.status != "cancelled" and order.payment == "cash" or order.status != "cancelled" and not order.can_claim %}
       <section class="box"><h2>Payment</h2>
-        {% if order.returned_value and order.is_paid %}<p>Paid. You paid {{ order.returned_value|cedis }} for what you returned. Agree the refund with {{ store.name }}, who pays it to you directly.</p>
+        {% if order.refund %}<p>{% if order.is_paid %}Paid. {% endif %}You paid {{ order.refund|cedis }} for what you returned. Agree the refund with {{ store.name }}, who pays it to you directly.</p>
         {% elif order.status == "returned" %}<p>Nothing to pay.</p>
         {% elif order.is_paid %}<p>Paid. Thank you.</p>
-        {% elif order.claim == "sent" %}<p>You said you sent <b>{{ order.after_returns|cedis }}</b> on {{ order.claimed_at|date:"j M, H:i" }}. {{ store.name }} is checking.</p>
+        {% elif order.claim == "sent" %}<p>You said you sent <b>{{ order.claimed|cedis }}</b> on {{ order.claimed_at|date:"j M, H:i" }}. {{ store.name }} is checking.</p>
         {% elif order.payment == "cash" %}<p>Pay {{ order.after_returns|cedis }} when it arrives.</p>
           {% if order.can_claim %}<details><summary>Pay now by Mobile Money instead</summary>{% include "orders/pay.html" %}</details>{% endif %}
         {% else %}<p>Ask {{ store.name }} how to pay {{ order.after_returns|cedis }}.</p>{% endif %}

@@ -9,7 +9,7 @@
     <nav aria-label="Dashboard">
       <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}<span>Home</span></a>
       <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="items" %}<span>Items</span></a>
-      <a href="{% url 'orders' %}" {% if "order" in page_name or "customer" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="orders" %}<span>Orders</span>{% if new %} <b class="count">{{ new }}</b>{% endif %}</a>
+      <a href="{% url 'orders' %}" {% if "order" in page_name or "customer" in page_name or page_name == "owing" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="orders" %}<span>Orders</span>{% if new %} <b class="count">{{ new }}</b>{% endif %}</a>
       <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="requests" %}<span>Requests</span>{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}</a>
       <a href="{% url 'sales' %}" {% if page_name == "sales" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="sales" %}<span>Sales</span></a>
       <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or page_name == "theme_edit" or page_name == "look_edit" or "zone" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="store" %}<span>Store</span></a>

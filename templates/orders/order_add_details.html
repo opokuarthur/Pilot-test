@@ -17,6 +17,9 @@
           {{ form.size.errors }}</fieldset>
       {% endif %}
       {% for field in form.main_fields %}{% include "includes/field.html" %}{% endfor %}
+      <div class="if-part">{% include "includes/field.html" with field=form.paid_so_far needed=True %}{% include "includes/field.html" with field=form.part_with needed=True %}</div>
+      <div class="if-owing">{% include "includes/field.html" with field=form.pay_by %}</div>
+      {% for field in form.last_fields %}{% include "includes/field.html" %}{% endfor %}
       <details class="fold" {% if form.phone.errors or form.fee.errors %}open{% endif %}><summary>Customer and delivery</summary>
         <div><p class="mute small">With their phone number, you can send them their order page on WhatsApp.</p>
         {% for field in form.customer_fields %}{% include "includes/field.html" %}{% endfor %}</div></details>

@@ -4,11 +4,12 @@ import re
 
 from django.contrib import messages
 from django.core.paginator import Paginator
-from django.db.models import Count, Exists, OuterRef, Q
+from django.db.models import Count, Exists, F, OuterRef, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from catalog.templatetags.money import cedis
 from config.sites import customer_link
 from stores.access import vendor_page
 from stores.phones import whatsapp_link
@@ -18,7 +19,7 @@ from .advice import what_next
 from .customers import SORTS, find_customers
 from .customers import search as search_customers
 from .download import orders_file
-from .forms import AddOrderForm, ReturnForm
+from .forms import AddOrderForm, CreditForm, PaymentForm, ReturnForm
 from .models import Order, OrderItem
 from .periods import PERIODS, read_period
 
@@ -171,6 +172,11 @@ def order_delete(request, number):
 
 @vendor_page
 def order_detail(request, number):
+    return _show_order(request, number)
+
+
+def _show_order(request, number, **forms):
+    """The order's page. "forms" holds one that was sent with a mistake in it."""
     order = get_object_or_404(request.store.orders.select_related("customer"), number=number)
     link = customer_link(request, order.get_absolute_url())
     hello = f"Hello {order.name}, this is {request.store.name} about your order {order.number}.\n{link}"
@@ -182,8 +188,54 @@ def order_detail(request, number):
         "returns": [each for line in lines for each in line.returns.all()],
         "return_forms": [ReturnForm(line=line, auto_id=f"return-{line.pk}-%s") for line in lines if can_return and line.kept],
         "whatsapp_url": whatsapp_link(order.customer.phone, hello) if order.customer else "",
+        "payments": order.payments.all(),
+        "remind_url": _remind(request, order),
+        "payment_form": PaymentForm(order=order),
+        "credit_form": CreditForm(order=order),
+        **forms,
     }
     return render(request, "orders/order_detail.html", context)
+
+
+def _remind(request, order):
+    """Opens WhatsApp with a polite reminder. The vendor reads it and sends it themselves."""
+    if not order.customer or not order.can_receive:
+        return ""
+    first_name = f" {order.name.split()[0]}" if order.name.strip() else ""
+    paid = f"You've paid {cedis(order.paid_amount)} and {cedis(order.left)} is left" if order.paid_amount else (
+        f"{cedis(order.left)} is still to pay"
+    )  # fmt: skip
+    day = f", which was due on {order.pay_by:%-d %B}" if order.is_late else f", to pay by {order.pay_by:%-d %B}" if order.pay_by else ""
+    link = customer_link(request, order.get_absolute_url())
+    message = (
+        f"Hello{first_name}, this is {request.store.name}. A small reminder about your order {order.number}, "
+        f"{order.title}. {paid}{day}. You can see it here:\n{link}\nThank you."
+    )
+    return whatsapp_link(order.customer.phone, message)
+
+
+@vendor_page
+def owing(request):
+    """Every order that still has money to come, the most urgent first."""
+    show = request.GET.get("show")
+    show = show if show in ("late", "credit") else "all"
+    unpaid = request.store.orders.filter(reports.UNPAID)
+    credit = Q(on_credit=True) | Q(paid_amount__gt=0)
+    owed = reports.owed(request.store)
+    found = unpaid.filter({"all": Q(), "late": reports.late(), "credit": credit}[show])
+    found = found.select_related("customer").prefetch_related("lines__item")
+    page = Paginator(found.order_by(F("pay_by").asc(nulls_last=True), "created_at", "pk"), 30)
+    page = page.get_page(request.GET.get("page"))
+    for order in page:
+        order.remind_url = _remind(request, order)
+    context = {
+        "page": page,
+        "owed": owed,
+        "show": show,
+        "tabs": [("all", "All", owed["orders"]), ("late", "Late", owed["late_orders"]),
+                 ("credit", "On credit", unpaid.filter(credit).count())],
+    }  # fmt: skip
+    return render(request, "orders/owing.html", context)
 
 
 @require_POST
@@ -209,6 +261,45 @@ def order_cancel(request, number):
 def order_paid(request, number):
     get_object_or_404(request.store.orders, number=number)
     services.set_paid(request.store, number, request.POST.get("paid"))
+    return redirect("order_detail", number)
+
+
+@require_POST
+@vendor_page
+def order_payment(request, number):
+    order = get_object_or_404(request.store.orders, number=number)
+    form = PaymentForm(request.POST, order=order)
+    if order.can_receive and not form.is_valid():
+        return _show_order(request, number, payment_form=form)
+    if order.can_receive and services.add_payment(request.store, number, **form.cleaned_data):
+        order.refresh_from_db()
+        left = f"{cedis(order.left)} left." if order.left else "It's all paid now."
+        messages.success(request, f"{cedis(form.cleaned_data['amount'])} added. {left}")
+    else:
+        messages.warning(request, "Nothing was added, because this order had changed. Here is how it looks now.")
+    return redirect("order_detail", number)
+
+
+@require_POST
+@vendor_page
+def order_payment_remove(request, number):
+    order = get_object_or_404(request.store.orders, number=number)
+    pk = request.POST.get("payment", "")
+    payment = get_object_or_404(order.payments, pk=pk if pk.isascii() and pk.isdigit() and len(pk) < 19 else 0)
+    services.remove_payment(request.store, number, payment.pk)
+    messages.success(request, f"The payment of {cedis(payment.amount)} is removed.")
+    return redirect("order_detail", number)
+
+
+@require_POST
+@vendor_page
+def order_credit(request, number):
+    order = get_object_or_404(request.store.orders, number=number)
+    form = CreditForm(request.POST, order=order)
+    if not form.is_valid():
+        return _show_order(request, number, credit_form=form)
+    if services.give_credit(request.store, number, form.cleaned_data["pay_by"]):
+        messages.success(request, "Saved. The customer sees this on their order page.")
     return redirect("order_detail", number)
 
 

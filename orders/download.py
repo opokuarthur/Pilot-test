@@ -16,7 +16,7 @@ from .reports import NOT_COUNTED
 COLUMNS = [
     "Order", "Date", "Status", "Added by you", "Customer", "Phone", "Delivery area", "Address", "Message", "Came from",
     "Item", "Size", "Quantity", "Returned", "Your price", "Price paid", "Cost", "Sales", "Profit",
-    "Delivery fee", "Order total", "Still owed", "Paid", "Payment",
+    "Delivery fee", "Order total", "Paid so far", "Still owed", "Paid", "Payment",
 ]  # fmt: skip
 
 
@@ -36,7 +36,8 @@ def orders_file(store, period):
 
 def _row(order, line, first):
     counted = order.status not in NOT_COUNTED
-    owed = order.after_returns if counted and not order.is_paid and order.status != order.Status.RETURNED else 0
+    owed = order.left if counted and order.status != order.Status.RETURNED else 0
+    given = order.paid_amount or (order.after_returns if order.is_paid else 0)
     return [
         order.number,
         f"{timezone.localtime(order.created_at):%Y-%m-%d}",
@@ -57,8 +58,8 @@ def _row(order, line, first):
         line.cost,
         line.price * line.kept if counted else 0,
         (line.price - line.cost) * line.kept - line.cost * line.spoiled if counted else 0,
-        *([order.fee, order.total, owed] if first else ["", "", ""]),
-        "Yes" if order.is_paid else "No",
+        *([order.fee, order.total, given, owed] if first else ["", "", "", ""]),
+        "Yes" if order.is_paid else "Part" if order.paid_amount else "No",
         order.paid_with if order.payment else "",
     ]
 

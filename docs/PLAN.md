@@ -39,6 +39,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 | Customer | Store | name, phone (unique in the store) |
 | PriceRequest | ItemSize | private token, name, phone, asked price, vendor's price, note, app, status, end time, order |
 | Order | Store, Customer | number, private token, app, status, payment status, delivery details, fee, total |
+| OrderPayment | Order | amount, Mobile Money or cash, the day it was paid. An order can be paid bit by bit |
 | OrderItem | Order, ItemSize | copied name, size, listed price, price paid, cost, quantity, how many came back |
 | Return | OrderItem | quantity, reason, can it be sold again, date |
 

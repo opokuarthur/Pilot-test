@@ -1,0 +1,27 @@
+{% extends "stores/base.html" %}
+{% load money %}
+
+{% block title %}Who owes you{% endblock %}
+
+{% block content %}
+  <p><a href="{% url 'orders' %}">Back to orders</a></p>
+  <h1>Who owes you</h1>
+  <dl class="figures two">
+    <div><dt>Still to come</dt><dd>{{ owed.total|cedis }}</dd><dd class="mute">{{ owed.orders }} order{{ owed.orders|pluralize }}</dd></div>
+    <div><dt>Late</dt><dd>{{ owed.late|cedis }}</dd><dd class="mute">{{ owed.late_orders }} order{{ owed.late_orders|pluralize }}</dd></div>
+  </dl>
+  {% if owed.orders %}<nav class="tabs" aria-label="Who owes you">{% for key, label, count in tabs %}<a href="{% querystring show=key page=None %}" {% if key == show %}aria-current="true"{% endif %}>{{ label }} <span class="mute">{{ count }}</span></a>{% endfor %}</nav>{% endif %}
+  <section class="box">
+    <ul class="rows owing">
+      {% for order in page %}
+        <li>
+          <a class="mini" href="{% url 'order_detail' order.number %}#payment"><span><b>{{ order.name }}</b><br><span class="mute small">Order {{ order.number }}, {{ order.title }}<br>{% if order.pay_by %}{% if order.is_late %}Was due{% else %}Pays by{% endif %} {{ order.pay_by|date:"j M Y" }}{% elif order.on_credit %}No day set{% else %}Ordered {{ order.created_at|date:"j M Y" }}{% endif %}{% if order.paid_amount %}, paid {{ order.paid_amount|cedis }} of {{ order.after_returns|cedis }}{% endif %}</span></span></a>
+          <span class="amount"><b>{{ order.left|cedis }}</b>{% if order.is_late %}<br><span class="status unpaid">Late</span>{% endif %}</span>
+          {% if order.remind_url %}<a class="btn second" href="{{ order.remind_url }}">Remind<span class="sr"> {{ order.name }} on WhatsApp</span></a>{% endif %}
+        </li>
+      {% empty %}<li>{% if show == "late" and owed.orders %}Nobody is late.{% elif show == "credit" and owed.orders %}Nobody is paying bit by bit. Open an order and tap “Let them pay later”.{% else %}Nobody owes you anything. When you let someone pay later, they show up here.{% endif %}</li>{% endfor %}
+    </ul>
+  </section>
+  {% include "includes/pages.html" %}
+  <p class="mute">Delivery is included. An order is late once its day has passed, or after 3 days if you never agreed on paying later. New orders show up once you confirm them.</p>
+{% endblock %}

@@ -642,3 +642,13 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 @media (max-width: 419px), (min-width: 761px) and (max-width: 1000px) { .order { left: -6px; gap: var(--s2); padding: 10px; } .profit { right: -6px; width: 140px; } .order small { max-width: 92px; } }
 @media (max-width: 359px) { .profit { width: 126px; padding-inline: var(--s3); } .profit b { font-size: 1.25rem; } .top { gap: var(--s1); } .enter .btn { padding-inline: 10px; white-space: nowrap; } .side nav a { padding-inline: 1px; font-size: .6875rem; } }
 .pay-now form, .copyline + .tips + form { margin-top: var(--s4); }
+
+/* Credit. The questions about part payments only show when they fit the answer above them. */
+@supports selector(:has(a)) {
+  .if-part, .if-owing { display: none; }
+  form:has([name="paid_with"] [value="part"]:checked) :is(.if-part, .if-owing), form:has([name="paid_with"] [value="no"]:checked) .if-owing { display: block; }
+}
+.figures.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.owing li { flex-wrap: wrap; }
+.owing .mini { flex: 1 1 60%; }
+.figures dd.mute a { color: inherit; }

@@ -42,8 +42,9 @@
     <div><dt>Sales</dt><dd>{{ totals.sales|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.sales %}</dd>{% endif %}</div>
     <div><dt>Orders</dt><dd>{{ totals.orders }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.orders plain=True %}</dd>{% else %}<dd class="mute">{{ totals.sold }} item{{ totals.sold|pluralize }}</dd>{% endif %}</div>
     <div><dt>Average order</dt><dd>{{ totals.average|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.average %}</dd>{% endif %}</div>
-    <div><dt>Not paid yet</dt><dd>{{ owed.total|cedis }}</dd><dd class="mute">{{ owed.orders }} order{{ owed.orders|pluralize }}, any time</dd></div>
+    <div><dt>Not paid yet</dt><dd>{{ owed.total|cedis }}</dd><dd class="mute"><a href="{% url 'owing' %}">{{ owed.orders }} order{{ owed.orders|pluralize }}, any time</a></dd></div>
   </dl>
+  {% if owed.total %}<p class="mute small">Sales and profit count from the day you sell, so {{ owed.total|cedis }} of the money is still to come.</p>{% endif %}
   {% if totals.by_hand %}<p class="mute small">{{ totals.by_hand_sales|cedis }} is from {{ totals.by_hand }} order{{ totals.by_hand|pluralize }} you added yourself.</p>{% endif %}
   {% if totals.came_back %}<p class="mute small">{{ totals.came_back }} item{{ totals.came_back|pluralize }} came back, worth {{ totals.came_back_value|cedis }}. That's already taken off{% if totals.lost %}, along with {{ totals.lost|cedis }} for what can't be sold again{% endif %}.</p>{% endif %}
   {% with new=request.store.new_order_count %}{% if new %}<p class="notice warning">{{ new }} new order{{ new|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}?show=new">Confirm {{ new|pluralize:"it,them" }}</a></p>{% endif %}{% endwith %}

@@ -24,6 +24,8 @@ from .models import Order, OrderItem
 
 NOT_COUNTED = [Order.Status.NEW, Order.Status.CANCELLED]
 UNPAID = ~Q(status__in=[*NOT_COUNTED, Order.Status.RETURNED]) & Q(is_paid=False)
+LEFT = F("total") - F("returned_value") - F("paid_amount")  # Only means something for UNPAID orders.
+LATE_AFTER = timedelta(days=3)  # When nobody agreed on paying later.
 
 KEPT = F("quantity") - F("returned")
 SOLD = Sum(KEPT, default=0)
@@ -93,9 +95,22 @@ def _change(now, then, orders):
 
 def owed(store):
     """What customers still have to pay, delivery included. Not tied to a period: old debts matter most."""
-    return store.orders.filter(UNPAID).aggregate(
-        total=Sum(F("total") - F("returned_value"), default=0), orders=Count("pk")
+    sums = store.orders.filter(UNPAID).aggregate(
+        left=Sum(LEFT, default=0),
+        orders=Count("pk"),
+        late=Sum(LEFT, filter=late(), default=0),
+        late_orders=Count("pk", filter=late()),
     )
+    return {"total": sums.pop("left"), **sums}
+
+
+def late():
+    """
+    Past the day the vendor and customer agreed on, or old with nothing agreed. Credit without a
+    day is never late.
+    """
+    waited = Q(on_credit=False, created_at__lt=timezone.now() - LATE_AFTER)
+    return UNPAID & (Q(pay_by__lt=timezone.localdate()) | waited)
 
 
 def chart(store, period, with_before=False):

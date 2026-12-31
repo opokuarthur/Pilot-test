@@ -14,12 +14,13 @@
       <div class="actions"><form method="post" action="{% url 'email_send' %}">{% csrf_token %}<button class="btn">Send the link again</button></form><a class="btn second" href="{% url 'email_change' %}">Wrong email?</a></div>
     </section>
   {% endif %}
-  {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count processing=request.store.processing_order_count paid=request.store.payments_to_check.count %}
-    {% if new or waiting or processing or paid %}
+  {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count processing=request.store.processing_order_count paid=request.store.payments_to_check.count late=request.store.late_credit_count %}
+    {% if new or waiting or processing or paid or late %}
       <ul class="todo">
         {% if paid %}<li><a href="{% url 'orders' %}?show=payments">{% include "includes/icon.html" with name="pay" %}<span><b>{{ paid }}</b> payment{{ paid|pluralize }} to check</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
         {% if new %}<li><a href="{% url 'orders' %}?show=new">{% include "includes/icon.html" with name="orders" %}<span><b>{{ new }}</b> new order{{ new|pluralize }} to confirm</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
         {% if processing %}<li><a href="{% url 'orders' %}?show=processing">{% include "includes/icon.html" with name="delivery" %}<span><b>{{ processing }}</b> order{{ processing|pluralize }} to prepare or deliver</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
+        {% if late %}<li><a href="{% url 'owing' %}?show=late">{% include "includes/icon.html" with name="pay" %}<span><b>{{ late }}</b> customer payment{{ late|pluralize:" is,s are" }} late</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
         {% if waiting %}<li><a href="{% url 'offers' %}">{% include "includes/icon.html" with name="requests" %}<span><b>{{ waiting }}</b> price request{{ waiting|pluralize }} to answer</span>{% include "includes/icon.html" with name="next" %}</a></li>{% endif %}
       </ul>
     {% endif %}

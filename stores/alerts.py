@@ -59,7 +59,7 @@ def new_request(offer):
 
 def payment_sent(order):
     """The customer says they've paid. Only the vendor can check that, so the email says so."""
-    store, amount = order.store, cedis(order.after_returns)
+    store, amount = order.store, cedis(order.claimed)
     if not store.email_alerts or not allow("paid email", store.pk, most=MAX_AN_HOUR, within=HOUR):
         return
     subject = f"Payment to check: order {order.number}, {amount}"

@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Customer, Order, OrderItem, Review
+from .models import Customer, Order, OrderItem, OrderPayment, Review
 
 
 class ReadOnly:
@@ -20,6 +20,10 @@ class OrderItemInline(ReadOnly, admin.TabularInline):
     model = OrderItem
 
 
+class OrderPaymentInline(ReadOnly, admin.TabularInline):
+    model = OrderPayment
+
+
 @admin.register(Order)
 class OrderAdmin(ReadOnly, admin.ModelAdmin):
     list_display = ["number", "store", "name", "status", "is_paid", "by_hand", "total", "created_at"]
@@ -27,7 +31,7 @@ class OrderAdmin(ReadOnly, admin.ModelAdmin):
     list_select_related = ["store"]
     search_fields = ["number", "name", "customer__phone", "store__name"]
     exclude = ["token", "form_key"]  # With the token, anyone could open the customer's page.
-    inlines = [OrderItemInline]
+    inlines = [OrderItemInline, OrderPaymentInline]
 
 
 @admin.register(Customer)

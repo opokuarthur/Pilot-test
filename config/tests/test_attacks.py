@@ -19,7 +19,7 @@ from catalog.tests.helpers import make_item, make_photo
 from config.sites import CUSTOMER_PAGES, SHARED_PAGES
 from offers.models import PriceRequest
 from offers.tests.test_offers import ask
-from orders.models import Customer, Order, OrderItem
+from orders.models import Customer, Order, OrderItem, OrderPayment
 from orders.tests.helpers import OrderTestCase, order
 from stores.forms import StoreCreateForm
 from stores.models import RESERVED_SLUGS, DeliveryZone, Store
@@ -59,7 +59,8 @@ class OtherShopTests(OrderTestCase):
             "order_add_details": item.pk,
             "zone_edit": zone.pk, "zone_delete": zone.pk, "offer_answer": offer.pk, "customer_detail": placed.customer.pk,
             **dict.fromkeys(
-                ["order_detail", "order_move", "order_cancel", "order_return", "order_delete", "order_paid"], placed.number
+                ["order_detail", "order_move", "order_cancel", "order_return", "order_delete", "order_paid",
+                 "order_payment", "order_payment_remove", "order_credit"], placed.number
             ),
         }  # fmt: skip
         self.line = placed.lines.get()
@@ -71,7 +72,7 @@ class OtherShopTests(OrderTestCase):
         }  # fmt: skip
 
     def snapshot(self):
-        models = [Store, Item, DeliveryZone, Order, OrderItem, Customer, PriceRequest]
+        models = [Store, Item, DeliveryZone, Order, OrderItem, Customer, PriceRequest, OrderPayment]
         rows = [list(model._base_manager.order_by("pk").values()) for model in models]
         sizes = [list(item.sizes.values()) for item in Item.everything.order_by("pk")]
         return rows, sizes

@@ -1,11 +1,12 @@
 {% load money phone %}{# The seller's Mobile Money, and the button that tells them it's paid. #}
 {% if order.claim == "missing" %}<p class="notice warning">{{ store.name }} checked and your payment isn't there yet. Look at your Mobile Money messages. If it went through, tell them again or message them below.</p>{% endif %}
-<h2>Send {{ order.after_returns|cedis }} by Mobile Money</h2>
+<h2>Send {% if order.on_credit or order.paid_amount %}up to {% endif %}{{ order.left|cedis }} by Mobile Money</h2>
 <p class="mute">{{ store.get_momo_network_display }}, {{ store.momo_name }}</p>
 <label class="sr" for="momo-number">Mobile Money number</label>
 <div class="copyline"><input id="momo-number" value="{{ store.momo_number|local_phone }}" readonly><button class="btn second" type="button" data-copy="momo-number">Copy number</button></div>
 <ul class="tips"><li>Check that the name on your phone is <b>{{ store.momo_name }}</b> before you approve</li><li>Write <b>{{ order.number }}</b> as the reference</li><li>The money goes straight to {{ store.name }}. TapnBuy never holds it.</li></ul>
 <form method="post" action="{% url 'order_say_paid' order.token %}" data-loading="Telling the seller">{% csrf_token %}
+  {% if order.on_credit or order.paid_amount %}<div class="field"><label for="sent-amount">How much did you send? (GH₵)</label><input id="sent-amount" name="amount" type="number" inputmode="decimal" step="0.01" min="0.01" max="{{ order.left|stringformat:".2f" }}" required></div>{% endif %}
   <div class="field"><label for="paid-from">Name or number you paid from <span class="mute">(optional)</span></label><input id="paid-from" name="paid_from" maxlength="60" value="{{ order.paid_from }}"><p class="mute">Helps the seller find your payment.</p></div>
   <button class="btn shop wide">I've sent the money</button>
 </form>
