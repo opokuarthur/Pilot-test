@@ -276,7 +276,7 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .paper .keep { padding-top: var(--s3); border-top: 1px solid var(--line); color: var(--good); font-size: 1.125rem; font-weight: 600; }
 .paper .ask { font-size: 1.75rem; font-weight: 600; letter-spacing: var(--tight); }
 .paper .ask s { color: var(--mute); font-size: 1rem; font-weight: 400; }
-.apps i { display: block; height: 8px; margin-top: 5px; border-radius: 4px; background: var(--forest); }
+.by-app i { display: block; height: 8px; margin-top: 5px; border-radius: 4px; background: var(--forest); }
 .deep .note { padding: 0; color: var(--sage); }
 .ask-us { margin-top: var(--s8); }
 .faq .fold, .faq .fold:last-child { border-color: rgb(168 184 170 / 30%); }

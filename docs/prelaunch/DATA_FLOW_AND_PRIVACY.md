@@ -5,7 +5,7 @@ Read from the code on 1 January 2027. Legal views here are our reading, not advi
 ## How it moves
 
 ```text
- Customer --name, phone, address--> customer site --> database in Germany (Render)
+ Customer --name, phone, address--> website --> database in Germany (Render)
  Vendor   --email, shop, Mobile Money--> vendor site --> the same database
  Our servers --vendor's or customer's email address, order number, item--> Brevo --> inbox
  Every visit --internet address--> Cloudflare --> Render (request logs)

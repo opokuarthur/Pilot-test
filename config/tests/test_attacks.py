@@ -124,6 +124,7 @@ class OtherShopTests(OrderTestCase):
                 self.assertIn(browser.post(url, self.data).status_code, (302, 403))
         self.assertEqual(self.snapshot(), before)
 
+    @override_settings(EXPLORE=True)
     def test_customers_never_see_what_an_item_cost(self):
         self.item.sizes.update(stock=5)
         placed, offer = order(self.item), ask(self.item)

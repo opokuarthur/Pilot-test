@@ -16,8 +16,8 @@ Person in charge: `[NAME, PHONE]`. Backup person: `[NAME, PHONE]`. Lawyer: `[NAM
 | The owner's account was taken | Put a new `OWNER_PASSWORD` in Render, set `OWNER_NEW_PHONE` to `True`, deploy, turn it off, connect your phone again |
 | A vendor's account was taken | In the admin, untick "active" on their login. That also hides the shop. Then help them reset the password and check the Mobile Money number |
 | A dishonest shop | Admin, Stores, tick it, "Close these shops to customers". Keep the reports |
-| Brevo key leaked | Make a new one in Brevo, delete the old one, put it in Render on both sites |
-| Database password leaked | Change it in Render, then restart both sites |
+| Brevo key leaked | Make a new one in Brevo, delete the old one, put it in Render |
+| Database password leaked | Change it in Render, then restart the site |
 | `SECRET_KEY` leaked | Make a new one. Everyone is logged out, and guests' browsers forget their orders |
 | The site leaks or breaks data | Suspend both services in Render |
 | The site is down | Render's status page, then the logs, then roll back (see the deployment runbook) |

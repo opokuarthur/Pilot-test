@@ -24,5 +24,5 @@
       <div class="actions"><button class="btn danger">Delete my shop</button><a class="btn second" href="{% url 'store_edit' %}">Keep it</a></div>
     </form>
   </section>
-  {% if request.store.is_listed %}<p class="mute">Only want to leave Explore shops? <a href="{% url 'store_edit' %}">Edit your store</a> and untick “Show my shop in Explore shops”.</p>{% endif %}
+  {% if explore and request.store.is_listed %}<p class="mute">Only want to leave Explore shops? <a href="{% url 'store_edit' %}">Edit your store</a> and untick “Show my shop in Explore shops”.</p>{% endif %}
 {% endblock %}

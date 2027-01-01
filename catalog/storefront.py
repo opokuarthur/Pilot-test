@@ -2,6 +2,7 @@
 
 from types import SimpleNamespace
 
+from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, OuterRef, Q, Subquery
@@ -52,6 +53,8 @@ def shops(request):
     Explore shops. Only shops whose vendor chose to be listed are shown. Typing the exact
     name or address opens any shop, because the seller must have given it to that person.
     """
+    if not settings.EXPLORE:
+        return redirect("home")
     name = request.GET.get("name", "")[:100].strip()
     # People may type the name, or paste the whole address.
     slug = slugify(name.rstrip("/").rpartition("/")[2])
@@ -73,6 +76,8 @@ SORTS = {"new": ("Newest", "-created_at"), "low": ("Lowest price", "price"), "hi
 
 def market(request):
     """Shop all: every item in stock, from the shops that chose to be listed."""
+    if not settings.EXPLORE:
+        return redirect("home")
     in_stock = ItemSize.objects.filter(item=OuterRef("pk"), stock__gt=0)
     everything = Item.objects.filter(Exists(in_stock), is_published=True, store__in=Store.public.filter(LISTED))
     used = set(everything.order_by().values_list("category", flat=True).distinct())

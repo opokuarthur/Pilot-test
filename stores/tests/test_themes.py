@@ -8,6 +8,7 @@ from stores.models import Store
 from stores.themes import THEMES
 
 
+@override_settings(EXPLORE=True)
 class ThemePageTests(TestCase):
     def test_every_theme_has_a_working_sample_shop(self):
         self.assertEqual(set(SHOPS), set(THEMES))

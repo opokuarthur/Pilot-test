@@ -1,27 +1,13 @@
 {% extends "base.html" %}
 {% load static themes %}
 
-{% block title %}TapnBuy: explore shops, or open your own{% endblock %}
+{% block title %}{% if explore %}TapnBuy: open a shop, or explore one{% else %}TapnBuy: a shop for what you sell online{% endif %}{% endblock %}
 
 {% block body %}
   {% include "includes/header.html" %}
   <main>
-    <h1 class="sr">TapnBuy: explore shops, or open your own</h1>
+    <h1 class="sr">{% if explore %}TapnBuy: open a shop, or explore one{% else %}TapnBuy: a shop for what you sell online{% endif %}</h1>
     <div class="doors">
-      <section class="door">
-        <div class="say">
-          <h2>Find a shop you'll love</h2>
-          <p>Browse shops run by people in Ghana, and order without making an account.</p>
-          <a class="btn" href="{{ customer_url }}{% url 'market' %}">Shop all</a> <a class="btn second" href="{{ customer_url }}{% url 'shops' %}">Explore shops</a>
-        </div>
-        <div class="reel" id="reel">
-          <div class="track">
-            {% for round in "1234" %}{% for slug, theme in themes.items %}<a href="{% url 'theme_page' slug %}" {% if round != "1" %}tabindex="-1" aria-hidden="true"{% endif %}><img src="{% theme_photo slug 'phone' %}" alt="{{ theme.name }}, a sample shop for {{ theme.for|lower }}" width="390" height="640"></a>{% endfor %}{% endfor %}
-          </div>
-        </div>
-        <p class="note">Sample shops <button type="button" id="pause" hidden>Pause</button></p>
-      </section>
-
       <section class="door sell">
         <div class="say">
           <h2>Open a shop of your own</h2>
@@ -40,6 +26,25 @@
         </div>
         <div class="pick" id="pick" role="group" aria-label="Choose a theme to see" hidden>{% for look in looks %}<button type="button" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">{{ look.for }}</button>{% endfor %}</div>
         <p class="note">Sample shops and numbers <button type="button" id="hold" hidden>Pause</button></p>
+      </section>
+
+      <section class="door">
+        <div class="say">
+          {% if explore %}
+            <h2>Find a shop you'll love</h2>
+            <p>Browse shops run by people in Ghana, and order without making an account.</p>
+            <a class="btn" href="{{ customer_url }}{% url 'market' %}">Shop all</a> <a class="btn second" href="{{ customer_url }}{% url 'shops' %}">Explore shops</a>
+          {% else %}
+            <h2>Pick a look you love</h2>
+            <p>Three free looks, ready for your photos. Tap one to walk through it, and change yours whenever you like.</p>
+          {% endif %}
+        </div>
+        <div class="reel" id="reel">
+          <div class="track">
+            {% for round in "1234" %}{% for slug, theme in themes.items %}<a href="{% url 'theme_page' slug %}" {% if round != "1" %}tabindex="-1" aria-hidden="true"{% endif %}><img src="{% theme_photo slug 'phone' %}" alt="{{ theme.name }}, a sample shop for {{ theme.for|lower }}" width="390" height="640"></a>{% endfor %}{% endfor %}
+          </div>
+        </div>
+        <p class="note">Sample shops <button type="button" id="pause" hidden>Pause</button></p>
       </section>
     </div>
 
@@ -93,7 +98,7 @@
           <p>See what you would still make before you answer. Everyone else keeps seeing your normal price.</p>
         </article>
         <article>
-          <div class="pic"><div class="paper apps"><small>Sales by app</small>{% for app, amount, width in apps %}<div><span class="line"><span>{{ app }}</span><b>GH₵{{ amount }}</b></span><i style="width: {{ width }}%"></i></div>{% endfor %}</div></div>
+          <div class="pic"><div class="paper by-app"><small>Sales by app</small>{% for app, amount, width in apps %}<div><span class="line"><span>{{ app }}</span><b>GH₵{{ amount }}</b></span><i style="width: {{ width }}%"></i></div>{% endfor %}</div></div>
           <h3>Which app brings buyers</h3>
           <p>Each app gets its own link, so you can see where your orders come from.</p>
         </article>

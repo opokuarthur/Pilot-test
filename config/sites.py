@@ -1,10 +1,9 @@
 """
-One app, two websites: one for vendors and one for customers.
+One website for everyone. Sellers log in, and their customers open the links they share.
 
-Both run this same code and share one database. The SITE setting says which one
-this copy is. A page asked for on the wrong site is sent to the right one, so
-nobody can wander from selling into buying. With SITE empty (tests, and your own
-computer) one address serves both.
+The same code can also run as two websites on one database. Then the SITE setting
+says which one this copy is, and a page asked for on the wrong site is sent to the
+right one. With SITE empty or "both", one address serves everyone.
 """
 
 from django.conf import settings
@@ -41,6 +40,7 @@ def addresses(request):
         "vendor_url": settings.VENDOR_URL,
         "is_customer_site": settings.SITE == "customer",
         "customer_url": settings.CUSTOMER_URL,
+        "explore": settings.EXPLORE,
         "contact_email": settings.CONTACT_EMAIL,
         "contact_whatsapp": settings.CONTACT_WHATSAPP,
         "shop_host": settings.CUSTOMER_URL.partition("://")[2] or request.get_host(),

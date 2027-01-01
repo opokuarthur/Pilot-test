@@ -103,6 +103,7 @@ class ClosedShopTests(OrderTestCase):
             owner_browser().post(reverse("admin:stores_store_changelist"), {"action": "close_shops", "_selected_action": [self.store.pk]})
         self.store.refresh_from_db()
 
+    @override_settings(EXPLORE=True)
     def test_customers_cannot_see_or_order_but_the_vendor_can_finish(self):
         placed, guest = order(self.item), Client()
         self.close()
@@ -315,6 +316,7 @@ class AdminTests(OrderTestCase):
         self.store.refresh_from_db()
         self.assertEqual(self.store.momo_number, "+233555550142")
 
+    @override_settings(EXPLORE=True)
     def test_we_recommend_only_shops_with_a_confirmed_email(self):
         Store.objects.update(is_listed=True)
         self.assertContains(Client().get("/items/"), "Black Shirt")

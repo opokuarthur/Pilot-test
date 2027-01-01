@@ -1,4 +1,4 @@
-from django.test import Client
+from django.test import Client, override_settings
 
 from catalog.models import LinkTap
 from offers.tests.test_offers import ask
@@ -8,6 +8,7 @@ from stores.tests.test_store import make_store
 from .helpers import CatalogTestCase, make_item
 
 
+@override_settings(EXPLORE=True)
 class MarketTests(CatalogTestCase):
     def setUp(self):
         super().setUp()

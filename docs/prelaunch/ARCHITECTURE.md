@@ -9,12 +9,11 @@ Inspected on 1 January 2027 at commit `205081f`, and brought up to date after th
          |                                     |                              |
          | HTTPS                               | HTTPS                        | HTTPS
          v                                     v                              v
-  +------------------+              +----------------------------------------------+
-  | Customer site    |              | Vendor site                                  |
-  | SITE=customer    |              | SITE=vendor: dashboard, sign-up list, /admin |
-  +--------+---------+              +-----------------------+----------------------+
-           |        the same Django code, two Render web services (Frankfurt)       |
-           +-----------------------------+------------------------------------------+
+  +----------------------------------------------------------------------------+
+  | One website (SITE=both): shop links, orders and tracking for customers;     |
+  | dashboard for vendors; sign-up list and /admin for the owner                |
+  |                 one Django web service on Render (Frankfurt)                |
+  +--------------------------------------+-------------------------------------+
                                          |
               +--------------------------+---------------------------+
               v                                                      v
@@ -54,12 +53,12 @@ Mobile Money moves directly between customer and vendor. TapnBuy never holds, mo
 | Environment | State |
 |---|---|
 | Development | A local `.env` and local PostgreSQL |
-| Test (online) | Two free Render services sharing one free database (`render.yaml`) |
+| Test (online) | One free Render service and one free database (`render.yaml`) |
 | Staging | **Does not exist** |
 | Production | **Does not exist.** No domain yet |
 
-Render settings are read by name: `SECRET_KEY`, `DATABASE_URL`, `DEBUG`, `ALLOWED_HOSTS`, `SITE`, `VENDOR_URL`,
-`CUSTOMER_URL`, `BREVO_API_KEY`, `EMAIL_FROM`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`,
+Render settings are read by name: `SECRET_KEY`, `DATABASE_URL`, `DEBUG`, `ALLOWED_HOSTS`, `SITE`, `SITE_URL`,
+`EXPLORE`, `BREVO_API_KEY`, `EMAIL_FROM`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`,
 `PHOTOS_IN_DATABASE`, `ALERT_EMAIL`, `OWNER_NEW_PHONE`. No value is in the repository. What is actually typed into Render could not be seen: **NOT VERIFIED**.
 
 ## How tenants are kept apart

@@ -24,7 +24,7 @@ One Django project, one PostgreSQL database, HTML templates. Every record belong
 
 **The most important rule:** vendor pages always start from the logged-in vendor's store, never from an ID in the URL alone. `stores/access.py` does this: put `@vendor_page` on every dashboard view and read data through `request.store`. Every vendor page gets a test in `test_isolation.py` where another vendor tries to open it and gets a 404.
 
-**Two websites, one app:** vendors and customers have separate addresses that run the same code on one database, so an order on the customer site shows up at once on the vendor site. `config/sites.py` lists the customer pages. Any page not on that list exists only on the vendor site.
+**One website:** sellers log in, and their customers open the links they share, all at one address. Browsing every shop (Explore shops and Shop all) is closed while we focus on sellers. `EXPLORE=True` opens it again. The code can still run as two websites (`config/sites.py`), and any page not on the customer list there counts as private.
 
 ## Models
 

@@ -38,15 +38,8 @@ python manage.py runserver
 - Site: http://localhost:8000
 - Admin: http://localhost:8000/admin/
 
-Both sites share that address on your computer. To run them apart, as they are online, use two Terminal windows:
-
-```bash
-SITE=vendor CUSTOMER_URL=http://127.0.0.1:8001 python manage.py runserver 8000
-```
-
-```bash
-SITE=customer VENDOR_URL=http://localhost:8000 python manage.py runserver 8001
-```
+Sellers and their customers use the same website. Browsing every shop (Explore shops and Shop all) is closed for now. To
+see it on your computer, put `EXPLORE=True` in `.env`.
 
 Open vendors at http://localhost:8000 and customers at http://127.0.0.1:8001. The two names differ so that a login on one doesn't replace the login on the other.
 
@@ -76,7 +69,7 @@ python manage.py test
 - `requirements.lock` holds the exact packages it installs. After changing `requirements.txt`, make it again with Python 3.13: `pip install pip-tools`, then `pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.lock requirements.txt`.
 - The owner's pages (`/admin/` and `/join/list/`) also ask for a code from an app on the owner's phone. For a lost phone, set `OWNER_NEW_PHONE` to `True` in Render, deploy, then set it back.
 - Photos are kept in the database for now (`catalog/storage.py`).
-- Emails (order alerts and password resets) are sent once `BREVO_API_KEY` and `EMAIL_FROM` are filled in on both sites.
+- Emails (order alerts and password resets) are sent once `BREVO_API_KEY` and `EMAIL_FROM` are filled in on Render.
   Until then they show in Render's logs. If one can't be sent, the logs say why.
 
 ## Where things are

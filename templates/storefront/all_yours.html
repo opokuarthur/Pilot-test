@@ -13,7 +13,7 @@
     {% include "storefront/yours_rows.html" %}
     {% include "shoppers/nudge.html" %}
     {% if not shopper %}<p class="mute">You don't need an account. This page shows what you ordered or asked for in this browser. For anything from another phone, or from inside an app such as Instagram, use your private link or message the seller.</p>{% endif %}
-    <a class="btn second wide" href="{% url 'market' %}">Shop all items</a>
+    {% if explore %}<a class="btn second wide" href="{% url 'market' %}">Shop all items</a>{% endif %}
   </main>
   {% include "includes/footer.html" %}
 {% endblock %}

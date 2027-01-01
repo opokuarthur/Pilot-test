@@ -53,9 +53,9 @@ Doing the same with a copy of the real database: **NOT VERIFIED**. It needs the 
 
 ## If the database is lost
 
-1. Stop both sites in Render, so nobody orders into an empty shop.
+1. Stop the site in Render, so nobody orders into an empty shop.
 2. Make a new database. Never restore over the old one.
 3. Restore the newest copy with `restore_check.sh`, then check the counts.
-4. Put its address in `DATABASE_URL` on both sites and start the vendor site first.
+4. Put its address in `DATABASE_URL` and start the site.
 5. Open a shop, an order and the Sales page. Place a test order, then cancel it.
 6. Tell vendors which hours may be missing. Write down what happened.

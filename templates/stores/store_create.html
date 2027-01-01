@@ -71,7 +71,7 @@
     <section class="stage">
       <h2 tabindex="-1">How should your shop work?</h2>
       <div class="ready" hidden><span class="ready-logo"></span><span><b id="ready-name"></b><span class="mute small" id="ready-address"></span></span></div>
-      <label class="choice">{% include "includes/icon.html" with name="search" %}<span><b>Show my shop in Explore shops</b><span class="mute small">People browsing TapnBuy can find you. Your orders, customers and numbers stay private.</span></span>{{ form.is_listed }}</label>
+      {% if explore %}<label class="choice">{% include "includes/icon.html" with name="search" %}<span><b>Show my shop in Explore shops</b><span class="mute small">People browsing TapnBuy can find you. Your orders, customers and numbers stay private.</span></span>{{ form.is_listed }}</label>{% endif %}
       <label class="choice">{% include "includes/icon.html" with name="orders" %}<span><b>Email me about orders</b><span class="mute small">New orders, price requests and payments, sent to {{ request.user.email }}{% if not request.user.email_confirmed_at %} once you've confirmed it{% endif %}.</span></span>{{ form.email_alerts }}</label>
     </section>
 

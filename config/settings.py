@@ -7,6 +7,7 @@ from environment variables. On your computer they live in the .env file.
 
 import os
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import dj_database_url
 from dotenv import load_dotenv
@@ -25,14 +26,21 @@ ALLOWED_HOSTS = [h.strip() for h in os.environ.get("ALLOWED_HOSTS", "").split(",
 if os.environ.get("RENDER_EXTERNAL_HOSTNAME"):
     ALLOWED_HOSTS.append(os.environ["RENDER_EXTERNAL_HOSTNAME"])
 
-# Vendors and customers each have their own website. See config/sites.py.
-SITE = os.environ.get("SITE", "")  # "vendor", "customer", or empty for both together.
-if SITE not in ("", "vendor", "customer"):
-    raise ValueError("SITE must be vendor, customer or empty.")
-VENDOR_URL = full_address(os.environ.get("VENDOR_URL", ""))
-CUSTOMER_URL = full_address(os.environ.get("CUSTOMER_URL", ""))
-# This copy's own address, for when one address serves both.
-OWN_URL = full_address(os.environ.get("RENDER_EXTERNAL_URL", "")) or "http://localhost:8000"
+# One website serves everyone: "both", or empty. It can still be split in two. See config/sites.py.
+SITE = os.environ.get("SITE", "")
+if SITE not in ("", "both", "vendor", "customer"):
+    raise ValueError("SITE must be both, vendor, customer or empty.")
+SITE = "" if SITE == "both" else SITE
+# Ignored on a single website, so an address left over from two websites can't send people away.
+VENDOR_URL = full_address(os.environ.get("VENDOR_URL", "")) if SITE else ""
+CUSTOMER_URL = full_address(os.environ.get("CUSTOMER_URL", "")) if SITE else ""
+# The website's own address, for links in emails: your domain once you have one, until then Render's.
+SITE_URL = full_address(os.environ.get("SITE_URL", ""))
+OWN_URL = SITE_URL or full_address(os.environ.get("RENDER_EXTERNAL_URL", "")) or "http://localhost:8000"
+if SITE_URL:
+    ALLOWED_HOSTS.append(urlsplit(SITE_URL).hostname)
+# Browsing every shop (Explore shops and Shop all). Off while we focus on sellers. A seller's own link always works.
+EXPLORE = os.environ.get("EXPLORE", "False").lower() == "true"
 
 # How people reach us. Each one shows on the Contact page once it is filled in.
 CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")

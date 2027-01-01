@@ -10,7 +10,7 @@ from .test_sites import ADDRESSES
 class FrontPageTests(TestCase):
     def test_every_page_in_the_menu_opens_on_both_sites(self):
         for site in ["vendor", "customer"]:
-            with override_settings(SITE=site, **ADDRESSES):
+            with override_settings(SITE=site, EXPLORE=True, **ADDRESSES):
                 for page in SHARED_PAGES - {"home", "photo", "theme_page", "sample_shop", "sample_item"}:
                     self.assertEqual(self.client.get(f"/{page}/").status_code, 200, page)
                 front = self.client.get("/")

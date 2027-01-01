@@ -1,6 +1,7 @@
 from functools import partial
 
 from django import forms
+from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
@@ -72,6 +73,8 @@ class DetailsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        if not settings.EXPLORE:
+            del self.fields["is_listed"]  # Nowhere to be listed. Their earlier answer stays saved.
         for app in SOCIALS:
             # Links are longer than what we keep. See clean_handle.
             attrs = {"placeholder": "Paste your link", "inputmode": "url", "autocapitalize": "none", "autocomplete": "off", "spellcheck": "false"}
