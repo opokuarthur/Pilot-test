@@ -1,7 +1,7 @@
 from django.contrib.auth import views as auth
 from django.urls import path
 
-from . import views
+from . import owner, views
 from .forms import LoginForm
 
 urlpatterns = [
@@ -14,6 +14,10 @@ urlpatterns = [
         ),
         name="login",
     ),
+    path("owner/", owner.owner_check, name="owner_check"),
+    path("dashboard/account/", views.login_details, name="login_details"),
+    path("dashboard/account/password/", views.PasswordChange.as_view(), name="password_change"),
+    path("dashboard/account/delete/", views.account_delete, name="account_delete"),
     path("account/email/", views.email_change, name="email_change"),
     path("account/email/send/", views.email_send, name="email_send"),
     path("account/email/confirm/<str:token>/", views.email_confirm, name="email_confirm"),

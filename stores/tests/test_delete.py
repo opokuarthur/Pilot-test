@@ -12,6 +12,8 @@ from stores.models import Store
 
 from .test_store import make_store
 
+PASSWORD = "a-long-password"  # What make_store gives every owner.
+
 
 class DeleteShopTests(OrderTestCase):
     url = "/dashboard/store/delete/"
@@ -27,7 +29,7 @@ class DeleteShopTests(OrderTestCase):
         address = self.store.get_absolute_url()
 
         with self.captureOnCommitCallbacks(execute=True):
-            page = self.client.post(self.url, {"typed": self.store.name}, follow=True)
+            page = self.client.post(self.url, {"typed": self.store.name, "password": PASSWORD}, follow=True)
 
         self.assertRedirects(page, "/dashboard/new-store/")
         self.assertContains(page, "is deleted")
@@ -40,24 +42,30 @@ class DeleteShopTests(OrderTestCase):
     def test_opening_the_page_or_a_wrong_name_deletes_nothing(self):
         self.assertContains(self.client.get(self.url), self.store.name)
         for typed in ["", "Somebody Else"]:
-            self.assertContains(self.client.post(self.url, {"typed": typed}), "Nothing was deleted")
+            self.assertContains(self.client.post(self.url, {"typed": typed, "password": PASSWORD}), "Nothing was deleted")
+        self.assertTrue(Store.objects.filter(pk=self.store.pk).exists())
+
+    def test_the_name_alone_is_not_enough(self):
+        """Anyone holding an unlocked phone can read the shop's name."""
+        for password in ["", "wrong"]:
+            self.client.post(self.url, {"typed": self.store.name, "password": password})
         self.assertTrue(Store.objects.filter(pk=self.store.pk).exists())
 
     def test_a_phone_may_type_a_curly_apostrophe(self):
         Store.objects.filter(pk=self.store.pk).update(name="Ama's Wear")
-        self.client.post(self.url, {"typed": "ama’s  wear "})
+        self.client.post(self.url, {"typed": "ama’s  wear ", "password": PASSWORD})
         self.assertFalse(Store.objects.filter(pk=self.store.pk).exists())
 
     def test_other_shops_are_untouched(self):
         theirs = make_store("Kofi Wear", "kofi@example.com")
         order(make_item(theirs, "Jacket"))
-        self.client.post(self.url, {"typed": theirs.name})
+        self.client.post(self.url, {"typed": theirs.name, "password": PASSWORD})
         self.assertEqual(Store.objects.count(), 2)
-        self.client.post(self.url, {"typed": self.store.name})
+        self.client.post(self.url, {"typed": self.store.name, "password": PASSWORD})
         self.assertEqual(list(Store.objects.all()), [theirs])
         self.assertEqual((theirs.items.count(), theirs.orders.count()), (1, 1))
 
     def test_the_owner_can_open_another_shop(self):
-        self.client.post(self.url, {"typed": self.store.name})
+        self.client.post(self.url, {"typed": self.store.name, "password": PASSWORD})
         self.client.post("/dashboard/new-store/", {"name": "New Name", "whatsapp": "0555550142"})
         self.assertEqual(Store.objects.get().slug, "new-name")

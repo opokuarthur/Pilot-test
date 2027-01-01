@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}Your login{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    {% include "includes/messages.html" %}
+    <h1>Your login</h1>
+    <section class="box"><h2>Email</h2><p>{{ request.user.email }}{% if not request.user.email_confirmed_at %} <span class="mute">(not confirmed yet)</span>{% endif %}</p>
+      {% if not request.user.email_confirmed_at %}<a class="btn second" href="{% url 'email_change' %}">Change it</a>{% endif %}</section>
+    <section class="box"><h2>Password</h2><p>Changing it logs out every other phone and computer.</p><a class="btn second" href="{% url 'password_change' %}">Change my password</a></section>
+    <p><a href="{% url 'dashboard' %}">Back to Home</a></p>
+    {% if not request.user.is_staff %}<p><a href="{% url 'account_delete' %}">Delete my account</a></p>{% endif %}
+  </div>
+{% endblock %}

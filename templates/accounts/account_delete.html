@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+
+{% block title %}Delete my account{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>Delete your account?</h1>
+    <ul class="tips">
+      <li>We erase your login, {{ request.user.email }}.</li>
+      {% if shop %}<li>We erase {{ shop.name }} too, with its items, orders, customers, reviews and sales. Every link you've shared stops working.</li>{% endif %}
+      {% if unfinished %}<li><b>{{ unfinished }} order{{ unfinished|pluralize:" isn't,s aren't" }} finished.</b> Tell those customers first.</li>{% endif %}
+      {% if shop %}<li>To keep a copy for your records or taxes, <a href="{% url 'order_download' %}?period=all">download your orders</a> first.</li>{% endif %}
+      <li>You can't undo this.</li>
+    </ul>
+    <form class="after" method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <div class="actions"><button class="btn danger">Delete my account</button><a class="btn second" href="{% url 'login_details' %}">Keep it</a></div>
+    </form>
+  </div>
+{% endblock %}

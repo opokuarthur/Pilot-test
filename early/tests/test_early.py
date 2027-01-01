@@ -6,6 +6,7 @@ from django.core.management import call_command
 from django.test import TestCase, override_settings
 
 from accounts.models import User
+from config.tests.test_prelaunch import owner_browser
 from early.models import EarlySeller
 
 ANSWERS = {
@@ -77,7 +78,7 @@ class OwnerTests(TestCase):
             self.assertEqual(self.client.get(page).status_code, 404)
 
     def test_the_owner_sees_and_downloads_it(self):
-        self.client.force_login(User.objects.create_superuser("me@example.com", "a-long-password"))
+        self.client = owner_browser()
         page = self.client.get("/join/list/")
         self.assertContains(page, "Ama&#x27;s Closet")
         self.assertContains(page, "https://wa.me/233555550142?text=")

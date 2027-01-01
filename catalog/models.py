@@ -59,6 +59,8 @@ class Item(models.Model):
     description = models.TextField(max_length=600, blank=True)
     can_bargain = models.BooleanField("customers can ask for a better price", default=True)
     is_published = models.BooleanField("customers can see this item", default=True)
+    # Set by us, in the admin, for something that isn't allowed. The vendor can't show it again.
+    taken_down = models.BooleanField("taken down by TapnBuy", default=False, db_default=False)
     created_at = models.DateTimeField(auto_now_add=True)
     # Only for items with orders or price requests. The rest are really deleted. See services.py.
     deleted_at = models.DateTimeField(null=True, editable=False)
@@ -73,6 +75,8 @@ class Item(models.Model):
         ]
 
     def save(self, *args, **kwargs):
+        if self.taken_down:
+            self.is_published = False
         if not self.slug:
             base = slugify(self.name) or "item"
             slug, number = base, 2
@@ -171,7 +175,7 @@ class StoredPhoto(models.Model):
 def find_public_item(store_slug, item_slug):
     """An item customers may see, or a 404."""
     items = Item.objects.select_related("store")
-    return get_object_or_404(items, store__slug=store_slug, slug=item_slug, is_published=True)
+    return get_object_or_404(items, store__in=Store.public.filter(slug=store_slug), slug=item_slug, is_published=True)
 
 
 def find_size(item, value):

@@ -106,7 +106,8 @@ class Order(models.Model):
     def can_claim(self):
         """Can the customer pay by Mobile Money now, and tell the vendor so?"""
         closed = self.status in (self.Status.CANCELLED, self.Status.RETURNED)
-        return bool(self.store.momo_number) and not self.is_paid and not closed and self.claim != self.Claim.SENT
+        shut = self.store.closed_at is not None  # Nobody should be sending money to a shop we closed.
+        return bool(self.store.momo_number) and not shut and not self.is_paid and not closed and self.claim != self.Claim.SENT
 
     @property
     def title(self):

@@ -29,7 +29,7 @@
   {% block content %}{% endblock %}
   <div id="contact">
     {% include "storefront/socials.html" %}
-    <footer class="foot"><b>{{ store.name }}</b>{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}{% if store.is_sample %}<p>This is a sample shop, made to show the {{ store.look|capfirst }} theme. <a href="{% url 'theme_page' store.look %}" target="_top">Back to the theme</a></p>{% else %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with TapnBuy</a></p>{% endif %}</footer>
+    <footer class="foot"><b>{{ store.name }}</b>{% if store.returns %}<p>{{ store.returns|linebreaksbr }}</p>{% endif %}{% if store.is_sample %}<p>This is a sample shop, made to show the {{ store.look|capfirst }} theme. <a href="{% url 'theme_page' store.look %}" target="_top">Back to the theme</a></p>{% else %}<p>Do you sell online too? <a href="{{ vendor_url }}{% url 'home' %}">Open your own shop with TapnBuy</a></p><p><a href="{{ customer_url }}{% url 'report' store.slug %}" rel="nofollow">Report this shop</a></p>{% endif %}</footer>
   </div>
 </div>
 {% endblock %}

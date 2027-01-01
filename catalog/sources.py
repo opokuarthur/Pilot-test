@@ -20,7 +20,7 @@ App = LinkTap.App
 REMEMBER = 7 * 24 * 60 * 60  # Seconds.
 
 # WhatsApp and others open a link by themselves to draw its preview. That is not a customer.
-ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsapp/")
+ROBOTS = ("bot", "crawler", "spider", "preview", "facebookexternalhit", "whatsapp/", "curl/", "wget/", "python", "headless", "go-http")
 
 # For links without an app's name, such as one already sitting in a bio. The first is the site the
 # visitor came from. The second is how the app's built-in browser describes itself.

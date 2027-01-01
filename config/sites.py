@@ -17,10 +17,11 @@ CUSTOMER_PAGES = {
     "order_track", "my_orders", "all_orders", "order_review", "order_say_paid",
     "market", "item_choose", "basket", "basket_checkout",
     "shopper_account", "shopper_sign_in", "shopper_code", "shopper_sign_out", "shopper_delete",
+    "report",
 }  # fmt: skip
 SHARED_PAGES = {
     "home", "photo", "pricing", "about", "help", "contact", "terms", "privacy", "theme_page", "sample_shop",
-    "sample_item",
+    "sample_item", "healthz",
 }  # fmt: skip
 
 

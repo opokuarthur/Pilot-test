@@ -1,6 +1,6 @@
 # 1. Architecture
 
-Inspected on 1 January 2027 at commit `205081f`. Everything here was read from the code unless it says otherwise.
+Inspected on 1 January 2027 at commit `205081f`, and brought up to date after the fixes. Everything here was read from the code unless it says otherwise.
 
 ## The system
 
@@ -34,7 +34,7 @@ Mobile Money moves directly between customer and vendor. TapnBuy never holds, mo
 | Part | What it is |
 |---|---|
 | Language and framework | Python 3.13, Django 5.2 LTS, server-drawn HTML, plain CSS and JavaScript. No build step for the front end |
-| Packages | Django, psycopg, dj-database-url, python-dotenv, Pillow, gunicorn, whitenoise. All are used |
+| Packages | Django, psycopg, dj-database-url, python-dotenv, Pillow, gunicorn, whitenoise, django-otp. All are used, and locked in `requirements.lock` |
 | Database | PostgreSQL through Django's ORM. One hand-written SQL statement (`accounts/limits.py`), with parameters |
 | Apps | `accounts` logins and limits, `stores` shops, `catalog` items and photos, `orders`, `offers` price requests, `shoppers` optional customer accounts, `early` the sign-up list |
 | Vendor login | Email and password, Django sessions. A customer never gets this kind of account |
@@ -47,7 +47,7 @@ Mobile Money moves directly between customer and vendor. TapnBuy never holds, mo
 | Background jobs, queues, webhooks | None |
 | AI services | None |
 | Hosting | Render, region Frankfurt (Germany). Render puts Cloudflare in front |
-| Checks | GitHub Actions: tests, migrations, static files, Django's deploy check |
+| Checks | GitHub Actions: tests, lint, migrations, static files, Django's deploy check, known problems in packages |
 
 ## Environments
 
@@ -60,7 +60,7 @@ Mobile Money moves directly between customer and vendor. TapnBuy never holds, mo
 
 Render settings are read by name: `SECRET_KEY`, `DATABASE_URL`, `DEBUG`, `ALLOWED_HOSTS`, `SITE`, `VENDOR_URL`,
 `CUSTOMER_URL`, `BREVO_API_KEY`, `EMAIL_FROM`, `OWNER_EMAIL`, `OWNER_PASSWORD`, `CONTACT_EMAIL`, `CONTACT_WHATSAPP`,
-`PHOTOS_IN_DATABASE`. No value is in the repository. What is actually typed into Render could not be seen: **NOT VERIFIED**.
+`PHOTOS_IN_DATABASE`, `ALERT_EMAIL`, `OWNER_NEW_PHONE`. No value is in the repository. What is actually typed into Render could not be seen: **NOT VERIFIED**.
 
 ## How tenants are kept apart
 

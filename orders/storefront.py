@@ -94,7 +94,7 @@ def item_choose(request, store_slug, item_slug):
 
 @never_cache
 def basket_page(request, store_slug):
-    store = get_object_or_404(Store, slug=store_slug)
+    store = get_object_or_404(Store.public, slug=store_slug)
     if request.method == "POST":
         quantity = request.POST.get("quantity", "")
         if quantity.isascii() and quantity.isdigit() and len(quantity) < 5:
@@ -107,7 +107,7 @@ def basket_page(request, store_slug):
 
 @never_cache
 def basket_checkout(request, store_slug):
-    store = get_object_or_404(Store, slug=store_slug)
+    store = get_object_or_404(Store.public, slug=store_slug)
     rows = [row for row in basket.read(request, store) if row["quantity"]]
     total = sum(row["total"] for row in rows)
     seen = ",".join(f"{row['size'].pk}x{row['quantity']}@{row['item'].price}" for row in rows)
@@ -211,5 +211,5 @@ def my_orders(request, store_slug):
 def all_orders(request):
     """Everything this customer ordered or asked for, at every shop."""
     counts = basket.shops(request)
-    baskets = [{"shop": shop, "count": counts[shop.pk]} for shop in Store.objects.filter(pk__in=counts)]
+    baskets = [{"shop": shop, "count": counts[shop.pk]} for shop in Store.public.filter(pk__in=counts)]
     return render(request, "storefront/all_yours.html", {"parts": sort_out(find_yours(request)), "baskets": baskets})

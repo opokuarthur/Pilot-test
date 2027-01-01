@@ -1,6 +1,9 @@
 name: Tests
 
-on: push
+on:
+  push:
+  schedule:
+    - cron: "17 5 * * 1"  # Every Monday, so a new problem in a package is found even in a quiet week.
 
 permissions:
   contents: read
@@ -25,7 +28,9 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
-      - run: pip install -r requirements.txt
+      # The exact files we tested, checked by their fingerprints. The live site installs the same ones.
+      - run: pip install --require-hashes -r requirements.lock
+      - run: pip install ruff==0.17.8 && ruff check
       - run: python manage.py check
       - run: python manage.py makemigrations --check --dry-run
       - run: python manage.py test
@@ -33,3 +38,14 @@ jobs:
       - run: python manage.py collectstatic --no-input && python manage.py check --deploy
         env:
           DEBUG: "False"
+
+  # Separate, so a problem found in someone else's package never hides whether our own code works.
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      # CVE-2026-137940 is in Pillow's ImageMath, which we never use, and has no fix yet. Remove this once it has.
+      - run: pip install pip-audit && pip-audit -r requirements.lock --require-hashes --disable-pip --ignore-vuln CVE-2026-137940

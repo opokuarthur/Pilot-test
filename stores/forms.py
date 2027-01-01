@@ -4,6 +4,7 @@ from django import forms
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
+from accounts.forms import PasswordField, check_password
 from accounts.limits import HOUR, allow, allow_photo
 from catalog.models import Item
 from catalog.photos import prepare_photo
@@ -86,7 +87,7 @@ class DetailsForm(forms.ModelForm):
 
     @property
     def plain_fields(self):
-        return [field for field in self if field.name not in ("whatsapp", "most_active", *SOCIALS, *PAYMENT)]
+        return [field for field in self if field.name not in ("whatsapp", "most_active", "password", *SOCIALS, *PAYMENT)]
 
     @property
     def payment_fields(self):
@@ -104,6 +105,11 @@ class DetailsForm(forms.ModelForm):
 
 
 class StoreForm(DetailsForm):
+    # Whoever changes where the money goes could take every customer's payment.
+    password = PasswordField(
+        label="your password", required=False, help_text="Only needed to change your Mobile Money details."
+    )
+
     class Meta(DetailsForm.Meta):
         fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "returns", "email_alerts", "is_listed"]
         widgets = {
@@ -117,10 +123,26 @@ class StoreForm(DetailsForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        owner = self.instance.owner
+        owner, self.paid_to = self.instance.owner, self.instance.momo
+        if not self.instance.momo_number:
+            del self.fields["password"]  # Nothing to protect yet.
         when = "" if owner.email_confirmed_at else " once you've confirmed it"
         self.fields["email_alerts"].label = "Email me new orders, price requests and payments"
         self.fields["email_alerts"].help_text = f"We send them to {owner.email}{when}."
+
+    def clean(self):
+        data = super().clean()
+        momo = tuple(data.get(field) for field in ["momo_network", "momo_number", "momo_name"])
+        if "password" in self.fields and momo != self.paid_to:
+            try:
+                check_password(self.instance.owner, data.get("password", ""))
+            except forms.ValidationError as error:
+                self.add_error("password", error)
+        return data
+
+    @property
+    def payment_fields(self):
+        return [*super().payment_fields, *([self["password"]] if "password" in self.fields else [])]
 
 
 class StoreCreateForm(DetailsForm):

@@ -181,7 +181,7 @@ class PaymentAlertTests(OrderTestCase):
         momo = {"momo_network": "mtn", "momo_number": number, "momo_name": "Ama Test"} if number else {}
         with self.captureOnCommitCallbacks(execute=True):
             response = self.client.post(
-                reverse("store_edit"), {"name": "Ama Fashion", "whatsapp": "0555550142", **momo, **changes}
+                reverse("store_edit"), {"name": "Ama Fashion", "whatsapp": "0555550142", **momo, "password": "a-long-password", **changes}
             )
         self.assertEqual(response.status_code, 302)
 

@@ -8,12 +8,17 @@ from catalog import samples, storefront
 from catalog.storage import photo
 from offers import storefront as bargaining
 from orders import storefront as ordering
+from stores.reports import report
 from stores.views import theme_use
+
+from .health import healthz
 
 PAGES = ["pricing", "about", "help", "contact", "terms", "privacy"]
 
 urlpatterns = [
     path("", storefront.home, name="home"),
+    path("healthz/", healthz, name="healthz"),
+    path("report/<slug:store_slug>/", report, name="report"),
     path("shops/", storefront.shops, name="shops"),
     path("items/", storefront.market, name="market"),
     path("themes/<slug:theme>/", samples.theme_page, name="theme_page"),

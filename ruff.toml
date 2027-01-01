@@ -1,0 +1,11 @@
+# Finds mistakes and unsafe code. GitHub runs it on every push.
+line-length = 130
+exclude = ["prototype", "*/migrations/*"]
+
+[lint]
+# E, F: plain mistakes. B: likely bugs. S: security.
+select = ["E", "F", "B", "S"]
+ignore = ["E501"]  # Long lines are fine where they read better.
+
+[lint.per-file-ignores]
+"*/tests/*" = ["S101", "S105", "S106", "S308", "S113", "S107", "B007", "B020", "F402", "E731"]

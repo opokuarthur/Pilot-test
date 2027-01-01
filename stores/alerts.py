@@ -93,6 +93,19 @@ def payment_changed(store):
         transaction.on_commit(lambda: _email(store, "Your Mobile Money details changed", context), robust=True)
 
 
+def shop_closed(store):
+    """We closed this shop to customers. The vendor hears it from us, with a way to answer."""
+    context = {
+        "store": store,
+        "title": "Your shop is closed to customers",
+        "rows": [("Shop", store.name)],
+        "warning": "We did this because of our rules for sellers. You can still log in and finish your orders.",
+        "button": "How to reach us",
+        "link": vendor_link(reverse("contact")),
+    }
+    transaction.on_commit(lambda: _email(store, "Your shop is closed to customers", context), robust=True)
+
+
 def _send_later(store, *, subject, **details):
     """
     Wait until the order is safely saved, and nobody else is waiting on it, before sending.

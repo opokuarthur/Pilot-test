@@ -20,6 +20,7 @@
         <input id="typed" name="typed" autocomplete="off" required {% if wrong %}aria-invalid="true" aria-describedby="typed-error"{% endif %}>
         {% if wrong %}<ul class="errorlist" id="typed-error"><li>That isn't the same name. Nothing was deleted.</li></ul>{% endif %}
       </div>
+      {% for field in form %}{% include "includes/field.html" %}{% endfor %}
       <div class="actions"><button class="btn danger">Delete my shop</button><a class="btn second" href="{% url 'store_edit' %}">Keep it</a></div>
     </form>
   </section>

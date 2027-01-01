@@ -1,6 +1,7 @@
 from django.contrib import admin
 
 from .models import Customer, Order, OrderItem, OrderPayment, Review
+from .services import forget_customer
 
 
 class ReadOnly:
@@ -39,6 +40,16 @@ class CustomerAdmin(ReadOnly, admin.ModelAdmin):
     list_display = ["name", "phone", "store"]
     list_select_related = ["store"]
     search_fields = ["name", "phone"]
+    actions = ["forget"]
+
+    @admin.action(description="Erase who these customers were (can't be undone)", permissions=["erase"])
+    def forget(self, request, customers):
+        for customer in customers:
+            self.log_change(request, customer, "Erased on request.")
+            forget_customer(customer)
+
+    def has_erase_permission(self, request):
+        return request.user.is_superuser
 
 
 @admin.register(Review)

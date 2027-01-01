@@ -6,6 +6,7 @@
 {% block content %}
   <div class="line top-line"><h1>{% if saved %}Edit item{% else %}Post an item{% endif %}</h1>
     {% if saved %}<a class="btn second" href="{% url 'item_share' saved.pk %}">Share</a>{% endif %}</div>
+  {% if saved.taken_down %}<p class="notice warning">We took this item down because of our rules for sellers, so customers can't see it. <a href="{% url 'contact' %}">Contact us</a></p>{% endif %}
   <form method="post" enctype="multipart/form-data" class="postform" data-loading="{% if saved %}Saving your item{% else %}Posting your item{% endif %}" id="item-form">
     {% csrf_token %}
     <div>

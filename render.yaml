@@ -10,6 +10,7 @@ services:
     autoDeployTrigger: "off" # A new version goes online only when we ask for it.
     buildCommand: ./build.sh
     # Threads let one small server answer several people at once.
+    healthCheckPath: /healthz/
     startCommand: gunicorn config.wsgi --workers 1 --threads 4 --timeout 60
     envVars:
       - key: SITE
@@ -30,6 +31,13 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # Shown on the Contact page, and who hears about a crash or a reported shop.
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: CONTACT_WHATSAPP
+        sync: false
+      - key: ALERT_EMAIL
+        sync: false
       # Your own account, which can see the list of sellers who want to join. At least 12 characters.
       - key: OWNER_EMAIL
         sync: false
@@ -48,6 +56,7 @@ services:
     region: frankfurt
     autoDeployTrigger: "off"
     buildCommand: ./build.sh
+    healthCheckPath: /healthz/
     startCommand: gunicorn config.wsgi --workers 1 --threads 4 --timeout 60
     envVars:
       - key: SITE
@@ -67,6 +76,13 @@ services:
       - key: BREVO_API_KEY
         sync: false
       - key: EMAIL_FROM
+        sync: false
+      # Shown on the Contact page, and who hears about a crash or a reported shop.
+      - key: CONTACT_EMAIL
+        sync: false
+      - key: CONTACT_WHATSAPP
+        sync: false
+      - key: ALERT_EMAIL
         sync: false
       - key: DATABASE_URL
         fromDatabase:

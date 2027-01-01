@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}Report {{ shop.name }}{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    {% if done %}
+      <h1>Thank you for telling us</h1>
+      <p>We'll read it and check the shop. We can close a shop that breaks the rules.</p>
+      <p>If you've lost money, call your Mobile Money provider now, and report it to the police. Payments go straight to the seller, so TapnBuy can't return them.</p>
+      <p><a href="{% url 'home' %}">Go to TapnBuy</a></p>
+    {% else %}
+      <h1>Report {{ shop.name }}</h1>
+      <p>For a late or wrong order, message the shop first. They can fix it fastest.</p>
+      {% if too_many %}<div class="alert" role="alert">Too many reports have come from your connection. Please wait an hour.</div>{% endif %}
+      <form method="post">
+        {% csrf_token %}
+        {% include "includes/form.html" %}
+        <button class="btn wide">Send the report</button>
+      </form>
+    {% endif %}
+  </div>
+{% endblock %}

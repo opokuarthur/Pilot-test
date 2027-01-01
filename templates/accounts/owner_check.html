@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}One more step{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>{% if new %}Protect the owner's pages{% else %}Type the code from your phone{% endif %}</h1>
+    {% if new %}
+      <p>These pages open every shop, so a password isn't enough.</p>
+      <ol class="tips">
+        <li>Get a free app such as Google Authenticator on your phone.</li>
+        <li>On this phone, tap <a href="{{ new.config_url }}">Add to my app</a>. On a computer, choose “Enter a setup key” in the app and type this key:<br><b>{{ key }}</b></li>
+        <li>Type the 6 numbers the app shows.</li>
+      </ol>
+      <p class="mute small">Don't share this key or take a screenshot of it. You only see it until your app is connected.</p>
+    {% endif %}
+    <form method="post">
+      {% csrf_token %}
+      {% include "includes/form.html" %}
+      <button class="btn wide">Continue</button>
+    </form>
+  </div>
+{% endblock %}

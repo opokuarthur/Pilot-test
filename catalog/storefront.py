@@ -2,7 +2,6 @@
 
 from types import SimpleNamespace
 
-from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
 from django.db.models import Exists, F, OuterRef, Q, Subquery
@@ -10,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.text import slugify
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 
+from accounts.limits import HOUR, allow, visitor_ip
 from orders.reviews import rating
 from orders.yours import find_yours
 from stores.access import vendor_page
@@ -21,6 +21,9 @@ from .models import Item, ItemSize, LinkTap, find_public_item
 from .shopfront import best_sellers, front_rows, price_steps
 from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor, try_on
 from .templatetags.money import cedis
+
+# Someone who hasn't confirmed an email could be anyone, so we don't recommend their shop. Its own link still works.
+LISTED = Q(is_listed=True, owner__email_confirmed_at__isnull=False)
 
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
@@ -52,11 +55,11 @@ def shops(request):
     name = request.GET.get("name", "")[:100].strip()
     # People may type the name, or paste the whole address.
     slug = slugify(name.rstrip("/").rpartition("/")[2])
-    if slug and Store.objects.filter(slug=slug).exists():
+    if slug and Store.public.filter(slug=slug).exists():
         return redirect("shop_page", slug)
 
     newest = Item.objects.filter(store=OuterRef("pk"), is_published=True).values("photo")[:1]
-    found = Store.objects.filter(is_listed=True).annotate(newest=Subquery(newest)).filter(newest__isnull=False)
+    found = Store.public.filter(LISTED).annotate(newest=Subquery(newest)).filter(newest__isnull=False)
     if name:
         found = found.filter(name__icontains=name)
     page = Paginator(found.order_by("-pk"), 24).get_page(request.GET.get("page"))
@@ -71,7 +74,7 @@ SORTS = {"new": ("Newest", "-created_at"), "low": ("Lowest price", "price"), "hi
 def market(request):
     """Shop all: every item in stock, from the shops that chose to be listed."""
     in_stock = ItemSize.objects.filter(item=OuterRef("pk"), stock__gt=0)
-    everything = Item.objects.filter(Exists(in_stock), is_published=True, store__is_listed=True)
+    everything = Item.objects.filter(Exists(in_stock), is_published=True, store__in=Store.public.filter(LISTED))
     used = set(everything.order_by().values_list("category", flat=True).distinct())
     category, search = request.GET.get("category"), request.GET.get("q", "")[:80].strip()
     sort = request.GET.get("sort")
@@ -94,7 +97,7 @@ def market(request):
 
 
 def shop_page(request, store_slug):
-    store = get_object_or_404(Store, slug=store_slug)
+    store = get_object_or_404(Store.public, slug=store_slug)
     if is_preview(request):
         return redirect(store.get_absolute_url() + remember_vendor(request, store))
     find_source(request, store)  # Remembers the app while they look around.
@@ -215,10 +218,13 @@ def item_page(request, store_slug, item_slug):
 
 def _count_view(request, item, app):
     """Count each visitor once per item and app. The vendor's own visits don't count."""
-    if is_robot(request) or is_vendor(request, item.store):
+    if request.method != "GET" or is_robot(request) or is_vendor(request, item.store):
         return
     seen = request.session.get("tapped", [])
     key = f"{item.pk}-{app}"
     if key not in seen:
-        LinkTap.add(item, app)
         request.session["tapped"] = [*seen[-99:], key]
+        # A program that keeps no cookies looks new every time. Many phones share one address, so this is generous.
+        ip = visitor_ip(request)
+        if not ip or allow("view", key, ip, most=30, within=HOUR):
+            LinkTap.add(item, app)

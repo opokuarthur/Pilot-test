@@ -40,6 +40,10 @@ CONTACT_EMAIL = os.environ.get("CONTACT_EMAIL", "")
 OWNER_EMAIL = os.environ.get("OWNER_EMAIL", "")
 OWNER_PASSWORD = os.environ.get("OWNER_PASSWORD", "")
 CONTACT_WHATSAPP = os.environ.get("CONTACT_WHATSAPP", "")  # Such as +233555550142.
+# Who hears about a crash or a reported shop.
+ALERT_EMAIL = os.environ.get("ALERT_EMAIL", "") or OWNER_EMAIL or CONTACT_EMAIL
+# For a lost phone: turn on, deploy, then turn off again. See make_owner.py.
+OWNER_NEW_PHONE = os.environ.get("OWNER_NEW_PHONE", "False").lower() == "true"
 
 INSTALLED_APPS = [
     "django.contrib.admin",
@@ -48,6 +52,9 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    # The 6-digit codes from a phone app that protect the owner's pages. See accounts/owner.py.
+    "django_otp",
+    "django_otp.plugins.otp_totp",
     # Our apps
     "accounts",
     "stores",
@@ -66,9 +73,11 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django_otp.middleware.OTPMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "config.sites.KeepSitesApart",
+    "accounts.owner.OwnerPages",
 ]
 
 ROOT_URLCONF = "config.urls"
@@ -99,6 +108,10 @@ AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
 LOGOUT_REDIRECT_URL = "home"
+PASSWORD_RESET_TIMEOUT = 2 * 60 * 60  # Seconds. The email says 2 hours too.
+
+OTP_TOTP_ISSUER = "TapnBuy"
+OTP_ADMIN_HIDE_SENSITIVE_DATA = True
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
@@ -144,7 +157,9 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SECURE_SSL_REDIRECT = True
-    SECURE_HSTS_SECONDS = 3600  # Raise this at launch.
+    SECURE_REDIRECT_EXEMPT = [r"^healthz/$"]  # Render asks from inside, without HTTPS.
+    # A year. Render always serves HTTPS, on its own address and on ours. We don't speak for subdomains yet.
+    SECURE_HSTS_SECONDS = 365 * 24 * 60 * 60
 
 # Where to read a visitor's internet address, for the limits in accounts/limits.py. On Render every visit
 # comes through Cloudflare, which writes this header itself. X-Forwarded-For can be faked, so we don't use it.
@@ -166,10 +181,13 @@ else:
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
-    "handlers": {"logs": {"class": "logging.StreamHandler", "filters": ["live"]}},
+    "handlers": {
+        "logs": {"class": "logging.StreamHandler", "filters": ["live"]},
+        "email": {"class": "config.errors.EmailErrors", "filters": ["live"]},
+    },
     "filters": {"live": {"()": "django.utils.log.RequireDebugFalse"}},
     "loggers": {
-        "django.request": {"handlers": ["logs"], "level": "ERROR"},
+        "django.request": {"handlers": ["logs", "email"], "level": "ERROR"},
         "django.security": {"handlers": ["logs"], "level": "WARNING"},
     },
 }

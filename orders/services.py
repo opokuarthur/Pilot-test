@@ -17,8 +17,9 @@ from catalog.models import ItemSize
 from offers.models import PriceRequest
 from stores import alerts
 from stores.models import Store
+from stores.tokens import make_token
 
-from .models import Customer, Order, OrderItem
+from .models import Customer, Order, OrderItem, Review
 
 MAX_WAITING_ORDERS = 5
 MAX_TOTAL = 10_000_000  # More than any real order, and it fits in the database.
@@ -87,6 +88,8 @@ def place_basket(
 
     # Locking the store makes order numbers count up without gaps or repeats.
     store = Store.objects.select_for_update().get(pk=store.pk)
+    if store.closed_at:
+        raise CannotOrder("Sorry, this shop is closed.")
     customer = _find_customer(store, phone, name)
     # Stops one person from tying up all the stock with orders that aren't real.
     if customer.orders.filter(status=Order.Status.NEW).count() >= MAX_WAITING_ORDERS:
@@ -218,6 +221,26 @@ def delete_order(store, number):
     if customer and not customer.orders.exists():
         customer.delete()  # We only knew them from this mistake.
     return True
+
+
+@transaction.atomic
+def forget_customer(customer):
+    """
+    Erase who a customer was, when they ask. What was sold, and for how much, stays: the vendor needs it for their
+    sales and taxes. Their review goes, because it may say who they are.
+    """
+    orders = list(customer.orders.select_for_update().order_by("pk"))
+    for order in orders:
+        Review.objects.filter(order=order).delete()
+        order.customer, order.name, order.token = None, "Deleted customer", make_token()
+        order.address = order.note = order.zone_name = order.paid_from = ""
+        order.save(update_fields=["customer", "name", "token", "address", "note", "zone_name", "paid_from"])
+    offers = PriceRequest.objects.filter(store=customer.store, phone=customer.phone)
+    offers.filter(order=None).delete()
+    for offer in offers:
+        offer.name, offer.phone, offer.note, offer.token = "Deleted customer", "", "", make_token()
+        offer.save(update_fields=["name", "phone", "note", "token"])
+    customer.delete()
 
 
 @transaction.atomic

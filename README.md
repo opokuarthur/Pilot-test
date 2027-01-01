@@ -72,7 +72,9 @@ python manage.py test
 - There are two web addresses, one for vendors (`tapbuy-test`) and one for customers (`tapbuy-shop-test`). Those names on Render keep the old spelling, because changing them would create new sites. They run the same code and share one database.
 - "Where buyers come from" credits the last app that brought a visitor to that shop in the past 7 days. The rule, and what it can't know, is at the top of `catalog/sources.py`.
 - It sleeps when nobody uses it, so the first visit can take about a minute.
-- The free database is deleted after about 30 days.
+- The free database is deleted after about 30 days. `scripts/backup.sh` saves a copy and `scripts/restore_check.sh` proves it works. See [the backup guide](docs/prelaunch/BACKUP_AND_DISASTER_RECOVERY.md).
+- `requirements.lock` holds the exact packages it installs. After changing `requirements.txt`, make it again with Python 3.13: `pip install pip-tools`, then `pip-compile --generate-hashes --strip-extras --allow-unsafe -o requirements.lock requirements.txt`.
+- The owner's pages (`/admin/` and `/join/list/`) also ask for a code from an app on the owner's phone. For a lost phone, set `OWNER_NEW_PHONE` to `True` in Render, deploy, then set it back.
 - Photos are kept in the database for now (`catalog/storage.py`).
 - Emails (order alerts and password resets) are sent once `BREVO_API_KEY` and `EMAIL_FROM` are filled in on both sites.
   Until then they show in Render's logs. If one can't be sent, the logs say why.

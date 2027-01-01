@@ -19,6 +19,7 @@ class Guard:
             "object-src 'none'",
             "base-uri 'none'",
             f"form-action {sites}",
+            "frame-ancestors 'self'",
         ])  # fmt: skip
 
     def __call__(self, request):
@@ -30,4 +31,5 @@ class Guard:
             return HttpResponse("This is too big. Choose a photo under 15 MB.", status=413, content_type="text/plain")
         response = self.get_response(request)
         response.setdefault("Content-Security-Policy", self.policy)
+        response.setdefault("Permissions-Policy", "camera=(), geolocation=(), microphone=(), payment=(), usb=()")
         return response

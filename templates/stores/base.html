@@ -22,6 +22,7 @@
     </div>
   </aside>
   <main class="main">
+    {% if request.store.closed_at %}<p class="notice warning" role="status">Your shop is closed to customers, because of our rules for sellers. You can still finish your orders. <a href="{% url 'contact' %}">Contact us</a></p>{% endif %}
     {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
     {% block content %}{% endblock %}
   </main>

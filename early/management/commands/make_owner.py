@@ -2,6 +2,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.core.management.base import BaseCommand
 from django.utils import timezone
+from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from accounts.models import clean_email
 
@@ -30,4 +31,7 @@ class Command(BaseCommand):
         if not owner.pk or not owner.check_password(password):
             owner.set_password(password)
         owner.save()
+        if settings.OWNER_NEW_PHONE:
+            TOTPDevice.objects.filter(user=owner).delete()
+            self.stdout.write("The owner's phone app is disconnected. Turn OWNER_NEW_PHONE off now.")
         self.stdout.write("The owner's account is ready.")

@@ -19,7 +19,7 @@ from .themes import DEFAULT_THEME, SUITS, THEME_CHOICES
 RESERVED_SLUGS = {
     "about", "account", "accounts", "admin", "api", "app", "blog", "buy", "cart", "checkout",
     "contact", "dashboard", "find-shop", "help", "home", "item", "items", "join", "login", "logout", "media", "new",
-    "offer", "offers", "order", "orders", "password-reset", "photo", "pricing", "privacy", "reset",
+    "healthz", "offer", "offers", "order", "orders", "owner", "password-reset", "photo", "pricing", "privacy", "report", "reset",
     "search", "settings", "shop", "shops", "signup", "start", "static", "store", "stores", "support", "terms",
     "themes", "track", "www",
 }  # fmt: skip
@@ -41,6 +41,13 @@ def cover_path(store, filename):
 
 def logo_path(store, filename):
     return f"logos/{uuid.uuid4().hex}.jpg"
+
+
+class PublicStores(models.Manager):
+    """The shops customers may visit: not ones we've closed, nor ones whose owner we've blocked."""
+
+    def get_queryset(self):
+        return super().get_queryset().filter(closed_at=None, owner__is_active=True)
 
 
 class Store(models.Model):
@@ -89,7 +96,12 @@ class Store(models.Model):
     is_listed = models.BooleanField("show my shop in Explore shops", default=False)
     email_alerts = models.BooleanField("email me new orders and price requests", default=True, db_default=True)
     returns = models.TextField("returns and exchanges", max_length=300, blank=True)
+    # Set by us, in the admin, for a shop that breaks the rules. The vendor can still log in and finish their orders.
+    closed_at = models.DateTimeField("closed by TapnBuy", null=True, editable=False)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    objects = models.Manager()
+    public = PublicStores()
 
     def save(self, *args, **kwargs):
         if not self.slug:
@@ -202,3 +214,31 @@ class DeliveryZone(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Report(models.Model):
+    """Someone told us about a shop that may be breaking the rules."""
+
+    class Reason(models.TextChoices):
+        SCAM = "scam", "I paid and got nothing"
+        FAKE = "fake", "Fake or stolen goods"
+        BANNED = "banned", "Something that isn't allowed to be sold"
+        COPIED = "copied", "My photo, name or design is being used"
+        PRIVATE = "private", "My personal details are shown"
+        OTHER = "other", "Something else"
+
+    # The report outlives the shop, because a dishonest vendor can delete theirs.
+    store = models.ForeignKey(Store, on_delete=models.SET_NULL, null=True, related_name="reports")
+    shop_name = models.CharField(max_length=60)
+    reason = models.CharField("what's wrong?", max_length=10, choices=Reason)
+    details = models.TextField("tell us what happened", max_length=1000)
+    contact = models.CharField("your phone or email", max_length=120, blank=True)
+    done_at = models.DateTimeField("dealt with", null=True, blank=True)
+    note = models.TextField("what we did", blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        return f"{self.get_reason_display()}, {self.shop_name}"

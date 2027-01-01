@@ -10,6 +10,7 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
 
+from accounts.forms import DeleteAccountForm
 from catalog.models import LinkTap
 from catalog.sharing import bio_links
 from config.sites import customer_link
@@ -121,14 +122,16 @@ def store_delete(request):
     """Asks for the shop's name first, because this erases everything."""
     store = request.store
     wrong = False
+    form = DeleteAccountForm(request.user, request.POST or None)
     if request.method == "POST":
-        if _plain(request.POST.get("typed", "")) == _plain(store.name):
+        wrong = _plain(request.POST.get("typed", "")) != _plain(store.name)
+        if form.is_valid() and not wrong:
             delete_store(store)
             messages.success(request, f"{store.name} is deleted. You can open a new shop here.")
             return redirect("store_create")
-        wrong = True
     context = {
         "wrong": wrong,
+        "form": form,
         "items": store.items.count(),
         "orders": store.orders.count(),
         "unfinished": store.orders.filter(status__in=["new", "confirmed", "on_the_way"]).count(),

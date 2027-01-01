@@ -271,7 +271,7 @@ class ComparingTests(OrderTestCase):
     def test_advice_about_unpaid_orders(self):
         self.sell(2, is_paid=False)
         self.assertEqual(self.advice(), [])  # It may not have been delivered yet.
-        old = self.sell(9, is_paid=False)
+        self.sell(9, is_paid=False)
         (late,) = self.context()["advice"]
         self.assertEqual((late["title"], late["url"]), ("1 order still not paid", reverse("owing") + "?show=late"))
         self.assertContains(self.client.get(reverse("sales")), "9 days ago")

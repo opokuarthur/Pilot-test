@@ -3,6 +3,8 @@ from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 
+from config.tests.test_prelaunch import owner_browser
+
 User = get_user_model()
 
 
@@ -38,7 +40,7 @@ class UserTests(TestCase):
 
 class AdminTests(TestCase):
     def test_superuser_can_add_a_user(self):
-        self.client.force_login(User.objects.create_superuser("me@example.com", "a-long-password"))
+        self.client = owner_browser()
 
         response = self.client.post(
             reverse("admin:accounts_user_add"),

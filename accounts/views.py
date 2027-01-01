@@ -1,15 +1,18 @@
 from django.contrib import messages
-from django.contrib.auth import login
+from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth
 from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
+from django.http import Http404
 from django.shortcuts import redirect, render
+from django.urls import reverse_lazy
+from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import confirm, limits
-from .forms import EmailChangeForm, SignUpForm
+from .forms import DeleteAccountForm, EmailChangeForm, NewPasswordForm, SignUpForm
 from .models import User, clean_email
 
 
@@ -108,3 +111,46 @@ class PasswordResetConfirm(auth.PasswordResetConfirmView):
         self.user.confirm_email()  # They opened a link we sent there, which proves it too.
         limits.forget_login(self.user.email, limits.visitor_ip(self.request))  # So they can log in straight away.
         return response
+
+
+@never_cache
+@login_required
+def login_details(request):
+    return render(request, "accounts/login_details.html")
+
+
+@method_decorator([never_cache, login_required], name="dispatch")
+class PasswordChange(auth.PasswordChangeView):
+    """Django logs out every other phone and computer when a password changes."""
+
+    form_class = NewPasswordForm
+    template_name = "accounts/password_change.html"
+    success_url = reverse_lazy("login_details")
+
+    def form_valid(self, form):
+        messages.success(self.request, "Your password is changed. Every other phone and computer is logged out.")
+        return super().form_valid(form)
+
+
+@never_cache
+@login_required
+def account_delete(request):
+    """The login, and the shop with everything in it."""
+    from stores.models import Store
+    from stores.services import delete_store
+
+    if request.user.is_staff:  # Ours. It isn't a vendor's, so it's never closed from here.
+        raise Http404
+    store = Store.objects.filter(owner=request.user).first()
+    form = DeleteAccountForm(request.user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = User.objects.get(pk=request.user.pk)
+        with transaction.atomic():
+            if store:
+                delete_store(store)
+            user.delete()
+        logout(request)
+        messages.success(request, "Your account is deleted, with everything in it.")
+        return redirect("login")
+    unfinished = store.orders.filter(status__in=["new", "confirmed", "on_the_way"]).count() if store else 0
+    return render(request, "accounts/account_delete.html", {"form": form, "shop": store, "unfinished": unfinished})
