@@ -25,7 +25,7 @@ Movement here has one job: to show how a photo becomes an order and then money t
 | [Déplacé Maison](https://www.awwwards.com/deplace-maison-a-case-study-by-niccolo-miranda.html) | Words and product scroll in separate halves | GSAP | Words on the left change while the phone stays still | Summary |
 | [Apple-style picture sequence](https://css-tricks.com/?p=308477) | Hundreds of frames tied to scrolling | Canvas | Studied and refused: far too much data for a phone plan | Summary |
 | [Accessible GSAP](https://blog.openreplay.com/accessible-animations-gsap/) | Content is readable first, and holding stops for reduced motion | GSAP | Used as written | Summary |
-| [gsap.matchMedia](https://gsap.com/docs/v3/GSAP/gsap.matchMedia/) | Animations start and clean up by screen size | GSAP | The story exists only on wide screens | Summary |
+| [gsap.matchMedia](https://gsap.com/docs/v3/GSAP/gsap.matchMedia/) | Animations start and clean up by screen size | GSAP | Each screen shape has its own story | Summary |
 | [React Bits](https://github.com/DavidHDev/react-bits) | Staggered words, counting numbers | React | The ideas only. Our pages don't use React | Read |
 | [Lenis](https://github.com/darkroomengineering/lenis) | Smoothed scrolling | JavaScript | Refused: normal scrolling is already smooth, and Lenis limits Safari and snapping | Read |
 
@@ -48,7 +48,7 @@ Movement here has one job: to show how a photo becomes an order and then money t
 ## The opening
 
 1. **On arrival.** The headline rises, the dress stands up, the thread is sewn, and an order card lands.
-2. **As you scroll.** The photo shrinks into a phone and becomes a shop page. Four links appear, joined by thread. The size is chosen, the button pressed, and the order arrives. The profit counts up to GH₵160.
+2. **As you scroll.** The photo shrinks into a post with a link on it. Someone taps the link, and the post becomes a shop page. A size is chosen, the button pressed, and the order arrives. Then four apps appear, each with its own link, and the profit counts up to GH₵160.
 
 The sums are real: GH₵420 paid, GH₵260 cost, GH₵160 kept.
 
@@ -66,18 +66,25 @@ The card waits for the thread, because the thread "brings" it. Everything else o
 
 ### While scrolling
 
-Computers only: at least 1000 by 600 px. The numbers are parts of 100 along 4.2 screens of scrolling. It follows your scrolling in both directions.
+Phones and computers both have it, each with its own layout. The numbers are parts of 100, along 4.2 screens of scrolling on a computer and 3.3 on a phone. It follows your scrolling in both directions.
 
-| Element | Starting state | Animation | From to | Ending state | Depends on |
-| --- | --- | --- | --- | --- | --- |
-| Photo | Fills the screen | Cut, shrunk and moved together | 0 to 22 | Inside the phone | Scrolling |
-| Headline, text, card | Visible | Leave | 0 to 22 | Gone | The photo |
-| Words 1, "One photo" | Invisible | Appear | 18 to 33 | Gone again | Photo nearly in place |
-| Links, threads | Invisible | Arrive one by one, then sewn | 36 to 57 | Four links, Instagram lit | Words 2 |
-| Size M | Not chosen | Chosen | 56 | Dark | The dot arriving from Instagram |
-| Button, then order | Not pressed | Pressed, then the slip arrives | 60 to 77 | Order shown | Size M |
-| Profit | 0 | Counts up | 80 to 91 | GH₵160 | The order |
-| Everything | In place | Held still | 91 to 100 | The next section slides over | |
+| Element | Animation | From to |
+| --- | --- | --- |
+| Headline, text, card | Leave | 0 to 12 |
+| Photo | Cut, shrunk and moved into the phone, as a post | 0 to 19 |
+| "Put your link on what you post" | Shown, and the link lands on the post | 16 to 32 |
+| The link | Tapped | 30 |
+| The post | Becomes the shop page | 33 to 39 |
+| "They tap it and order right there" | Size M, the button, then the order arrives | 36 to 59 |
+| "A different link for each app" | Links arrive, are sewn to the phone, and Snapchat's is used | 62 to 79 |
+| "Then you see what you kept" | The profit counts up | 82 to 92 |
+| Everything | Held still, then the next section slides over | 92 to 100 |
+
+On a phone the words stay at the top, the phone sits under them, and cards come up from below. For the links, the phone steps down to make room.
+
+It is left out for screens under 520 px tall, phones turned sideways, data saver, reduced motion, and anyone who scrolled before it was ready. They get the same story as a normal page.
+
+The story lies over the picture's buttons, so nothing in it may catch a tap (`pointer-events: none`). Press "Open a shop, free" after every change here.
 
 ### Elsewhere
 
@@ -86,7 +93,7 @@ Computers only: at least 1000 by 600 px. The numbers are parts of 100 along 4.2 
 | Statement | Words darken in order | Scrolling |
 | App ranking | Rows change places | Pressing Views, Orders or Sales |
 | Dashboard picture | Grows to full width | Scrolling |
-| Three looks | Open like a fan. A swipe on phones | Arriving, then choosing |
+| Three looks | Open like a fan. On phones they slide in from the side, then you swipe | Arriving, then choosing |
 | Last price | Profit follows the slider and turns to a loss below cost | Dragging |
 | Menus | Unfold in 0.28 s. Small menus in the dashboard in 0.16 s | Pressing |
 | Order bar on an item page (phones) | Slides up in 0.22 s | "Order now" is off the screen |
@@ -97,7 +104,7 @@ The dashboard has almost no movement. Sellers open it many times a day.
 
 - Without JavaScript, the whole page reads normally.
 - With reduced motion, nothing is held and nothing slides.
-- Phones, data saver and reduced motion never download GSAP (46 KB).
+- Data saver and reduced motion never download GSAP (46 KB). Phones get it after the page has loaded its words.
 - Scrolling is never taken over, and no button waits for an animation.
 
 ## Films to make

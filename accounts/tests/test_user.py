@@ -65,4 +65,4 @@ class AdminTests(TestCase):
 
 class HomePageTests(TestCase):
     def test_home_page_loads(self):
-        self.assertContains(self.client.get(reverse("home")), "Know what")
+        self.assertContains(self.client.get(reverse("home")), "Put a link")

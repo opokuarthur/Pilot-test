@@ -1,10 +1,10 @@
 {% extends "base.html" %}
 {% load static themes %}
 
-{% block title %}{% if explore %}TapnBuy: open a shop, or explore one{% else %}TapnBuy: a shop for what you sell online{% endif %}{% endblock %}
+{% block title %}{% if explore %}TapnBuy: open a shop, or explore one{% else %}TapnBuy: put a link on what you post, and get orders{% endif %}{% endblock %}
 {% block theme %}<link rel="preload" href="{% static 'fonts/familjen.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/front.css' %}">
-  <meta name="description" content="A shop of your own, and a different link for each app you post on. See what sold, where the buyer came from and what you kept.">{% endblock %}
+  <meta name="description" content="Put your link on what you post on Snapchat, Instagram, TikTok or WhatsApp. Customers tap it and order right there, and you see what you kept.">{% endblock %}
 
 {% block body %}
 <div class="front">
@@ -14,9 +14,9 @@
     <div class="opening" id="opening" data-ground="gold">
       <div class="stage">
         <div class="scene" id="scene">
-          <h1 id="headline"><span><i>Know what</i></span> <span><i>sold the</i></span> <span><i>dress.</i></span></h1>
+          <h1 id="headline"><span><i>Put a link</i></span> <span><i>on what</i></span> <span><i>you post.</i></span></h1>
           <div class="say" id="say">
-            <p>Open a shop, then share a different link on each app. You see what sold, where the buyer came from and what you kept.</p>
+            <p>On Snapchat, Instagram, TikTok or WhatsApp. Customers tap it and order right there.</p>
             <div class="go">
               {% if user.is_authenticated %}<a class="btn big-btn" href="{{ vendor_url }}{% url 'dashboard' %}">Go to my dashboard</a>
               {% else %}<a class="btn big-btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop, free</a>{% endif %}
@@ -25,11 +25,20 @@
           </div>
           <div class="model" id="who"><img src="{% static 'img/front/dress-cut.webp' %}" srcset="{% static 'img/front/dress-cut-s.webp' %} 520w, {% static 'img/front/dress-cut.webp' %} 834w" sizes="(max-width: 999px) 74vw, 50vh" width="834" height="1600" alt="A woman smiling in a red dress with a wide belt" fetchpriority="high"></div>
           <svg class="stitch" id="stitch" viewBox="0 0 300 200" aria-hidden="true"><defs><mask id="sew"><path pathLength="1" d="M0 150C60 190 110 30 170 60S250 130 300 70"/></mask></defs><path mask="url(#sew)" d="M0 150C60 190 110 30 170 60S250 130 300 70"/></svg>
-          <div class="chip" id="chip"><small>New order, from Instagram</small><b>Red Belted Dress, M</b><span><small>You keep</small><strong>GH₵160</strong></span></div>
+          <div class="chip" id="chip"><small>New order, from Snapchat</small><b>Red Belted Dress, M</b><span><small>You keep</small><strong>GH₵160</strong></span></div>
         </div>
 
         <div class="story" id="how" data-ground="deep">
-          <div class="beat" data-beat="1"><h2>One photo and a price is a shop page</h2><p>Add the sizes you have. The page shows your delivery fees, and a customer can order without making an account.</p></div>
+          <div class="beat" data-beat="1"><h2>Put your link on what you post</h2><p>On your Snap, your Instagram story, your WhatsApp status or your TikTok. Every item you add gets its own link, ready to copy.</p></div>
+
+          {# A post, as the customer sees it. motion.js lays it over the phone below, so the post turns into the shop page. #}
+          <div class="snap" id="snap" aria-hidden="true">
+            <p class="snap-top"><span></span><b>Adwoa Serwaa</b><small>just now</small></p>
+            <img src="{% static 'img/front/dress-cut-s.webp' %}" alt="" width="520" height="998" loading="lazy">
+            <p class="sticker" id="sticker">{% include "includes/icon.html" with name="link" %}Order this dress<i></i></p>
+          </div>
+
+          <div class="beat" data-beat="2"><h2>They tap it and order right there</h2><p>They pick a size and say where to deliver. You get the whole order at once, with no back and forth in your chats.</p></div>
 
           <div class="device" id="device">
             <div class="screen" aria-hidden="true">
@@ -44,27 +53,25 @@
             </div>
           </div>
 
-          <div class="beat" data-beat="2"><h2>A different link for each app</h2><p>One for your Instagram bio, one for your TikTok, one for your status. They open the same dress, and each remembers where the buyer came from.</p></div>
-
-          <ul class="taps" id="taps">
-            <li>{% include "includes/icon.html" with name="tiktok" %}<b>TikTok</b><small>Its own link</small></li>
-            <li class="hot">{% include "includes/icon.html" with name="instagram" %}<b>Instagram</b><small>Its own link</small></li>
-            <li>{% include "includes/icon.html" with name="snapchat" %}<b>Snapchat</b><small>Its own link</small></li>
-            <li>{% include "includes/icon.html" with name="whatsapp" %}<b>WhatsApp</b><small>Its own link</small></li>
-          </ul>
-
-          <div class="beat" data-beat="3"><h2>The whole order arrives at once</h2><p>Size, phone number, delivery area and how they'll pay. No more asking for each one in the chat.</p></div>
-
           <div class="slip" id="slip">
             <div class="slip-top"><b>New order</b><span class="status new">New</span></div>
             <dl><div><dt>Customer</dt><dd>Efua M.</dd></div><div><dt>Item</dt><dd>Red Belted Dress, M</dd></div><div><dt>Deliver to</dt><dd>East Legon</dd></div><div><dt>Paying by</dt><dd>Mobile Money</dd></div></dl>
           </div>
 
+          <div class="beat" data-beat="3"><h2>A different link for each app</h2><p>They all open the same dress. Because each app has its own, you also see where the buyer came from.</p></div>
+
+          <ul class="taps" id="taps">
+            <li class="hot">{% include "includes/icon.html" with name="snapchat" %}<b>Snapchat</b><small>Its own link</small></li>
+            <li>{% include "includes/icon.html" with name="instagram" %}<b>Instagram</b><small>Its own link</small></li>
+            <li>{% include "includes/icon.html" with name="tiktok" %}<b>TikTok</b><small>Its own link</small></li>
+            <li>{% include "includes/icon.html" with name="whatsapp" %}<b>WhatsApp</b><small>Its own link</small></li>
+          </ul>
+
           <div class="beat" data-beat="4"><h2>Then you see what you kept</h2><p>Save what an item cost you once. Every sale after that shows your profit, and the app that brought it.</p></div>
 
           <div class="kept" id="kept">
             <dl><div><dt>They paid</dt><dd>GH₵420</dd></div><div><dt>It cost you</dt><dd>GH₵260</dd></div><div class="sum"><dt>You keep</dt><dd id="keeps">GH₵160</dd></div></dl>
-            <p>{% include "includes/icon.html" with name="instagram" %}Came from Instagram</p>
+            <p>{% include "includes/icon.html" with name="snapchat" %}Came from Snapchat</p>
           </div>
 
           <svg class="threads" id="threads" aria-hidden="true"></svg>
