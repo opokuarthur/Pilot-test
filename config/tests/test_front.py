@@ -27,7 +27,7 @@ class FrontPageTests(TestCase):
     def test_movement_is_only_on_the_front_page(self):
         self.assertContains(self.client.get("/"), "js/vendor/gsap.min.js")
         self.assertTrue(finders.find("js/vendor/gsap.min.js"))
-        for page in ["/login/", "/help/", "/themes/"]:
+        for page in ["/login/", "/help/", "/themes/osu/"]:
             self.assertNotContains(self.client.get(page), "gsap")
 
     def test_email_typed_on_the_front_page_is_filled_in(self):
