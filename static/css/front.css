@@ -115,6 +115,30 @@
 .live .threads circle { fill: var(--white); stroke: var(--gold); stroke-width: 4; stroke-dasharray: none; }
 .live .story .eg { position: absolute; bottom: 20px; left: var(--gutter); }
 
+/* The catalog */
+.whole { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); align-items: center; gap: clamp(40px, 6vw, 110px); padding: var(--pad) var(--gutter) calc(var(--pad) + 32px); background: var(--gold); color: var(--on-gold); }
+.whole-say h2 { max-width: 9em; }
+.whole-say > p:not(.address) { max-width: 26em; margin: 22px 0 26px; font-size: 1.125rem; }
+.address { display: flex; align-items: center; gap: 14px; width: fit-content; max-width: 100%; margin: 0 0 26px; padding: 14px 22px 14px 18px; border-radius: var(--r2); background: var(--white); color: var(--ink); }
+.address .icon { flex: none; width: 24px; height: 24px; }
+.address small { display: block; color: var(--mute); font-size: .875rem; }
+.address b { font: 500 1.5rem/1.2 var(--head); letter-spacing: -.02em; }
+.rack { overflow: hidden; border-radius: 18px; background: #fcfaf6; color: var(--ink); }
+.rack p { margin: 0; }
+.rack-top { display: flex; align-items: center; gap: 6px; padding: 16px 20px; }
+.rack-top span { margin-right: auto; font: 400 1.5rem/1.2 "Bodoni Moda", "Bodoni", Georgia, serif; }
+.rack-top .icon { width: 24px; height: 24px; }
+.rack-top b { min-width: 1.2em; font-variant-numeric: tabular-nums; }
+.rack-items { display: grid; align-items: start; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px 12px; padding: 0 20px 20px; }
+.rack-items button { position: relative; display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: .9375rem; text-align: left; cursor: pointer; }
+.rack-items img { display: block; width: 100%; height: auto; border-radius: var(--r1); }
+.rack-items span { display: block; margin-top: 8px; line-height: 1.35; }
+.rack-items span b { display: block; font-weight: 500; }
+.rack-items i { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: #5b2c6f; color: var(--white); opacity: 0; transform: scale(.5); transition: opacity .15s, transform .25s var(--out); }
+.rack-items [aria-pressed="true"] i { opacity: 1; transform: none; }
+.whole .fine { margin: 14px 0 0; font-size: .875rem; }
+.rack-bar { padding: 16px 20px; background: #5b2c6f; color: var(--white); font-weight: 500; text-align: center; font-variant-numeric: tabular-nums; }
+
 /* 3. Which app sells */
 .which { z-index: 1; margin-top: -32px; padding: var(--pad) var(--gutter); border-radius: 32px 32px 0 0; background: var(--white); }
 .statement { max-width: 21em; margin: 0 0 var(--pad); font: 500 clamp(1.875rem, 1rem + 3.5vw, 4.25rem)/1.06 var(--head); letter-spacing: -.035em; text-wrap: pretty; }
@@ -280,6 +304,7 @@
   .story { grid-template-columns: minmax(0, 1fr); gap: 32px; padding-block: 72px 88px; }
   .story .beat:not(:first-child) { margin-top: 48px; }
   .slip { grid-column: auto; }
+  .whole { grid-template-columns: minmax(0, 1fr); }
   .looks { grid-template-columns: minmax(0, 1fr); gap: 40px; padding: 88px 0 72px; }
   .looks-say { padding: 0 var(--gutter); }
   .fan { height: auto; display: flex; gap: 14px; overflow-x: auto; padding: 0 var(--gutter); scroll-snap-type: x mandatory; scroll-padding: 0 var(--gutter); scrollbar-width: none; }
@@ -321,6 +346,7 @@
   .front > .top { min-height: 64px; }
   .tiles4 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .tiles4 article { grid-column: auto; grid-row: auto; }
+  .rack-items { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 14px; }
   .film { order: 1; }
   .desk { padding-right: var(--gutter); }
   .desk-top { padding: 0; }

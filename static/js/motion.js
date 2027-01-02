@@ -45,6 +45,7 @@
       setTimeout(() => document.dispatchEvent(new Event("rank")), 1100);
     }, { threshold: .55 });
     watch.observe(board);
+    arrive(".rack-items button", 50, .07);
     arrive(".tiles4 article", 44, .06);
     arrive(".paid > div", 60);
     arrive(".deal-card", 36);

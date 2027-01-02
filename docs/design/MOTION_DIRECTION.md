@@ -93,6 +93,7 @@ The story lies over the picture's buttons, so nothing in it may catch a tap (`po
 | Statement | Words darken in order | Scrolling |
 | App ranking | Rows change places | Pressing Views, Orders or Sales |
 | Dashboard picture | Grows to full width | Scrolling |
+| The catalog | Items arrive one after another. Tapping one puts it in the basket | Coming into view, then a tap |
 | Three looks | Open like a fan. On phones they slide in from the side, then you swipe | Arriving, then choosing |
 | Last price | Profit follows the slider and turns to a loss below cost | Dragging |
 | Menus | Unfold in 0.28 s. Small menus in the dashboard in 0.16 s | Pressing |

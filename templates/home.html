@@ -4,7 +4,7 @@
 {% block title %}{% if explore %}TapnBuy: open a shop, or explore one{% else %}TapnBuy: put a link on what you post, and get orders{% endif %}{% endblock %}
 {% block theme %}<link rel="preload" href="{% static 'fonts/familjen.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'css/front.css' %}">
-  <meta name="description" content="Put your link on what you post on Snapchat, Instagram, TikTok or WhatsApp. Customers tap it and order right there, and you see what you kept.">{% endblock %}
+  <meta name="description" content="Get your own online shop, and share its link on Snapchat, Instagram, TikTok or WhatsApp. Customers browse everything you sell and order right there.">{% endblock %}
 
 {% block body %}
 <div class="front">
@@ -16,7 +16,7 @@
         <div class="scene" id="scene">
           <h1 id="headline"><span><i>Put a link</i></span> <span><i>on what</i></span> <span><i>you post.</i></span></h1>
           <div class="say" id="say">
-            <p>On Snapchat, Instagram, TikTok or WhatsApp. Customers tap it and order right there.</p>
+            <p>Get your own online shop, and share its link on Snapchat, Instagram, TikTok or WhatsApp. Customers browse and order right there.</p>
             <div class="go">
               {% if user.is_authenticated %}<a class="btn big-btn" href="{{ vendor_url }}{% url 'dashboard' %}">Go to my dashboard</a>
               {% else %}<a class="btn big-btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop, free</a>{% endif %}
@@ -79,6 +79,24 @@
         </div>
       </div>
     </div>
+
+    {# One link for one item is above. This is the other one: a link for everything they sell. #}
+    <section class="whole" data-ground="gold" id="catalog">
+      <div class="whole-say">
+        <h2>Your own catalog, behind one link</h2>
+        <p>Everything you add goes into your own shop. Share its link anywhere, and customers browse it all, fill a basket and order.</p>
+        <p class="address">{% include "includes/icon.html" with name="link" %}<span><small>Your shop's link ends in your name</small><b>/adwoa-serwaa</b></span></p>
+        <a class="sewn" href="{% url 'sample_shop' 'labone' %}">Walk through a sample shop</a>
+      </div>
+      <div>
+      <div class="rack" id="rack">
+        <p class="rack-top"><span>Adwoa Serwaa</span>{% include "includes/icon.html" with name="orders" %}<b id="basket-count">0</b></p>
+        <div class="rack-items">{% for item in catalog %}<button type="button" aria-pressed="false" data-price="{{ item.price }}"><img src="{% static item.photo %}" alt="" width="440" height="550" loading="lazy"><span><b>{{ item.name }}</b>GH₵{{ item.price }}</span><i>{% include "includes/icon.html" with name="done" %}</i></button>{% endfor %}</div>
+        <p class="rack-bar" role="status" id="basket-sum">Tap what you'd buy</p>
+      </div>
+      <p class="fine">Example shop and prices. Delivery is extra.</p>
+      </div>
+    </section>
 
     <section class="which" data-ground="light" id="which">
       <p class="statement" id="statement">You post everywhere. One app brings buyers, another only brings “how much?” <span>TapnBuy shows you which is which, so you know where your next post should go.</span></p>

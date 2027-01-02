@@ -55,7 +55,7 @@
     </section>
   {% endif %}
   <section class="box">
-    <div class="line"><h2>Your shop link, for your bio</h2><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
+    <div class="line"><h2>Your whole shop, in one link</h2><a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a></div>
     <p class="address">{{ shop_host }}/{{ request.store.slug }}</p>
     {% include "stores/bio_links.html" %}
   </section>

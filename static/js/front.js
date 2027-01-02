@@ -101,6 +101,18 @@
     settle = setTimeout(() => wear(Math.min(2, Math.round(currentTarget.scrollLeft / (phones[0].offsetWidth + 14)))), 90);
   }, { passive: true });
 
+  // The catalog: fill a basket, as a customer would.
+  const rack = document.getElementById("rack");
+  rack.addEventListener("click", (event) => {
+    const item = event.target.closest("button");
+    if (!item) return;
+    item.setAttribute("aria-pressed", item.getAttribute("aria-pressed") !== "true");
+    const chosen = [...rack.querySelectorAll('[aria-pressed="true"]')];
+    const total = chosen.reduce((sum, each) => sum + Number(each.dataset.price), 0);
+    document.getElementById("basket-count").textContent = chosen.length;
+    document.getElementById("basket-sum").textContent = chosen.length ? `${chosen.length} item${chosen.length > 1 ? "s" : ""} in one order, ${cedis(total)}` : "Tap what you'd buy";
+  });
+
   // Last price.
   const offer = document.getElementById("offer");
   const left = document.getElementById("left");

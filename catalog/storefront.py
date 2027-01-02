@@ -20,6 +20,7 @@ from stores.themes import THEMES
 
 from . import kinds
 from .models import Item, ItemSize, LinkTap, find_public_item
+from .samples import SHOPS
 from .shopfront import best_sellers, front_rows, price_steps
 from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor, try_on
 from .templatetags.money import cedis
@@ -34,6 +35,7 @@ SAMPLE_APPS = [
     {"slug": "snapchat", "name": "Snapchat", "views": 760, "orders": 13, "sales": 5160},
     {"slug": "whatsapp", "name": "WhatsApp", "views": 610, "orders": 8, "sales": 2960},
 ]
+SAMPLE_CATALOG = ["red", "gown", "sea", "violet", "rose", "plum"]
 SAMPLE_STOCK = [("S", 3), ("M", 1), ("L", 4), ("XL", 2)]
 # Pictures of the real dashboard, for a sample shop. Take them again when those pages change.
 SAMPLE_SCREENS = [
@@ -52,7 +54,9 @@ def home(request):
          "wide": f"img/front/app-{key}.webp", "small": f"img/front/app-{key}-s.webp"}
         for key, name, words in SAMPLE_SCREENS
     ]  # fmt: skip
-    context = {"looks": looks, "apps": SAMPLE_APPS, "stock": SAMPLE_STOCK, "screens": screens}
+    shop = {photo: (name, price) for photo, name, price, *_ in SHOPS["labone"]["items"]}
+    catalog = [{"photo": f"img/front/shop-{key}.webp", "name": shop[key][0], "price": shop[key][1]} for key in SAMPLE_CATALOG]
+    context = {"looks": looks, "catalog": catalog, "apps": SAMPLE_APPS, "stock": SAMPLE_STOCK, "screens": screens}
     return render(request, "home.html", context)
 
 

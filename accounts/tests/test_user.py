@@ -65,4 +65,6 @@ class AdminTests(TestCase):
 
 class HomePageTests(TestCase):
     def test_home_page_loads(self):
-        self.assertContains(self.client.get(reverse("home")), "Put a link")
+        response = self.client.get(reverse("home"))
+        self.assertContains(response, "Put a link")
+        self.assertContains(response, "Your own catalog, behind one link")

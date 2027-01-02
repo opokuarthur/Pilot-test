@@ -10,6 +10,8 @@ It appears where it explains something: on the first screen of the website, in "
 
 **Put a link on what you post.** Customers tap it and order right there.
 
+There are two kinds of link, and both are shown: one item's link for a post, and the shop's own link, which opens the whole catalog.
+
 That comes first everywhere. Seeing which app sold, and what you kept, comes second.
 
 TapnBuy records the item and the app whose link was opened. It does not know which of two Instagram posts a customer saw, so the site never says "which post". The questions section says plainly what it can't trace.
