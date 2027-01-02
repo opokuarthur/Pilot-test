@@ -27,7 +27,7 @@ def make_item(store, name="Black Shirt", stock=2, **fields):
 
 
 def item_data(**changes):
-    return {"name": "Black Shirt", "price": "200", "cost": "117", "size": ["M", "L"], "stock": ["1", "2"], **changes}
+    return {"name": "Black Shirt", "category": "clothes", "price": "200", "cost": "117", "size": ["M", "L"], "stock": ["1", "2"], **changes}
 
 
 @override_settings(STORAGES=STORAGES)

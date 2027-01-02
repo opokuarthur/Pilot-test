@@ -1,5 +1,6 @@
 {% load static %}{% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
 {% for field in form.plain_fields %}{% include "includes/field.html" %}{% endfor %}
+{% include "stores/sells.html" %}
 <fieldset class="socials">
   <legend>How can customers pay you?</legend>
   <p class="mute small">Add your Mobile Money, and customers can pay before you deliver. We show it to them after they order. Without it, they can only pay cash.</p>

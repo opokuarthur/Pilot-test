@@ -15,18 +15,24 @@ from django.utils import timezone
 
 from accounts.limits import HOUR, allow
 from catalog.templatetags.money import cedis
+from catalog.kinds import size_words
 from config.sites import vendor_link
 
 # Stops someone from filling a vendor's inbox, and using up our emails, with fake orders.
 MAX_AN_HOUR = 20
 
 
+def _size(size):
+    """Nothing for an item without sizes."""
+    return [("Size", size)] if size_words(size) else []
+
+
 def new_order(order):
     lines = order.lines.all()
     if len(lines) == 1:
-        rows = [("Item", lines[0].name), ("Size", lines[0].size), ("How many", lines[0].quantity)]
+        rows = [("Item", lines[0].name), *_size(lines[0].size), ("How many", lines[0].quantity)]
     else:
-        rows = [(f"{line.name}, {line.size}", f"{line.quantity} x {cedis(line.price)}") for line in lines]
+        rows = [(", ".join(filter(None, [line.name, size_words(line.size)])), f"{line.quantity} x {cedis(line.price)}") for line in lines]
     _send_later(
         order.store,
         subject=f"New order: {order.title}, {cedis(order.total)}",
@@ -48,7 +54,7 @@ def new_request(offer):
         title="Someone asked for a better price",
         rows=[
             ("Item", offer.item.name),
-            ("Size", offer.item_size.size),
+            *_size(offer.item_size.size),
             ("Your price", cedis(offer.item.price)),
             ("They asked for", cedis(offer.asked)),
         ],

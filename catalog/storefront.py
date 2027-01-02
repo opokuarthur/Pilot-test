@@ -18,6 +18,7 @@ from stores.forms import LookForm
 from stores.models import Store
 from stores.themes import THEMES
 
+from . import kinds
 from .models import Item, ItemSize, LinkTap, find_public_item
 from .shopfront import best_sellers, front_rows, price_steps
 from .sources import find_source, is_preview, is_robot, is_vendor, remember_vendor, try_on
@@ -25,9 +26,6 @@ from .templatetags.money import cedis
 
 # Someone who hasn't confirmed an email could be anyone, so we don't recommend their shop. Its own link still works.
 LISTED = Q(is_listed=True, owner__email_confirmed_at__isnull=False)
-
-USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
-
 
 # What the front page shows a seller. Every shop, number and order here is made up, and the page says so.
 SAMPLE_APPS = [
@@ -102,7 +100,7 @@ def market(request):
     found = found.select_related("store").prefetch_related("sizes").order_by(SORTS[sort][1], "-pk")
     context = {
         "page": Paginator(found, 24).get_page(request.GET.get("page")),
-        "categories": [each for each in Item.Category.choices if each[0] in used],
+        "categories": kinds.for_customers(Item.Category.choices, used),
         "category": category,
         "search": search,
         "sorts": [(key, label) for key, (label, _) in SORTS.items()],
@@ -143,7 +141,7 @@ def _draw_shop(request, store, new_cover=False):
     under = int(under) if under.isascii() and under.isdigit() and len(under) < 7 else 0
     sort = sort if sort in SORTS else "new"
     used = set(visible.order_by().values_list("category", flat=True).distinct())
-    categories = [each for each in Item.Category.choices if each[0] in used]
+    categories = kinds.for_customers(Item.Category.choices, used, store.sells_other)
     category = category if category in used else ""
     found = on_sale if sale else visible
     if search:
@@ -157,9 +155,10 @@ def _draw_shop(request, store, new_cover=False):
     found = found.order_by(SORTS[sort][1], "-pk")
 
     in_stock = ItemSize.objects.filter(item__store=store, item__is_published=True, stock__gt=0)
+    if category:
+        in_stock = in_stock.filter(item__category=category)  # Shoe sizes mean nothing next to perfume.
     sizes = in_stock.exclude(size=ItemSize.ONE_SIZE).order_by("size").values_list("size", flat=True).distinct()
-    # S, M, L first in their usual order, then anything else, such as shoe sizes.
-    sizes = sorted(sizes, key=lambda size: USUAL_SIZES.index(size) if size in USUAL_SIZES else len(USUAL_SIZES))
+    sizes = kinds.in_order(sizes)
     page = Paginator(found, 24).get_page(request.GET.get("page"))
     filtered = bool(search or size or sale or category or under or sort != "new")
     is_front = not filtered and page.number == 1
@@ -177,7 +176,7 @@ def _draw_shop(request, store, new_cover=False):
         "show_cover": bool(opening) and is_front,
         # Thrift shops have one of everything. Saying so once is better than a badge on every photo.
         "one_offs": _mostly_one_offs(page.object_list),
-        "sizes": sizes[:12],
+        "sizes": sizes[:40],
         "categories": categories,
         "category": category,
         "rating": rating(store.reviews),

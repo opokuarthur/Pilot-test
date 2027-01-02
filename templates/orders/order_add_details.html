@@ -12,7 +12,7 @@
       {% csrf_token %}{{ form.form_key }}
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
       {% if item %}
-        <fieldset><legend>Which size?</legend>
+        <fieldset><legend>{% if form.size|length > 1 %}Which one?{% else %}Left now{% endif %}</legend>
           <div class="sizes">{% for choice in form.size %}<label>{{ choice.tag }}<span class="size">{{ choice.choice_label }}</span></label>{% endfor %}</div>
           {{ form.size.errors }}</fieldset>
       {% endif %}

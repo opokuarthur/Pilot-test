@@ -68,7 +68,7 @@
   if (draft) {
     for (const [name, value] of draft.values) {
       for (const box of form.querySelectorAll(`[name="${name}"]`)) {
-        if (box.type === "radio" || (box.type === "checkbox" && name === "most_active")) box.checked = box.checked || box.value === value;
+        if (box.type === "radio" || (box.type === "checkbox" && (name === "most_active" || name === "sells"))) box.checked = box.checked || box.value === value;
         else if (box.type === "checkbox") box.checked = value !== null;
         else box.value = value;
       }

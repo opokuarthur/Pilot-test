@@ -527,7 +527,10 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .chips, .stocks, .other { display: flex; flex-wrap: wrap; gap: var(--s2); margin-bottom: var(--s3); }
 .chips button { min-width: 52px; min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--edge); border-radius: var(--r1); background: var(--white); color: inherit; font: var(--t-label); cursor: pointer; }
 .chips [aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--white); }
-.stock { width: 92px; font-size: .875rem; overflow-wrap: anywhere; }
+.size-kinds { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin-bottom: var(--s3); }
+.size-kinds button { min-height: 44px; padding: 0; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--mute); font: var(--t-label); cursor: pointer; }
+.size-kinds [aria-pressed="true"] { border-color: var(--ink); color: var(--ink); }
+.stock { width: 104px; font-size: .875rem; overflow-wrap: anywhere; }
 .stock input { font-size: 1rem; }
 .other input { width: 110px; }
 .restock { max-width: 560px; }
@@ -693,7 +696,7 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .join-form legend .mute { font: var(--t-small); }
 .join-form > :last-child { margin: var(--s4) 0 0; }
 /* Shows once "Something else" is ticked. A browser too old for :has always shows it. */
-@supports selector(:has(a)) { .join-form:not(:has([name="sells"][value="other"]:checked)) .if-other { display: none; } }
+@supports selector(:has(a)) { form:not(:has([name="sells"][value="other"]:checked)) .if-other { display: none; } }
 .trap { position: absolute; left: -9999px; }
 .tour { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s5); margin: var(--s6) 0 var(--s4); padding: 0; list-style: none; }
 .tour img { display: block; width: 100%; height: auto; margin-bottom: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); }

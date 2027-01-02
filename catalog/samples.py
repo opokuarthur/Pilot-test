@@ -119,9 +119,7 @@ def _build(theme):
 
 def _item(theme, row, days):
     photo, name, price, old_price, sizes, sold_out = row
-    category = "shoes" if sizes == SHOES else "men" if theme == "osu" else "women"
-    if theme == "adum":  # A shoe shop, so what matters is who the shoes are for.
-        category = "men" if sizes == SHOES else "women"
+    category = "shoes" if theme == "adum" or sizes == SHOES else "clothes"
     sizes = Rows(SimpleNamespace(pk=size, size=size, stock=0 if size in sold_out.split() else 4) for size in sizes.split())
     return SimpleNamespace(
         slug=photo,

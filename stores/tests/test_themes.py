@@ -77,7 +77,7 @@ class ChooseThemeTests(CatalogTestCase):
         self.assertRedirects(self.client.get("/themes/adum/use/"), "/signup/")
         password = "a-long-pass-93"
         self.client.post("/signup/", {"email": "new@example.com", "password1": password, "password2": password})
-        self.client.post("/dashboard/new-store/", {"name": "New Shop", "whatsapp": "0245550199"})
+        self.client.post("/dashboard/new-store/", {"name": "New Shop", "sells": "clothes", "whatsapp": "0245550199"})
 
         owner = get_user_model().objects.get(email="new@example.com")
         self.assertEqual(Store.objects.get(owner=owner).theme, "adum")

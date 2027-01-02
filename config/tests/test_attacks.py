@@ -67,7 +67,7 @@ class OtherShopTests(OrderTestCase):
         # Everything a page might act on, all at once.
         self.data = {
             "status": "confirmed", "paid": "yes", "action": "accept", "amount": "150", "line": self.line.pk, "was": 0,
-            "quantity": 1, "can_resell": "yes", "reason": "size", "name": "Hacked", "fee": 1, "price": 1, "cost": 1,
+            "quantity": 1, "can_resell": "yes", "reason": "size", "name": "Hacked", "category": "bags", "sells": "bags", "fee": 1, "price": 1, "cost": 1,
             "size": "One size", "stock": 1, "form_key": uuid.uuid4(), "store": self.theirs.pk, "owner": self.theirs.owner_id,
         }  # fmt: skip
 
@@ -99,7 +99,7 @@ class OtherShopTests(OrderTestCase):
 
     def test_adding_things_puts_them_in_your_own_shop(self):
         self.client.post(reverse("zone_add"), {"name": "Osu", "fee": 5, "store": self.theirs.pk})
-        photo = {"photo": make_photo(), "name": "Mine", "price": 5, "cost": 1, "size": "S", "stock": 1}
+        photo = {"photo": make_photo(), "name": "Mine", "category": "bags", "price": 5, "cost": 1, "size": "S", "stock": 1}
         self.client.post(reverse("item_add"), {**photo, "store": self.theirs.pk})
         self.assertEqual(DeliveryZone.objects.get(name="Osu").store, self.store)
         self.assertEqual(Item.objects.get(name="Mine").store, self.store)
@@ -225,7 +225,7 @@ class SameMomentTests(TransactionTestCase):
         user = get_user_model().objects.create_user("esi@example.com", "a-long-password")
         self.client.force_login(user)
         with mock.patch("stores.models.make_slug", side_effect=["ama-fashion", "ama-fashion-2"]):
-            page = self.client.post(reverse("store_create"), {"name": "Ama Fashion", "whatsapp": "0555550142"})
+            page = self.client.post(reverse("store_create"), {"name": "Ama Fashion", "sells": "clothes", "whatsapp": "0555550142"})
         self.assertRedirects(page, reverse("dashboard"))
         self.assertEqual(user.store.slug, "ama-fashion-2")
 
@@ -239,6 +239,6 @@ class SameMomentTests(TransactionTestCase):
             return check(form)
 
         with mock.patch.object(StoreCreateForm, "is_valid", first_tap_finishes_now):
-            page = self.client.post(reverse("store_create"), {"name": "Esi Wear", "whatsapp": "0555550142"})
+            page = self.client.post(reverse("store_create"), {"name": "Esi Wear", "sells": "clothes", "whatsapp": "0555550142"})
         self.assertRedirects(page, reverse("dashboard"))
         self.assertEqual(Store.objects.count(), 1)

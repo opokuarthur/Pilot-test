@@ -1,5 +1,5 @@
 {% extends "stores/base.html" %}
-{% load money phone %}
+{% load money phone sizes %}
 
 {% block title %}Price requests{% endblock %}
 
@@ -8,7 +8,7 @@
   <p class="mute">When you accept, the price changes for that customer only, and lasts 24 hours.</p>
   {% for offer in waiting %}
     <section class="box offer">
-      <div class="mini"><img src="{{ offer.item.photo.url }}" alt=""><span><b>{{ offer.item.name }}</b>{% if offer.item_size.size != "One size" %}, size {{ offer.item_size.size }}{% endif %}<br>{{ offer.name }}, {{ offer.phone|local_phone }}<br><span class="mute">{{ offer.created_at|timesince }} ago, {{ offer.item_size.stock }} left</span></span></div>
+      <div class="mini"><img src="{{ offer.item.photo.url }}" alt=""><span><b>{{ offer.item.name }}</b>{% with words=offer.item_size.size|size_words %}{% if words %}, {{ words }}{% endif %}{% endwith %}<br>{{ offer.name }}, {{ offer.phone|local_phone }}<br><span class="mute">{{ offer.created_at|timesince }} ago, {{ offer.item_size.stock }} left</span></span></div>
       <p class="ask-price">{{ offer.asked|cedis }} <s class="mute">{{ offer.item.price|cedis }}</s></p>
       {% if offer.gain < 0 %}<p class="loss">You would lose {{ offer.loss|cedis }}</p>{% else %}<p class="gain">You would still make {{ offer.gain|cedis }}</p>{% endif %}
       {% if offer.note %}<blockquote>“{{ offer.note }}”</blockquote>{% endif %}

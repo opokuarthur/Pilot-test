@@ -67,10 +67,10 @@ class ShopFrontTests(CatalogTestCase):
 
     def test_tiles_lead_to_what_they_say(self):
         items = self.fill()
-        Item.objects.filter(pk__in=[item.pk for item in items[:6]]).update(category="women")
+        Item.objects.filter(pk__in=[item.pk for item in items[:6]]).update(category="clothes")
         Item.objects.filter(pk__in=[item.pk for item in items[6:]]).update(category="shoes")
         tiles = self.rows()["tiles"]
-        self.assertEqual([tile["label"] for tile in tiles], ["Women", "Shoes", "GH₵150 and under"])
+        self.assertEqual([tile["label"] for tile in tiles], ["Clothes", "Shoes", "GH₵150 and under"])
         for tile in tiles:
             page = self.client.get(self.store.get_absolute_url() + tile["link"])
             self.assertEqual(page.context["page"].paginator.count, tile["count"])

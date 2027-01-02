@@ -7,7 +7,7 @@
   <div class="line top-line"><h1>{% if saved %}Edit item{% else %}Post an item{% endif %}</h1>
     {% if saved %}<a class="btn second" href="{% url 'item_share' saved.pk %}">Share</a>{% endif %}</div>
   {% if saved.taken_down %}<p class="notice warning">We took this item down because of our rules for sellers, so customers can't see it. <a href="{% url 'contact' %}">Contact us</a></p>{% endif %}
-  <form method="post" enctype="multipart/form-data" class="postform" data-loading="{% if saved %}Saving your item{% else %}Posting your item{% endif %}" id="item-form">
+  <form method="post" enctype="multipart/form-data" class="postform" data-loading="{% if saved %}Saving your item{% else %}Posting your item{% endif %}" id="item-form"{% if saved %} data-saved{% endif %}>
     {% csrf_token %}
     <div>
       <label class="drop">
@@ -21,25 +21,25 @@
     </div>
     <div>
       {% if form.non_field_errors %}<div class="alert" role="alert">{{ form.non_field_errors }}</div>{% endif %}
-      {% include "includes/field.html" with field=form.name %}
       {% include "includes/field.html" with field=form.category %}
+      {% include "includes/field.html" with field=form.name %}
       <div class="pair">{% include "includes/field.html" with field=form.price %}{% include "includes/field.html" with field=form.cost %}</div>
       <p id="gain" class="gain" role="status"></p>
 
       <fieldset>
-        <legend>Sizes and how many you have</legend>
-        <p class="mute">{% if saved %}Has new stock come in? <a href="{% url 'item_restock' saved.pk %}">Add it here</a> and we do the adding.{% else %}Tap the sizes you have. No sizes? Just enter how many.{% endif %}</p>
-        <div class="chips" id="chips">
-          <button type="button" data-size="S">S</button><button type="button" data-size="M">M</button><button type="button" data-size="L">L</button><button type="button" data-size="XL">XL</button><button type="button" data-size="XXL">XXL</button>
-          <button type="button" id="other-size">Other size</button>
-        </div>
-        <div class="other" id="other" hidden><input id="other-name" maxlength="20" placeholder="42" aria-label="Other size"><button type="button" class="btn second" id="other-add">Add size</button></div>
+        <legend>How many do you have?</legend>
+        {% if saved %}<p class="mute">Has new stock come in? <a href="{% url 'item_restock' saved.pk %}">Add it here</a> and we do the adding.</p>{% endif %}
+        <p class="mute" id="size-hint" aria-live="polite">Enter how many you have.</p>
+        <div class="size-kinds" id="size-kinds" role="group" aria-label="Kind of size" hidden></div>
+        <div class="chips" id="chips" hidden><button type="button" id="other-size">Type my own</button></div>
+        <div class="other" id="other" hidden><input id="other-name" maxlength="20" aria-label="Your own size"><button type="button" class="btn second" id="other-add">Add</button></div>
         <div class="stocks" id="stocks">
           {% for size, stock, was in form.size_rows %}
             <label class="stock"><span>{{ size }}</span><input type="hidden" name="size" value="{{ size }}"><input type="hidden" name="was" value="{{ was }}"><input type="number" name="stock" value="{{ stock }}" min="0" max="9999" inputmode="numeric" required></label>
           {% endfor %}
         </div>
         <template id="stock-row"><label class="stock"><span></span><input type="hidden" name="size"><input type="hidden" name="was"><input type="number" name="stock" value="1" min="0" max="9999" inputmode="numeric" required></label></template>
+        <p class="mute small" id="one-price" hidden>Every size you tap sells at the same price. If a bigger one costs more, post it as its own item.</p>
       </fieldset>
 
       <label class="check">{{ form.can_bargain }} <span>Customers can ask for a better price<br><span class="mute">They send you a price, and you decide.</span></span></label>
@@ -54,5 +54,6 @@
     </div>
   </form>
   {% if saved %}<p class="after"><a class="btn danger" href="{% url 'item_delete' saved.pk %}">Delete this item</a></p>{% endif %}
+  {{ kinds|json_script:"kinds" }}
   <script src="{% static 'js/item-form.js' %}"></script>
 {% endblock %}

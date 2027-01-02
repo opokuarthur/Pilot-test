@@ -7,6 +7,7 @@ from django.db import transaction
 
 from accounts.limits import allow_photo
 
+from . import kinds
 from .models import Item, ItemSize
 from .photos import prepare_photo
 from .services import MOST_STOCK
@@ -43,11 +44,19 @@ class ItemForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.old_photo = self.instance.photo.name if self.instance.pk else ""
-        self.fields["category"].choices = [("", "Choose one"), *Item.Category.choices]
-        self.fields["category"].help_text = "Helps customers find it."
+        store = self.instance.store
+        names = [(key, kinds.capital(store.sells_other) or name if key == kinds.OTHER else name) for key, name in Item.Category.choices]
+        theirs = [each for each in names if each[0] in store.kinds]
+        rest = [each for each in names if each[0] not in store.kinds]
+        groups = [("What you sell", theirs), ("Everything else", rest)] if theirs and rest else names
+        self.fields["category"].choices = [("", "Choose one"), *groups]
+        self.fields["category"].required = True  # It decides which sizes we offer.
+        self.fields["category"].error_messages["required"] = "Choose what kind of item it is."
         if not self.instance.pk:
             del self.fields["is_published"]  # A new item is always visible.
-            self.initial["category"] = self.instance.store.sells
+            # Sellers often post several of a kind in a row, so the last one is the best guess.
+            last = store.items.values_list("category", flat=True).first()
+            self.initial["category"] = store.kinds[0] if len(store.kinds) == 1 else last or ""
         elif self.instance.taken_down:
             del self.fields["is_published"]
 
@@ -82,7 +91,7 @@ class ItemForm(forms.ModelForm):
             if size.lower() in seen:
                 raise forms.ValidationError(f"You added size {size} twice.")
             if not (stock.isascii() and stock.isdigit() and int(stock[:6]) <= 9999 and len(stock) <= 6):
-                raise forms.ValidationError(f"Enter how many you have in {size}, from 0 to 9999.")
+                raise forms.ValidationError(f"Enter how many you have{kinds.of_size(size)}, from 0 to 9999.")
             seen.add(size.lower())
             was = int(was) if was.isascii() and was.isdigit() and len(was) <= 6 else None
             sizes.append((size, int(stock), was))
@@ -94,13 +103,14 @@ class ItemForm(forms.ModelForm):
     def save(self):
         item = super().save()
         existing = {row.size.lower(): row for row in item.sizes.select_for_update().order_by("pk")}
-        for position, (size, stock, was) in enumerate(self.sizes):
+        order = kinds.in_order([size for size, _, _ in self.sizes])
+        for size, stock, was in self.sizes:
             row = existing.pop(size.lower(), None) or ItemSize(item=item)
             if row.pk and was is not None:
                 # Someone may have ordered while the vendor had this page open. So we
                 # apply the vendor's change to today's stock, and don't overwrite it.
                 stock = max(0, row.stock + stock - was)
-            row.size, row.stock, row.position = size, stock, position
+            row.size, row.stock, row.position = size, stock, order.index(size)
             row.save()
         for removed in existing.values():
             removed.delete()

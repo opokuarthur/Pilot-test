@@ -1,4 +1,5 @@
 import uuid
+from catalog.kinds import size_words
 from datetime import timedelta
 
 from django import forms
@@ -87,7 +88,7 @@ class AddOrderForm(forms.Form):
         self.initial["price"] = item.price
         sizes = item.sizes.all()
         self.fields["size"].queryset = sizes
-        self.fields["size"].label_from_instance = lambda size: f"{size.size} ({size.stock} left)"
+        self.fields["size"].label_from_instance = lambda size: f"{size.size} ({size.stock} left)" if size_words(size.size) else f"{size.stock} left"
         if len(sizes) == 1:
             self.initial["size"] = sizes[0].pk
 

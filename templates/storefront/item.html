@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load money static %}
+{% load money static sizes %}
 
 {% block title %}{{ item.name }}, {{ store.name }}{% endblock %}
 {% block head %}<meta property="og:title" content="{{ item.name }}, {{ item.price|cedis }}">
@@ -30,8 +30,8 @@
               {% if sizes.0.stock <= 2 %}<p class="now">Only {{ sizes.0.stock }} left</p>{% endif %}
             {% else %}
               <fieldset>
-                <legend>Choose your size</legend>
-                <p class="miss" id="miss" role="alert" hidden>Choose a size first</p>
+                <legend>{{ item.category|size_ask }}</legend>
+                <p class="miss" id="miss" role="alert" hidden>Choose one first</p>
                 <div class="sizes">
                   {% for size in sizes %}
                     <label {% if not size.stock %}class="gone"{% endif %}><input type="radio" name="size" value="{{ size.pk }}" required {% if not size.stock %}disabled{% endif %}><span class="size">{{ size.size }}{% if not size.stock %}<span class="sr"> sold out</span>{% elif size.stock <= 2 %}<small>{{ size.stock }} left</small>{% endif %}</span></label>

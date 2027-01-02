@@ -15,7 +15,7 @@ class SetupTests(TestCase):
         self.client.force_login(self.user)
 
     def create(self, **changes):
-        return self.client.post(reverse("store_create"), {"name": "Kofi Wear", "whatsapp": "0555550143", **changes})
+        return self.client.post(reverse("store_create"), {"name": "Kofi Wear", "sells": ["shoes"], "whatsapp": "0555550143", **changes})
 
     def check(self, **data):
         return self.client.post(reverse("store_check"), data)
@@ -28,6 +28,24 @@ class SetupTests(TestCase):
         self.assertEqual((store.sells, store.tagline, store.look), ("shoes", "Clean trainers", "adum"))
         self.assertTrue(store.logo and store.is_listed and store.email_alerts)
         self.assertContains(self.client.get(reverse("item_add")), '<option value="shoes" selected>')
+
+    def test_several_kinds_and_something_else(self):
+        self.assertContains(self.create(sells=[]), "Choose at least one")
+        self.assertContains(self.create(sells=["women"]), "not one of the available choices")
+        self.assertContains(self.create(sells=["perfume", "other"]), "Tell us what you sell")
+        self.assertFalse(Store.objects.exists())
+
+        self.create(sells=["perfume", "other"], sells_other="candles")
+        store = Store.objects.get()
+        self.assertEqual((store.kinds, store.sells_other, store.look), (["perfume", "other"], "candles", "labone"))
+        form = self.client.get(reverse("item_add"))
+        self.assertContains(form, '<optgroup label="What you sell">')
+        self.assertContains(form, '<option value="other">Candles</option>')
+
+        # Changed later, on the Store page. What they typed goes when they untick it.
+        self.client.post(reverse("store_edit"), {"name": "Kofi Wear", "whatsapp": "0555550143", "sells": ["bags"], "sells_other": "candles"})
+        store.refresh_from_db()
+        self.assertEqual((store.kinds, store.sells_other), (["bags"], ""))
 
     def test_a_chosen_theme_beats_the_suggested_one(self):
         self.client.get(reverse("theme_use", args=["osu"]))

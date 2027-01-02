@@ -46,13 +46,19 @@ form.price.addEventListener("input", showGain);
 form.cost.addEventListener("input", showGain);
 showGain();
 
-// Sizes: each one is a row with its own stock.
+// Sizes: each one is a row with its own stock. Which ones we offer depends on what the item is (catalog/kinds.py).
+const KINDS = JSON.parse(document.querySelector("#kinds").textContent);
 const stocks = document.querySelector("#stocks");
 const chips = document.querySelector("#chips");
+const sizeKinds = document.querySelector("#size-kinds");
+const category = form.elements.category;
 const ONE_SIZE = "One size";
+const same = (a, b) => a.toLowerCase() === b.toLowerCase();
 const rows = () => [...stocks.querySelectorAll(".stock")];
 const sizeOf = (row) => row.querySelector("[name=size]").value;
-const findRow = (size) => rows().find((row) => sizeOf(row).toLowerCase() === size.toLowerCase());
+const findRow = (size) => rows().find((row) => same(sizeOf(row), size));
+const buttons = () => [...chips.querySelectorAll("[data-size]")];
+let kind, group = 0;
 
 function addRow(size) {
   const row = document.querySelector("#stock-row").content.firstElementChild.cloneNode(true);
@@ -70,23 +76,66 @@ function toggle(size) {
   if (!rows().length) addRow(ONE_SIZE);
   showSizes();
 }
+function addButton(size, its) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.size = button.textContent = size;
+  if (its !== undefined) button.dataset.group = its;
+  chips.insertBefore(button, document.querySelector("#other-size"));
+}
 function showSizes() {
   // Any size the vendor typed gets its own button, so it can be removed too.
   for (const size of rows().map(sizeOf)) {
-    if (size !== ONE_SIZE && ![...chips.children].some((c) => c.dataset.size?.toLowerCase() === size.toLowerCase())) {
-      const chip = document.createElement("button");
-      chip.type = "button";
-      chip.dataset.size = chip.textContent = size;
-      chips.insertBefore(chip, document.querySelector("#other-size"));
-    }
+    if (size !== ONE_SIZE && !buttons().some((button) => same(button.dataset.size, size))) addButton(size);
   }
-  for (const chip of chips.querySelectorAll("[data-size]")) chip.setAttribute("aria-pressed", Boolean(findRow(chip.dataset.size)));
-  // Keep the boxes in the same order as the buttons.
-  for (const chip of chips.querySelectorAll("[data-size]")) {
-    const row = findRow(chip.dataset.size);
-    if (row) stocks.append(row);
+  for (const button of buttons()) {
+    const row = findRow(button.dataset.size);
+    button.setAttribute("aria-pressed", Boolean(row));
+    // One group shows at a time, and whatever they've already picked.
+    button.hidden = !row && "group" in button.dataset && Number(button.dataset.group) !== group;
+    if (row) stocks.append(row); // Keeps the boxes in the same order as the buttons.
   }
+  for (const button of sizeKinds.children) button.setAttribute("aria-pressed", Number(button.dataset.group) === group);
+  const plain = findRow(ONE_SIZE);
+  if (plain) plain.querySelector("span").textContent = kind?.one || "How many";
+  document.querySelector("#one-price").hidden = !(kind?.split && rows().length > 1);
 }
+function setKind() {
+  const old = kind;
+  kind = KINDS[category.value];
+  const offered = (each) => each ? each.sizes.flatMap(([, sizes]) => sizes) : [];
+  // They changed their mind, so a perfume doesn't keep the M and L of a dress. What's saved already stays.
+  if (old && !("saved" in form.dataset)) {
+    for (const row of rows()) {
+      const size = sizeOf(row);
+      if (offered(old).includes(size) && !offered(kind).includes(size)) row.remove();
+    }
+    if (!rows().length) addRow(ONE_SIZE);
+  }
+  for (const button of buttons()) button.remove();
+  sizeKinds.replaceChildren();
+  kind?.sizes.forEach(([name, sizes], number) => {
+    for (const size of sizes) addButton(size, number);
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: name });
+    button.dataset.group = number;
+    sizeKinds.append(button);
+  });
+  const picked = rows().map(sizeOf);
+  group = Math.max(0, kind ? kind.sizes.findIndex(([, sizes]) => sizes.some((size) => picked.includes(size))) : 0);
+  chips.hidden = !kind;
+  sizeKinds.hidden = !kind || kind.sizes.length < 2;
+  document.querySelector("#other").hidden = true;
+  document.querySelector("#size-hint").textContent = kind ? kind.hint : "First choose what kind of item it is, and we'll show its sizes.";
+  form.elements.name.placeholder = kind?.example || "Black shirt";
+  form.elements.description.placeholder = kind?.about || "";
+  showSizes();
+}
+category.addEventListener("change", setKind);
+sizeKinds.addEventListener("click", ({ target }) => {
+  if (!target.dataset.group) return;
+  group = Number(target.dataset.group);
+  showSizes();
+});
 chips.addEventListener("click", (event) => {
   if (event.target.dataset.size) toggle(event.target.dataset.size);
   if (event.target.id === "other-size") {
@@ -99,6 +148,7 @@ function addOther() {
   const size = input.value.trim();
   if (size && !findRow(size)) toggle(size);
   input.value = "";
+  input.focus();
 }
 document.querySelector("#other-add").addEventListener("click", addOther);
 document.querySelector("#other-name").addEventListener("keydown", (event) => {
@@ -107,7 +157,7 @@ document.querySelector("#other-name").addEventListener("keydown", (event) => {
     addOther();
   }
 });
-showSizes();
+setKind();
 
 // Stop a double tap from posting the same item twice.
 form.addEventListener("submit", () => {

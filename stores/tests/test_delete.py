@@ -67,5 +67,5 @@ class DeleteShopTests(OrderTestCase):
 
     def test_the_owner_can_open_another_shop(self):
         self.client.post(self.url, {"typed": self.store.name, "password": PASSWORD})
-        self.client.post("/dashboard/new-store/", {"name": "New Name", "whatsapp": "0555550142"})
+        self.client.post("/dashboard/new-store/", {"name": "New Name", "sells": "clothes", "whatsapp": "0555550142"})
         self.assertEqual(Store.objects.get().slug, "new-name")

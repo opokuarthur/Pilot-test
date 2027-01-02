@@ -70,7 +70,7 @@ class BasketTests(OrderTestCase):
         self.assertEqual((self.stocks(), self.rows()), ((1, 1), []))
         (email,) = mail.outbox
         self.assertEqual(email.subject, "New order: Black Shirt and 1 more, GH₵800")
-        self.assertIn("Tan Loafer, L: 2 x GH₵300", email.body)
+        self.assertIn("Tan Loafer, Size L: 2 x GH₵300", email.body)
 
         for url in [reverse("orders"), reverse("dashboard")]:
             self.assertContains(self.client.get(url), "Black Shirt and 1 more")

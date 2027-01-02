@@ -1,12 +1,12 @@
 {% extends "storefront/base.html" %}
-{% load money static %}
+{% load money static sizes %}
 
 {% block title %}Your price request{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% if offer.status == "waiting" %}<meta http-equiv="refresh" content="60">{% endif %}{% endblock %}
 
 {% block content %}
   <main class="page narrow">
-    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{{ item.price|cedis }}</span></div>
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ size.size|size_words:", " }}{{ item.price|cedis }}</span></div>
     <div class="after">
     {% if offer.status == "ordered" %}
       <h1>You've ordered this</h1>

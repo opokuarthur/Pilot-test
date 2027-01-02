@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load money %}
+{% load money sizes %}
 
 {% block title %}Your basket, {{ store.name }}{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
@@ -12,7 +12,7 @@
       <section class="box"><ul class="rows">
         {% for row in rows %}
           <li class="in-basket">
-            <a class="mini" href="{{ row.item.get_absolute_url }}"><img src="{{ row.item.photo.url }}" alt=""><span><b>{{ row.item.name }}</b><br><span class="mute">{% if row.size.size != "One size" %}Size {{ row.size.size }}, {% endif %}{{ row.item.price|cedis }}</span>{% if not row.quantity %}<br><span class="now">Sold out</span>{% elif row.fewer %}<br><span class="now">Only {{ row.quantity }} left</span>{% endif %}</span></a>
+            <a class="mini" href="{{ row.item.get_absolute_url }}"><img src="{{ row.item.photo.url }}" alt=""><span><b>{{ row.item.name }}</b><br><span class="mute">{{ row.size.size|size_words:", " }}{{ row.item.price|cedis }}</span>{% if not row.quantity %}<br><span class="now">Sold out</span>{% elif row.fewer %}<br><span class="now">Only {{ row.quantity }} left</span>{% endif %}</span></a>
             <form method="post">{% csrf_token %}<input type="hidden" name="size" value="{{ row.size.pk }}">
               {% if row.quantity %}
                 <button class="btn second" name="quantity" value="{{ row.quantity|add:"-1" }}" aria-label="{% if row.quantity == 1 %}Remove{% else %}One less{% endif %}, {{ row.item.name }}">{% if row.quantity == 1 %}Remove{% else %}−{% endif %}</button>

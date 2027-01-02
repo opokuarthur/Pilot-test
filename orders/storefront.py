@@ -7,6 +7,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
 from accounts.limits import visitor_ip
+from catalog.kinds import size_words
 from catalog.models import clean_app, find_public_item, find_size
 from catalog.sources import is_vendor
 from catalog.templatetags.money import cedis
@@ -177,7 +178,9 @@ def _find(token):
 def _track(request, order, form=None):
     remember(request, order)
     link = request.build_absolute_uri(order.get_absolute_url())
-    lines = ", ".join(f"{line.quantity} x {line.name} ({line.size})" for line in order.lines.all())
+    lines = ", ".join(
+        f"{line.quantity} x {line.name}" + (f" ({line.size})" if size_words(line.size) else "") for line in order.lines.all()
+    )
     message = f"Hello {order.store.name}, I just ordered {lines}. Order {order.number}, {cedis(order.total)}.\n{link}"
     if order.claim == Order.Claim.SENT and not order.is_paid:
         message = (

@@ -74,7 +74,7 @@ class SocialsTests(TestCase):
         self.client.force_login(make_store("Other", email="new@example.com").owner)
         Store.objects.filter(owner__email="new@example.com").delete()
         self.client.post(reverse("store_create"), {
-            "name": "Kofi Wear", "whatsapp": "0555550143", "tiktok": "tiktok.com/@kofi", "most_active": ["tiktok", "whatsapp"],
+            "name": "Kofi Wear", "sells": "shoes", "whatsapp": "0555550143", "tiktok": "tiktok.com/@kofi", "most_active": ["tiktok", "whatsapp"],
         })  # fmt: skip
 
         store = Store.objects.get(name="Kofi Wear")

@@ -11,6 +11,8 @@ from django.utils.text import slugify
 
 from stores.models import Store
 
+from . import kinds
+
 
 def photo_path(item, filename):
     """A random name, so nobody can guess photo addresses or see the original file name."""
@@ -31,21 +33,27 @@ class Item(models.Model):
     """One photo a vendor posts. A black shirt and a white shirt are two items."""
 
     class Category(models.TextChoices):
-        WOMEN = "women", "Women"
-        MEN = "men", "Men"
-        KIDS = "kids", "Kids"
+        """What it is, not who it's for, because that decides which sizes it can have. See kinds.py."""
+
+        CLOTHES = "clothes", "Clothes"
         SHOES = "shoes", "Shoes"
+        THRIFT = "thrift", "Thrift"
         BAGS = "bags", "Bags"
         ACCESSORIES = "accessories", "Accessories"
-        BEAUTY = "beauty", "Beauty"
-        OTHER = "other", "More"
+        PERFUME = "perfume", "Perfume"
+        BEAUTY = "beauty", "Beauty and skincare"
+        HAIR = "hair", "Hair and wigs"
+        PHONES = "phones", "Phones and gadgets"
+        HOME = "home", "Home and kitchen"
+        FOOD = "food", "Food and drinks"
+        OTHER = "other", "Something else"
 
     store = models.ForeignKey(Store, on_delete=models.CASCADE, related_name="items")
     name = models.CharField("what is it?", max_length=80)
     # Set once, like the shop's address, so shared links keep working.
     slug = models.SlugField(max_length=90, editable=False)
     photo = models.ImageField(upload_to=photo_path)
-    category = models.CharField("where does it belong?", max_length=12, choices=Category, blank=True, db_default="")
+    category = models.CharField("what kind of item is it?", max_length=12, choices=Category, blank=True, db_default="")
     price = models.DecimalField(
         "selling price (GH₵)", max_digits=8, decimal_places=2, validators=[MinValueValidator(1)]
     )
@@ -110,7 +118,7 @@ class Item(models.Model):
 class ItemSize(models.Model):
     """How many are left in one size. An item without sizes has a single "One size"."""
 
-    ONE_SIZE = "One size"
+    ONE_SIZE = kinds.ONE_SIZE
 
     item = models.ForeignKey(Item, on_delete=models.CASCADE, related_name="sizes")
     size = models.CharField(max_length=20)

@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load money %}
+{% load money sizes %}
 
 {% block title %}Ask for a better price{% endblock %}
 {% block head %}<meta name="robots" content="noindex">{% endblock %}
@@ -7,7 +7,7 @@
 {% block content %}
   <main class="page narrow">
     <p><a href="{{ item.get_absolute_url }}">Back to the item</a></p>
-    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{% if size.size != "One size" %}Size {{ size.size }}, {% endif %}{{ item.price|cedis }}</span></div>
+    <div class="mini"><img src="{{ item.photo.url }}" alt=""><span><b>{{ item.name }}</b><br>{{ size.size|size_words:", " }}{{ item.price|cedis }}</span></div>
     <h1 class="after">Ask for a better price</h1>
     <form method="post" data-loading="Sending your price request">
       {% csrf_token %}

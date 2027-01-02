@@ -69,14 +69,14 @@ class StoreSetupTests(TestCase):
     def test_new_store_belongs_to_the_person_logged_in(self):
         other = make_store()
         self.client.post(
-            reverse("store_create"), {"name": "Kofi Wear", "whatsapp": "0555550143", "owner": other.owner_id}
+            reverse("store_create"), {"name": "Kofi Wear", "sells": "shoes", "whatsapp": "0555550143", "owner": other.owner_id}
         )
 
         self.assertEqual(Store.objects.get(name="Kofi Wear").owner, self.user)
 
     def test_second_store_is_not_created(self):
         for name in ["First", "Second"]:
-            self.client.post(reverse("store_create"), {"name": name, "whatsapp": "0555550143"})
+            self.client.post(reverse("store_create"), {"name": name, "sells": "shoes", "whatsapp": "0555550143"})
 
         self.assertEqual(Store.objects.get(owner=self.user).name, "First")
 

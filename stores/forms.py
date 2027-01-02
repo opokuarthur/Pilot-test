@@ -7,6 +7,7 @@ from django.db import transaction
 
 from accounts.forms import PasswordField, check_password, password_help
 from accounts.limits import HOUR, allow, allow_photo
+from catalog.kinds import OTHER
 from catalog.models import Item
 from catalog.photos import prepare_photo
 
@@ -22,18 +23,33 @@ class DetailsForm(forms.ModelForm):
     """What the setup steps and the Store page share."""
 
     most_active = forms.MultipleChoiceField(choices=ACTIVE_CHOICES, required=False)
+    sells = forms.MultipleChoiceField(
+        choices=Item.Category.choices, widget=forms.CheckboxSelectMultiple, required=False,
+        error_messages={"required": "Choose at least one."},
+    )  # fmt: skip
 
     class Meta:
         model = Store
-        fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed"]
+        fields = ["name", "sells", "sells_other", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed"]
         widgets = {
             "whatsapp": forms.TextInput(attrs={"type": "tel", "autocomplete": "tel", "placeholder": "055 555 0142"}),
             "momo_number": forms.TextInput(attrs={"type": "tel"}),
+            "sells_other": forms.TextInput(attrs={"placeholder": "Such as candles or books"}),
         }
+        labels = {"sells_other": "What is it?"}
         help_texts = {
             "momo_only": "No cash on delivery. Customers send the money first, then you send the order.",
             "is_listed": "Anyone browsing TapnBuy can find you. Your orders, customers and numbers stay private.",
         }
+
+    def clean_sells(self):
+        return ",".join(self.cleaned_data["sells"])
+
+    def _clean_other(self, data):
+        if OTHER not in data.get("sells", "").split(","):
+            data["sells_other"] = ""  # They typed something, then changed their mind.
+        elif not data.get("sells_other") and "sells_other" not in self.errors:
+            self.add_error("sells_other", "Tell us what you sell.")
 
     def clean_whatsapp(self):
         number = self.cleaned_data["whatsapp"]
@@ -56,6 +72,7 @@ class DetailsForm(forms.ModelForm):
     def clean(self):
         data = super().clean()
         self._clean_momo(data)
+        self._clean_other(data)
         for app, (label, _, _) in SOCIALS.items():
             try:
                 data[app] = clean_handle(app, data[app]) if data.get(app) else ""
@@ -73,6 +90,7 @@ class DetailsForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.initial["sells"] = self.instance.kinds
         if not settings.EXPLORE:
             del self.fields["is_listed"]  # Nowhere to be listed. Their earlier answer stays saved.
         for app in SOCIALS:
@@ -90,7 +108,7 @@ class DetailsForm(forms.ModelForm):
 
     @property
     def plain_fields(self):
-        return [field for field in self if field.name not in ("whatsapp", "most_active", "password", *SOCIALS, *PAYMENT)]
+        return [field for field in self if field.name not in ("sells", "sells_other", "whatsapp", "most_active", "password", *SOCIALS, *PAYMENT)]
 
     @property
     def payment_fields(self):
@@ -114,7 +132,9 @@ class StoreForm(DetailsForm):
     )
 
     class Meta(DetailsForm.Meta):
-        fields = ["name", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "returns", "email_alerts", "is_listed"]
+        fields = [
+            "name", "sells", "sells_other", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "returns", "email_alerts", "is_listed",
+        ]  # fmt: skip
         widgets = {
             **DetailsForm.Meta.widgets,
             "returns": forms.Textarea(attrs={"rows": 3}),
@@ -153,20 +173,18 @@ class StoreForm(DetailsForm):
 class StoreCreateForm(DetailsForm):
     """
     Opening a shop, in four steps. It's one form: setup.js shows a step at a time, so a shop is never half made.
-    Only the name and one way to reach the seller are needed. The rest can wait.
+    Only the name, what they sell and one way to reach them are needed. The rest can wait.
     """
 
     STEPS = [
-        ["name", "sells", "tagline", "logo"],
+        ["name", "sells", "sells_other", "tagline", "logo"],
         ["whatsapp", *SOCIALS, "most_active"],
         PAYMENT,
         ["is_listed", "email_alerts"],
     ]
 
-    sells = forms.ChoiceField(choices=Item.Category.choices, widget=forms.RadioSelect, required=False)
-
     class Meta(DetailsForm.Meta):
-        fields = ["name", "sells", "tagline", "logo", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed", "email_alerts"]
+        fields = ["name", "sells", "sells_other", "tagline", "logo", *PAYMENT, "whatsapp", *SOCIALS, "most_active", "is_listed", "email_alerts"]
         widgets = {
             **DetailsForm.Meta.widgets,
             "tagline": forms.TextInput(attrs={"placeholder": "Everyday dresses, sent across Accra"}),
@@ -176,6 +194,10 @@ class StoreCreateForm(DetailsForm):
             "name": {"required": "Give your shop a name."},
             "logo": {"invalid_image": "We can't read this logo. Choose a JPG or PNG."},
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["sells"].required = True
 
     def clean_logo(self):
         logo = self.cleaned_data["logo"]

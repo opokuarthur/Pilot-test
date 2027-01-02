@@ -1,0 +1,6 @@
+<fieldset class="chips sells">
+  <legend>What do you sell? <span class="mute">Choose all that fit</span></legend>
+  <div>{% for box in form.sells %}<label>{{ box.tag }}<span>{{ box.choice_label }}</span></label>{% endfor %}</div>
+  <div data-errors="sells">{{ form.sells.errors }}</div>
+</fieldset>
+<div class="if-other">{% include "includes/field.html" with field=form.sells_other needed=True %}</div>

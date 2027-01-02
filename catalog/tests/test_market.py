@@ -15,10 +15,10 @@ class MarketTests(CatalogTestCase):
         self.client.logout()
         self.store.is_listed = True
         self.store.save()
-        self.dress = make_item(self.store, "Blue Dress", category="women", price=300)
+        self.dress = make_item(self.store, "Blue Dress", category="clothes", price=300)
         self.shoe = make_item(self.store, "Tan Loafer", category="shoes", price=100)
         self.hidden_store = make_store("Kofi Wear", "kofi@example.com")
-        make_item(self.hidden_store, "Private Jacket", category="men")
+        make_item(self.hidden_store, "Private Jacket", category="bags")
 
     def names(self, **query):
         return [item.name for item in self.client.get("/items/", query).context["page"]]
@@ -31,7 +31,7 @@ class MarketTests(CatalogTestCase):
         self.assertEqual(self.names(), ["Tan Loafer", "Blue Dress"])
         self.assertContains(page, "Ama Fashion")
         self.assertNotRegex(page.content.decode(), r"\b117\b")  # What it cost. Photo names may have these digits.
-        self.assertEqual([key for key, _ in page.context["categories"]], ["women", "shoes"])
+        self.assertEqual([key for key, _ in page.context["categories"]], ["clothes", "shoes"])
 
     def test_filter_search_and_sort(self):
         self.assertEqual(self.names(category="shoes"), ["Tan Loafer"])
@@ -39,7 +39,7 @@ class MarketTests(CatalogTestCase):
         self.assertEqual(self.names(q="dress"), ["Blue Dress"])
         self.assertEqual(self.names(q="ama fash", sort="high"), ["Blue Dress", "Tan Loafer"])
         self.assertEqual(self.names(q="jacket"), [])
-        self.assertContains(self.client.get("/items/?category=men"), "Nothing matches")
+        self.assertContains(self.client.get("/items/?category=bags"), "Nothing matches")
 
     def test_visits_are_credited_to_tapnbuy(self):
         self.assertContains(self.client.get("/items/"), "/ama-fashion/blue-dress/?from=market")
@@ -47,7 +47,7 @@ class MarketTests(CatalogTestCase):
         self.assertEqual(LinkTap.objects.get().app, "market")
 
     def test_a_shop_can_be_narrowed_by_category(self):
-        page = self.client.get("/ama-fashion/?category=women")
+        page = self.client.get("/ama-fashion/?category=clothes")
         self.assertContains(page, "Blue Dress")
         self.assertNotContains(page, "Tan Loafer")
         self.assertContains(page, '<option value="shoes"')

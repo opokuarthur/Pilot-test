@@ -24,11 +24,7 @@
         <p class="mute" id="address" aria-live="polite">Your shop's address is made from this name. It stays the same afterwards.</p>
         {{ form.name.errors }}
       </div>
-      <fieldset class="chips">
-        <legend>What do you sell most? <span class="mute">(optional)</span></legend>
-        <div>{% for choice in form.sells %}<label>{{ choice.tag }}<span>{{ choice.choice_label }}</span></label>{% endfor %}</div>
-        {{ form.sells.errors }}
-      </fieldset>
+      {% include "stores/sells.html" %}
       <div class="field">
         <label for="id_tagline">Describe your shop in one line <span class="mute">(optional)</span></label>
         {{ form.tagline }}

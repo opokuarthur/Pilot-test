@@ -9,6 +9,7 @@ from config.sites import customer_link
 from stores.access import vendor_page
 
 from .forms import ItemForm, RestockForm
+from .kinds import KINDS
 from .models import Item
 from .services import add_stock, delete_item, is_part_of_history
 from .sharing import bio_links, share_guides
@@ -44,7 +45,7 @@ def _item_form(request, item):
         return redirect("items")
     # On an error the form holds a rejected photo, so show the saved one.
     saved = None if is_new else request.store.items.get(pk=item.pk)
-    return render(request, "catalog/item_form.html", {"form": form, "saved": saved})
+    return render(request, "catalog/item_form.html", {"form": form, "saved": saved, "kinds": KINDS})
 
 
 @vendor_page

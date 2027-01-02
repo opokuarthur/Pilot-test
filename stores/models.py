@@ -65,8 +65,10 @@ class Store(models.Model):
     name = models.CharField("shop name", max_length=60)
     # Set once. Changing it would break every link the vendor has already shared.
     slug = models.SlugField("shop address", max_length=60, unique=True, editable=False)
-    # One of Item.Category, or empty. It picks their first look and fills in the category when they post.
-    sells = models.CharField("what do you sell most?", max_length=12, blank=True, db_default="")
+    # Some of Item.Category, with commas between. It picks their first look and the sizes we offer when they post.
+    sells = models.CharField("what do you sell?", max_length=160, blank=True, default="", db_default="")
+    # Only with "Something else": what it is, in their own words. Customers see it as a name for those items.
+    sells_other = models.CharField("what else do you sell?", max_length=40, blank=True, default="", db_default="")
     tagline = models.CharField("one line about your shop", max_length=120, blank=True)
     cover = models.ImageField("cover photo", upload_to=cover_path, blank=True)
     headline = models.CharField("big words on your cover", max_length=40, blank=True)
@@ -120,7 +122,12 @@ class Store(models.Model):
     @property
     def look(self):
         """The theme to draw this shop with."""
-        return self.theme or SUITS.get(self.sells, DEFAULT_THEME)
+        return self.theme or SUITS.get(next(iter(self.kinds), ""), DEFAULT_THEME)
+
+    @property
+    def kinds(self):
+        """What they sell, as a list of names from Item.Category."""
+        return [kind for kind in self.sells.split(",") if kind]
 
     @cached_property
     def is_small(self):
