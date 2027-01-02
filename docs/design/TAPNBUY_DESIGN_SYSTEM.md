@@ -1,6 +1,13 @@
-# Design system (proposed)
+# Design system
 
-The prototypes use these values from `prototype/redesign/shared.css`. They move into `static/css/site.css` only after approval.
+The live values are in `static/css/tokens.css`. The front page has its own file, `static/css/front.css`.
+
+Two things changed when this was built:
+
+- **The dashboard** follows the layout the owner chose: a dark top bar with search, a light menu (228 px), white cards with 12 px corners on `#f6f6fb`, and a blue sales chart. On a phone the menu is a bar of six along the bottom.
+- **Dashboard titles** use Inter. Familjen Grotesk is for our public pages.
+
+The side panel and the message with Undo are still proposals. They are not built.
 
 ## Colour
 
@@ -67,14 +74,7 @@ Numbers in columns use equal-width figures, so they line up. Fields are 16 px on
 
 ## Movement
 
-| What | Time |
-| --- | --- |
-| Press | 0.15 s |
-| Panel opens | 0.28 s |
-| Message | 0.35 s |
-| The thread | About 2 s, once |
-
-Everything slows to a stop: `cubic-bezier(.23, 1, .32, 1)`. Nothing repeats, and nothing moves when someone asks for less motion.
+See [MOTION_DIRECTION.md](MOTION_DIRECTION.md).
 
 ## Access
 

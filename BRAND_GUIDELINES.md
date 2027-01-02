@@ -42,14 +42,17 @@ In the name, the "n" is lighter, so "Tap" and "Buy" read as two actions.
 | `--forest-hover` | `#1F5443` | Main button when pointed at, current menu item |
 | `--deep` | `#0D261E` | Seller menu, dark bands |
 | `--sage` | `#A8B8AA` | Decoration, and text on `--deep` only |
-| `--sage-soft` | `#E4EAE3` | Gentle highlight |
-| `--paper` | `#F8F6F1` | Page background |
-| `--sand` | `#EFEBE2` | Behind photos |
+| `--sage-soft` | `#E1E9E0` | Gentle highlight |
+| `--paper` | `#F4F6F3` | Quiet ground behind panels |
+| `--desk` | `#F6F6FB` | Behind the cards in the dashboard |
+| `--gold` | `#F0A11B` | The accent: the front page, and the one thing to look at. Text on it is `--on-gold` `#1D1300` |
+| `--gold-soft` | `#FDF0D8` | Gentle gold highlight |
+| `--sand` | `#E7EBE6` | Behind photos |
 | `--white` | `#FFFFFF` | Cards, shop pages |
-| `--ink` | `#20231F` | Main text |
-| `--mute` | `#5F645D` | Small and secondary text |
-| `--line` | `#EAE9E4` | Thin dividing lines |
-| `--edge` | `#8A8F87` | Borders of fields and choices |
+| `--ink` | `#161A17` | Main text |
+| `--mute` | `#5B615C` | Small and secondary text |
+| `--line` | `#E2E6E1` | Thin dividing lines |
+| `--edge` | `#868D87` | Borders of fields and choices |
 
 | Status | Text | Ground | For |
 | --- | --- | --- | --- |
@@ -60,11 +63,12 @@ In the name, the "n" is lighter, so "Tap" and "Buy" read as two actions.
 
 - Text needs a contrast of at least 4.5 to 1. All pairs above pass. Sage on white is 1.9, so never use it for text there.
 - Status always has a word. Colour alone is not enough.
-- No gradients.
+- No gradients as decoration. Two exist: the soft light on the front page wall, and the wash under the line of the sales chart.
+- Chart blue is `#1C6FB8`. It appears only in charts and on the vendor's initials.
 
 ## 3. Type
 
-**Inter** everywhere, in weights 400, 500 and 600. Of Inter, Manrope and Geist, it is the only one with ₵, ɛ and ɔ.
+**Familjen Grotesk** (weight 500) for headlines on our own public pages. Sellers' own words never use it, because it lacks ɛ and ɔ. **Inter** everywhere else, in weights 400, 500 and 600. Of Inter, Manrope and Geist, it is the only one with ₵, ɛ and ɔ.
 
 | Token | Size | Weight | Use |
 | --- | --- | --- | --- |

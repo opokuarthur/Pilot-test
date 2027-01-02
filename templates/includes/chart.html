@@ -1,8 +1,15 @@
 {% load l10n money %}
-<div class="chart">
-  <div class="scale" aria-hidden="true"><span>{{ chart.top|cedis }}</span><span>{{ chart.middle|cedis }}</span><span>0</span></div>
-  <ol class="days">
-    {% for day in chart.days %}<li><span class="tip">{{ day.label }}: {{ day.sales|cedis }}</span>{% if day.sales %}<span class="day" style="height: {{ day.height|unlocalize }}%"></span>{% endif %}</li>{% endfor %}
-  </ol>
-  <p class="dates" aria-hidden="true"><span>{{ chart.first|date:"j M" }}</span><span>{{ chart.last|date:"j M" }}</span></p>
+{# Sales over time, from reports.chart. Each amount is real text: it shows on hover, on tap, and to screen readers. #}
+<div class="plot">
+  <div class="scale" aria-hidden="true"><span>{{ chart.top|cedis }}</span><span>{{ chart.middle|cedis }}</span><span>GH₵0</span></div>
+  <div class="graph">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+      <defs><linearGradient id="wash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c6fb8" stop-opacity=".34"/><stop offset="1" stop-color="#1c6fb8" stop-opacity=".03"/></linearGradient></defs>
+      <path class="area" d="{{ chart.area }}"/>
+      {% if chart.line_before %}<path class="then" d="{{ chart.line_before }}"/>{% endif %}
+      <path class="now-line" d="{{ chart.line }}"/>
+    </svg>
+    <ol class="days">{% for day in chart.days %}<li><span class="tip">{{ day.label }}{% if not day.ahead %}: {{ day.sales|cedis }}{% endif %}{% if day.before is not None %}<br>Before: {{ day.before|cedis }}{% endif %}</span>{% if not day.ahead %}<span class="dot" style="bottom: {{ day.height|unlocalize }}%"></span>{% endif %}</li>{% endfor %}</ol>
+  </div>
+  <p class="ends" aria-hidden="true">{% for name, place in chart.ticks %}<span style="left: {{ place|unlocalize }}%">{{ name }}</span>{% endfor %}</p>
 </div>

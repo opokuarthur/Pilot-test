@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Create your account{% endblock %}
 
 {% block content %}
+  <div class="pair">
   <div class="narrow">
     <h1>Create your account</h1>
     <form method="post" action="{% url 'signup' %}" data-loading="Creating your account">
@@ -12,5 +14,7 @@
       <button class="btn wide">Continue</button>
     </form>
     <p>Already have an account? <a href="{% url 'login' %}">Log in</a></p>
+  </div>
+    <img class="beside" src="{% static 'img/front/gold.webp' %}" alt="" width="1000" height="1250" loading="lazy">
   </div>
 {% endblock %}

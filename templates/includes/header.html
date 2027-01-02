@@ -1,5 +1,5 @@
 {% load static %}<header class="top">
-  <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="135" height="32"></a>
+  <a class="brand" href="{% url 'home' %}"><img src="{% static 'brand/logo.svg' %}" alt="TapnBuy" width="135" height="32"><img class="logo-dark" src="{% static 'brand/logo-light.svg' %}" alt="" width="135" height="32" loading="lazy"></a>
   <nav class="links" aria-label="Main">{% include "includes/links.html" %}</nav>
   <div class="enter">
     {% if is_customer_site %}<a class="btn quiet" href="{% url 'shopper_account' %}">{% if shopper %}My account{% else %}Sign in{% endif %}</a> <a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a>

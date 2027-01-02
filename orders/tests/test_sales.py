@@ -120,7 +120,32 @@ class SalesTests(OrderTestCase):
         self.assertEqual(len(self.page(period="month").context["chart"]["days"]), 30)
         # A shop's first sales can be older than the shop, when they were added by hand.
         self.assertEqual([day["sales"] for day in self.page(period="all").context["chart"]["days"]], [200, 0, 0, 400])
-        self.assertIsNone(self.page(period="today").context["chart"])
+
+    def test_one_day_is_drawn_by_the_hour(self):
+        now = timezone.localtime().replace(hour=14, minute=30)
+        self.change(created_at=now)
+        with mock.patch("django.utils.timezone.now", return_value=now + timedelta(minutes=5)):
+            chart = self.page(period="today").context["chart"]
+
+        self.assertEqual((chart["each"], len(chart["days"]), chart["days"][14]["sales"]), ("hour", 24, 400))
+        self.assertEqual(chart["days"][14]["label"], "2 PM to 3 PM")
+        self.assertEqual([day["ahead"] for day in chart["days"]].index(True), 15)  # Three o'clock hasn't come yet.
+
+    def test_views_and_how_many_became_orders(self):
+        visits = lambda: self.page().context["visits"]
+        LinkTap.objects.create(item=self.item, app="tiktok", count=49)
+        self.assertEqual((visits()["views"], visits()["rate"]), (49, None))  # Too few to say.
+        LinkTap.add(self.item, "tiktok")
+        self.assertEqual((visits()["views"], visits()["rate"]), (50, 2.0))
+        self.change(by_hand=True)
+        self.assertEqual(visits()["rate"], 0)
+        self.client.force_login(make_store("Kofi Wear", "kofi@example.com").owner)
+        self.assertEqual(visits()["views"], 0)
+
+    def test_the_curve_never_goes_past_the_numbers(self):
+        points = reports._line([0, 400, 400, 0, 100], 400).replace("C", " ").replace("M", " ").replace("H", " ").split()
+        heights = [float(point.split(",")[1]) for point in points if "," in point]
+        self.assertEqual((min(heights), max(heights)), (0, 100))
 
     def test_chart_is_empty_for_another_vendor(self):
         self.client.force_login(make_store("Kofi Wear", "kofi@example.com").owner)

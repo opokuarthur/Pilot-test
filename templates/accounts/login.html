@@ -1,8 +1,10 @@
 {% extends "base.html" %}
+{% load static %}
 
 {% block title %}Log in{% endblock %}
 
 {% block content %}
+  <div class="pair">
   <div class="narrow">
     <h1>Log in</h1>
     <form method="post">
@@ -13,5 +15,7 @@
     </form>
     <p><a href="{% url 'password_reset' %}">Forgot your password?</a></p>
     <p>New here? <a href="{% url 'signup' %}">Create your shop</a></p>
+  </div>
+    <img class="beside" src="{% static 'img/front/gold.webp' %}" alt="" width="1000" height="1250" loading="lazy">
   </div>
 {% endblock %}

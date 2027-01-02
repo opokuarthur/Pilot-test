@@ -4,24 +4,31 @@
 /* Inter, cut down to English, French and Ghanaian letters and the cedi sign. */
 @font-face { font-family: "Inter"; src: url("../fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
 
+/* Familjen Grotesk, for our own headlines. It has no Ghanaian letters (ɛ ɔ), so words a seller types stay in Inter. */
+@font-face { font-family: "Familjen Grotesk"; src: url("../fonts/familjen.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+
 :root {
   /* Brand */
   --forest: #153d30;
   --forest-hover: #1f5443;
   --deep: #0d261e;
   --sage: #a8b8aa;      /* Decoration and text on --deep. Never text on a light ground. */
-  --sage-soft: #e4eae3;
+  --sage-soft: #e1e9e0;
+  --gold: #f0a11b;      /* The thread: the one thing on a screen that matters most. Dark text on it, never white. */
+  --gold-soft: #fdf0d8;
+  --on-gold: #1d1300;
 
   /* Grounds */
-  --paper: #f8f6f1;
-  --sand: #efebe2;
+  --paper: #f4f6f3;
+  --sand: #e7ebe6;
   --white: #fff;
+  --desk: #f6f6fb;      /* Behind the cards in the dashboard. */
 
   /* Text and lines */
-  --ink: #20231f;
-  --mute: #5f645d;
-  --line: #eae9e4;
-  --edge: #8a8f87;      /* Borders of things people type in or tap. */
+  --ink: #161a17;
+  --mute: #5b615c;
+  --line: #e2e6e1;
+  --edge: #868d87;      /* Borders of things people type in or tap. */
 
   /* Status: text colour, then its ground */
   --good: #1f6b47;      --good-soft: #e3f0e8;
@@ -36,6 +43,7 @@
 
   /* Type */
   --font: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --head: "Familjen Grotesk", "Inter", "Helvetica Neue", Arial, sans-serif;
   --t-display: 600 clamp(2.25rem, 1.5rem + 3.4cqi, 4rem)/1.04 var(--font);
   --t-h1: 600 clamp(1.625rem, 1.45rem + .8cqi, 2rem)/1.15 var(--font);
   --t-h2: 600 1.25rem/1.25 var(--font);
@@ -49,6 +57,10 @@
   --s1: 4px;  --s2: 8px;  --s3: 12px;  --s4: 16px;  --s5: 24px;
   --s6: 32px; --s7: 48px; --s8: 64px;  --s9: 96px;
   --gutter: clamp(16px, 4cqi, 48px);
+
+  /* Movement. BRAND_GUIDELINES.md says when to use which. */
+  --out: cubic-bezier(.23, 1, .32, 1);      /* Things that arrive */
+  --inout: cubic-bezier(.77, 0, .175, 1);   /* Things already here that move */
 
   /* Shape */
   --r1: 4px;            /* Buttons, fields, tags, photos */

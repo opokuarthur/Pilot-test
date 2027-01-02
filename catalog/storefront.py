@@ -29,23 +29,33 @@ LISTED = Q(is_listed=True, owner__email_confirmed_at__isnull=False)
 USUAL_SIZES = ["XS", "S", "M", "L", "XL", "XXL", "XXXL"]
 
 
-# What the front page shows a seller: each theme with a made-up order and profit.
-SAMPLE_SALES = {
-    "osu": ("suit", "Three-Piece Suit, L", "GH₵3,120", [30, 46, 38, 64, 55, 82, 100]),
-    "adum": ("floral", "Floral Court Heels, 39", "GH₵1,840", [52, 40, 66, 48, 74, 100, 88]),
-    "labone": ("gown", "Marigold Kaftan, M", "GH₵2,460", [24, 42, 58, 50, 78, 72, 100]),
-}
+# What the front page shows a seller. Every shop, number and order here is made up, and the page says so.
+SAMPLE_APPS = [
+    {"slug": "instagram", "name": "Instagram", "views": 2140, "orders": 9, "sales": 3420},
+    {"slug": "tiktok", "name": "TikTok", "views": 1310, "orders": 6, "sales": 2180},
+    {"slug": "snapchat", "name": "Snapchat", "views": 760, "orders": 13, "sales": 5160},
+    {"slug": "whatsapp", "name": "WhatsApp", "views": 610, "orders": 8, "sales": 2960},
+]
+SAMPLE_STOCK = [("S", 3), ("M", 1), ("L", 4), ("XL", 2)]
+# Pictures of the real dashboard, for a sample shop. Take them again when those pages change.
+SAMPLE_SCREENS = [
+    ("home", "Home", "What to do first, then the month so far: sales, profit, items sold and money still to come."),
+    ("sales", "Analytics", "Whether you're up or down, and which app and which item made the most."),
+    ("orders", "Orders", "Who ordered, whether they've paid and what to do next."),
+    ("items", "Items", "What is left of each item, and how many people looked at it."),
+]
 
 
 def home(request):
     """The front page, the same on both sites."""
-    apps = [("Instagram", "2,140", 100), ("WhatsApp", "1,480", 69), ("Snapchat", "1,000", 47)]
-    looks = [
-        {"slug": slug, "name": THEMES[slug]["name"], "for": THEMES[slug]["for"], "photo": photo, "item": item,
-         "profit": profit, "bars": bars}
-        for slug, (photo, item, profit, bars) in SAMPLE_SALES.items()
+    looks = [{"slug": slug, "name": THEMES[slug]["name"], "for": THEMES[slug]["for"]} for slug in THEMES]
+    screens = [
+        {"name": name, "words": words, "alt": f"The {name} page of a sample shop's dashboard",
+         "wide": f"img/front/app-{key}.webp", "small": f"img/front/app-{key}-s.webp"}
+        for key, name, words in SAMPLE_SCREENS
     ]  # fmt: skip
-    return render(request, "home.html", {"themes": THEMES, "looks": looks, "apps": apps})
+    context = {"looks": looks, "apps": SAMPLE_APPS, "stock": SAMPLE_STOCK, "screens": screens}
+    return render(request, "home.html", context)
 
 
 def shops(request):

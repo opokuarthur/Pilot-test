@@ -3,24 +3,37 @@
 
 {% block body %}
 <div class="dash">
-  <aside class="side">
-    <a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'brand/logo-light.svg' %}" alt="TapnBuy" width="135" height="32"></a>
-    {% with page_name=request.resolver_match.url_name new=request.store.order_alert_count waiting=request.store.waiting_offer_count %}
-    <nav aria-label="Dashboard">
-      <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}<span>Home</span></a>
-      <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="items" %}<span>Items</span></a>
-      <a href="{% url 'orders' %}" {% if "order" in page_name or "customer" in page_name or page_name == "owing" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="orders" %}<span>Orders</span>{% if new %} <b class="count">{{ new }}</b>{% endif %}</a>
-      <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="requests" %}<span>Requests</span>{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}</a>
-      <a href="{% url 'sales' %}" {% if page_name == "sales" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="sales" %}<span>Sales</span></a>
-      <a href="{% url 'store_edit' %}" {% if page_name == "store_edit" or page_name == "theme_edit" or page_name == "look_edit" or "zone" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="store" %}<span>Store</span></a>
-    </nav>
-    {% endwith %}
-    <div class="who">
-      <b>{{ request.store.name }}</b>
-      <a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
-    </div>
-  </aside>
+  {% with page_name=request.resolver_match.url_name new=request.store.order_alert_count waiting=request.store.waiting_offer_count %}
+  <header class="deck">
+    <a class="brand" href="{% url 'dashboard' %}"><img src="{% static 'brand/logo-white.svg' %}" alt="TapnBuy" width="118" height="28"></a>
+    <form class="goto" role="search" action="{% url 'orders' %}">{% include "includes/icon.html" with name="search" %}<input type="search" name="q" placeholder="Find an order or customer" aria-label="Find an order or customer"></form>
+    <details class="pop bell">
+      <summary aria-label="{% if new or waiting %}Something needs you{% else %}Nothing new{% endif %}">{% include "includes/icon.html" with name="bell" %}{% if new or waiting %}<b aria-hidden="true">{{ new|add:waiting }}</b>{% endif %}</summary>
+      <div>{% if new %}<a href="{% url 'orders' %}">{{ new }} order{{ new|pluralize }} to look at</a>{% endif %}{% if waiting %}<a href="{% url 'offers' %}">{{ waiting }} price request{{ waiting|pluralize }} to answer</a>{% endif %}{% if not new and not waiting %}<p>Nothing new. Orders and price requests show here.</p>{% endif %}</div>
+    </details>
+    <details class="pop who">
+      <summary><span class="face" aria-hidden="true">{{ request.store.initials|default:"T" }}</span><b>{{ request.store.name }}</b>{% include "includes/icon.html" with name="down" %}</summary>
+      <div>
+        <a href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">View my shop</a>
+        <a href="{% url 'customers' %}">Customers</a>
+        <a href="{% url 'login_details' %}">Login and password</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button>Log out</button></form>
+      </div>
+    </details>
+  </header>
+  <nav class="side" aria-label="Dashboard">
+    <a href="{% url 'dashboard' %}" {% if page_name == "dashboard" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="home" %}<span>Home</span></a>
+    <a href="{% url 'orders' %}" {% if "order" in page_name or page_name == "owing" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="orders" %}<span>Orders</span>{% if new %} <b class="count">{{ new }}</b>{% endif %}</a>
+    <a href="{% url 'items' %}" {% if "item" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="items" %}<span>Items</span></a>
+    <a class="only-wide" href="{% url 'customers' %}" {% if "customer" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="customers" %}<span>Customers</span></a>
+    <a href="{% url 'offers' %}" {% if page_name == "offers" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="requests" %}<span>Requests</span>{% if waiting %} <b class="count">{{ waiting }}</b>{% endif %}</a>
+    <a href="{% url 'sales' %}" {% if page_name == "sales" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="sales" %}<span>Analytics</span></a>
+    <p class="only-wide">Your shop</p>
+    <a class="only-wide" href="{{ customer_url }}{% url 'shop_page' request.store.slug %}?from=preview" target="_blank" rel="noopener">{% include "includes/icon.html" with name="eye" %}<span>View my shop</span></a>
+    <a class="only-wide" href="{% url 'theme_edit' %}" {% if page_name == "theme_edit" or page_name == "look_edit" %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="photo" %}<span>Look</span></a>
+    <a class="last-link" href="{% url 'store_edit' %}" {% if page_name == "store_edit" or "zone" in page_name %}aria-current="page"{% endif %}>{% include "includes/icon.html" with name="settings" %}<span>Settings</span></a>
+  </nav>
+  {% endwith %}
   <main class="main">
     {% if request.store.closed_at %}<p class="notice warning" role="status">Your shop is closed to customers, because of our rules for sellers. You can still finish your orders. <a href="{% url 'contact' %}">Contact us</a></p>{% endif %}
     {% for message in messages %}<p class="notice {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}

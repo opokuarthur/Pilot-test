@@ -1,13 +1,28 @@
 {% extends "base.html" %}
+{% load money %}
 
 {% block title %}Pricing, TapnBuy{% endblock %}
 
 {% block content %}
-  <article class="words">
-    <h1>Pricing</h1>
-    <p class="lead">TapnBuy is free while we are testing it.</p>
-    <p>There is no fee to open a shop and we take no share of your sales. Your customers pay you directly.</p>
-    <p>If we start charging, we will tell you the price first, and you choose whether to stay.</p>
-    <p><a class="btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a></p>
+  <article class="price">
+    <div class="price-say">
+      <h1>Free while we test it</h1>
+      <p class="nought">{{ 0|cedis }}</p>
+      <p>There is no fee to open a shop and we take no share of your sales. Your customers pay you directly.</p>
+      <p>If we start charging, we will tell you the price first, and you choose whether to stay.</p>
+      <p><a class="btn big-btn" href="{{ vendor_url }}{% url 'signup' %}">Open a shop</a></p>
+    </div>
+    <div>
+      <h2>What you get</h2>
+      <ul class="gets">
+        <li><b>A shop page of your own</b>Your photos, colour and logo, on a look you choose.</li>
+        <li><b>A link for each app</b>See which one brings orders, not only views.</li>
+        <li><b>Orders in one list</b>Size, phone number, delivery area and payment.</li>
+        <li><b>Price requests</b>See what you would still make before you say yes.</li>
+        <li><b>Stock by size</b>It goes down by itself when you sell.</li>
+        <li><b>Sales and profit</b>By day, by item and by app.</li>
+        <li><b>Who still owes you</b>For customers you let pay bit by bit.</li>
+      </ul>
+    </div>
   </article>
 {% endblock %}

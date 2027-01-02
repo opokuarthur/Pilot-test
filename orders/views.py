@@ -122,6 +122,7 @@ def sales(request):
         "compares_from": None if change else reports.compares_from(store, period),
         "owed": reports.owed(store),
         "chart": reports.chart(store, period, with_before=bool(change)),
+        "visits": reports.visits(store, period, change),
         "advice": what_next(store),
         "items": reports.by_item(store, period, most),
         "apps": apps,

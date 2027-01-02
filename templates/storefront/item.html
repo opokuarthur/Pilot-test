@@ -1,5 +1,5 @@
 {% extends "storefront/base.html" %}
-{% load money %}
+{% load money static %}
 
 {% block title %}{{ item.name }}, {{ store.name }}{% endblock %}
 {% block head %}<meta property="og:title" content="{{ item.name }}, {{ item.price|cedis }}">
@@ -21,7 +21,7 @@
       {% if rating %}<p><a href="#reviews">{% include "orders/stars.html" with rating=rating %}</a></p>{% endif %}
       {% if item.stock %}
         {% if store.is_sample %}<p class="notice" id="sample" role="status">This is a sample shop, so nothing was sent. In a real shop, the order goes straight to the seller.</p>{% endif %}
-        <form {% if store.is_sample %}action="#sample"{% else %}method="post" action="{% url 'item_choose' store.slug item.slug %}"{% endif %}>
+        <form id="order" {% if store.is_sample %}action="#sample"{% else %}method="post" action="{% url 'item_choose' store.slug item.slug %}"{% endif %}>
           {% if not store.is_sample %}{% csrf_token %}{% endif %}
           <input type="hidden" name="from" value="{{ app }}">
           {% with sizes=item.sizes.all %}
@@ -31,6 +31,7 @@
             {% else %}
               <fieldset>
                 <legend>Choose your size</legend>
+                <p class="miss" id="miss" role="alert" hidden>Choose a size first</p>
                 <div class="sizes">
                   {% for size in sizes %}
                     <label {% if not size.stock %}class="gone"{% endif %}><input type="radio" name="size" value="{{ size.pk }}" required {% if not size.stock %}disabled{% endif %}><span class="size">{{ size.size }}{% if not size.stock %}<span class="sr"> sold out</span>{% elif size.stock <= 2 %}<small>{{ size.stock }} left</small>{% endif %}</span></label>
@@ -43,6 +44,7 @@
           <button class="btn second wide" name="do" value="basket">Add to basket</button>
           {% if item.can_bargain %}<button class="btn second wide" name="do" value="ask">Ask for a better price</button>{% endif %}
         </form>
+        <div class="stick" id="stick" hidden><span><b>{{ item.name }}</b>{{ item.price|cedis }}</span><button class="btn shop" form="order" name="do" value="order">Order now</button></div>
       {% else %}<p><b>Sold out</b></p>{% endif %}
       {% with zones=store.zones.all %}
         <ul class="details">
@@ -63,4 +65,5 @@
       <div class="grid">{% for item in more %}{% include "storefront/card.html" %}{% endfor %}</div>
     </section>
   {% endif %}
+  <script src="{% static 'js/item.js' %}"></script>
 {% endblock %}

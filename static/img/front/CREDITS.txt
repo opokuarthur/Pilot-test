@@ -1,0 +1,9 @@
+Front page pictures. Full list: docs/design/ASSET_LIBRARY.md
+
+dress-cut.webp, dress-cut-s.webp   Unsplash photo-1572804013309-59a88b7e92f1, background removed (https://unsplash.com/license)
+red.webp     https://burst.shopify.com/photos/red-on-red-fashion
+apron.webp   https://burst.shopify.com/photos/a-man-in-denim-apron-smiles-for-the-camera
+gold.webp    https://burst.shopify.com/photos/model-in-gold-fashion
+app-*.webp   Our own dashboard with a sample shop
+
+The people are models. Never present them as real TapnBuy sellers or customers.

@@ -14,7 +14,7 @@
   <div class="themes">
     {% for slug, theme in themes.items %}
       <article class="theme-card" id="{{ slug }}">
-        <a class="shot" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}&amp;from=preview" target="_blank" rel="noopener"><img src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280"></a>
+        <a class="shot" aria-label="See {{ theme.name }} on my shop" href="{{ customer_url }}{{ request.store.get_absolute_url }}?look={{ slug }}&amp;from=preview" target="_blank" rel="noopener"><img src="{% theme_photo slug 'desktop' %}" alt="" width="1280" height="1280"></a>
         <p><b>{{ theme.name }}</b><span class="mute">{{ theme.for }}</span></p>
         <form method="post" class="actions" data-loading="Changing your shop">
           {% csrf_token %}<input type="hidden" name="theme" value="{{ slug }}">

@@ -10,6 +10,20 @@ Every picture is a file in the project. Nothing is loaded from another website.
 
 People in stock photos must never be shown as real TapnBuy sellers or customers, or as recommending it.
 
+## Pictures on the website
+
+All are in `static/img/front/`.
+
+| File | What it is | Source |
+| --- | --- | --- |
+| `dress-cut.webp`, `dress-cut-s.webp` | The red dress with its background removed. The person was not changed | Unsplash `1572804013309-59a88b7e92f1` |
+| `red.webp` | Red suit, last-price section | [Burst](https://burst.shopify.com/photos/red-on-red-fashion) |
+| `apron.webp` | Shop owner, money section and About | [Burst](https://burst.shopify.com/photos/a-man-in-denim-apron-smiles-for-the-camera) |
+| `gold.webp` | Gold outfit, last section and sign-in | [Burst](https://burst.shopify.com/photos/model-in-gold-fashion) |
+| `app-*.webp` | Our own dashboard, photographed from a sample shop | Made here |
+
+If the dashboard changes, take the `app-*.webp` pictures again: 1600 by 1000 for computers and 780 by 1480 for phones (`-s`).
+
 ## Photos in the prototypes
 
 All are in `prototype/redesign/img/`. They were cropped and made smaller. Nobody's face, body or clothes were changed.
@@ -35,6 +49,6 @@ Each Unsplash photo is at `https://images.unsplash.com/photo-` followed by its n
 
 | Item | Licence |
 | --- | --- |
-| Familjen Grotesk | Open Font License, in `prototype/redesign/fonts/familjen-LICENSE.txt` |
+| Familjen Grotesk | Open Font License, in `static/fonts/familjen-LICENSE.txt` |
 | Inter, Archivo | Open Font License, in `static/fonts/` |
-| GSAP 3.15.1 | [Standard "no charge" licence](https://gsap.com/standard-license) |
+| GSAP and ScrollTrigger 3.15.1 | [Standard "no charge" licence](https://gsap.com/standard-license) |

@@ -1,3 +1,3 @@
 {% load money %}{# "change" is one of the amounts from reports.compare. #}
 {% if change.way == "same" %}<span class="moved">No change</span>
-{% else %}<span class="moved {{ change.way }}"><span aria-hidden="true">{% if change.way == "up" %}▲{% else %}▼{% endif %}</span><span class="sr">{{ change.way|title }}</span> {% if change.percent is not None %}{{ change.percent }}%{% elif plain %}{{ change.by }}{% else %}{{ change.by|cedis }}{% endif %}</span>{% endif %}
+{% else %}<span class="moved {{ change.way }}">{% include "includes/icon.html" with name="up-right" %}<span class="sr">{{ change.way|title }}</span> {% if change.percent is not None %}{{ change.percent }}%{% elif plain %}{{ change.by }}{{ unit }}{% else %}{{ change.by|cedis }}{% endif %}</span>{% endif %}

@@ -22,7 +22,7 @@ A capable friend who is good with numbers and dresses well. Direct, warm, never 
 | --- | --- | --- | --- |
 | Job | Make a seller want to start | Show what to do, then how it's going | Sell the seller's clothes |
 | Feels like | A fashion poster | A tidy workbench | The seller's own label |
-| Colour | Large fields of forest, gold and red | White and grey. Gold only for "look here" | The seller's photos, black and white |
+| Colour | Large fields of gold, forest, black and red | White cards on a pale ground, dark top bar, blue charts. Gold only for "do this next" | The seller's photos, black and white |
 | Type | Familjen Grotesk, very large | Inter, small and clear | The font of the seller's look |
 | TapnBuy's presence | Everything | The mark | One line at the bottom |
 
@@ -30,7 +30,7 @@ A capable friend who is good with numbers and dresses well. Direct, warm, never 
 
 The logo and forest green stay. The cream background goes: it is now common on new sites, and it dulls clothes. White replaces it. Gold `#f0a11b` is the one accent.
 
-In the dashboard, gold means something is new or needs a look. Flat colour only, with no gradients.
+In the dashboard, gold marks the one thing to do next. The chart is blue, so it never reads as a button or a status.
 
 ## Type
 
@@ -42,10 +42,7 @@ Photos meet the edge of the screen. Lines and space divide things, and boxes app
 
 ## Movement
 
-- The thread is sewn once when the website opens, in about two seconds.
-- Panels slide in, buttons give slightly when pressed, and item photos move a little under a mouse.
-- Nothing moves for people who ask their phone to reduce motion, and the animation file isn't downloaded for them or for data saver.
-- GSAP is used for the thread only. Lenis and React Bits were studied and left out. Smooth scrolling adds weight without helping anyone buy, and React would mean a second way of building pages.
+See [MOTION_DIRECTION.md](MOTION_DIRECTION.md).
 
 ## Refused
 

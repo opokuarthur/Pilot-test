@@ -4,50 +4,56 @@
 {% block title %}Sales and profit{% endblock %}
 
 {% block content %}
-  <div class="line heading">
-    <h1>Sales and profit</h1>
-    <nav class="periods" aria-label="Period">
-      {% for key, label in periods.items %}<a href="{% querystring period=key from=None to=None %}" {% if key == period.key %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
-      <details {% if period.key == "dates" %}class="on"{% endif %}><summary>Pick dates</summary>
+  <h1 class="sr">Sales and profit</h1>
+  <div class="tools">
+    <details class="pop when">
+      <summary>{% if period.key == "dates" %}{{ period.name }}{% else %}{% for key, label in periods.items %}{% if key == period.key %}{{ label }}{% endif %}{% endfor %}{% endif %}{% include "includes/icon.html" with name="down" %}</summary>
+      <div>
+        {% for key, label in periods.items %}<a href="{% querystring period=key from=None to=None %}" {% if key == period.key %}aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
         <form method="get">
           <label>From <input type="date" name="from" required min="2020-01-01" max="{{ today|date:'Y-m-d' }}" value="{{ period.first|date:'Y-m-d' }}"></label>
           <label>To <input type="date" name="to" required min="2020-01-01" max="{{ today|date:'Y-m-d' }}" value="{{ period.last|date:'Y-m-d' }}"></label>
-          <button class="btn">Show</button>
+          <button class="btn">Show these dates</button>
         </form>
-      </details>
-    </nav>
+      </div>
+    </details>
+    <p class="seen"><i></i>{{ visits.views|commas }} view{{ visits.views|pluralize }}</p>
+    {% if totals.orders or totals.came_back or request.store.new_order_count %}<a class="report" href="{% url 'order_download' %}?{% if period.key == 'dates' %}from={{ period.first|date:'Y-m-d' }}&amp;to={{ period.last|date:'Y-m-d' }}{% else %}period={{ period.key }}{% endif %}" data-download>{% include "includes/icon.html" with name="report" %}Report<span class="sr">: download these orders</span></a>{% endif %}
   </div>
 
-  <section class="headline">
-    <h2>{% if totals.profit < 0 %}Lost{% else %}Profit{% endif %}, {{ period.name }}</h2>
-    <p class="sum">{{ totals.profit|cedis }}</p>
-    {% if change %}
-      <p>{% include "orders/change.html" with change=change.profit %}{% if change.profit.way != "same" %} {{ change.profit.by|cedis }} {% if change.profit.way == "up" %}more{% else %}less{% endif %} than{% else %} from{% endif %} the {% if change.days == 1 %}day{% else %}{{ change.days }} days{% endif %} before</p>
-    {% elif compares_from %}<p>From {{ compares_from|date:"j F" }}, we'll show if you're up or down.</p>{% endif %}
-    {% if chart and totals.orders %}
-      <h3>Sales each {{ chart.each }}</h3>
-      <div class="graph">
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          {% if chart.line_before %}<polyline class="then" points="{{ chart.line_before }}"/>{% endif %}
-          <polyline points="{{ chart.line }}"/>
-        </svg>
-        <ol class="days">{% for day in chart.days %}<li><span class="tip">{{ day.label }}: {{ day.sales|cedis }}{% if day.before is not None %}<br>Before: {{ day.before|cedis }}{% endif %}</span><span class="dot" style="bottom: {{ day.height|unlocalize }}%"></span></li>{% endfor %}</ol>
-      </div>
-      <p class="ends" aria-hidden="true"><span>{{ chart.first|date:"j M" }}</span><span>{{ chart.last|date:"j M" }}</span></p>
-      {% if chart.line_before %}<p class="key" aria-hidden="true"><span>This period</span><span class="then">The {{ change.days }} days before</span></p>{% endif %}
-    {% endif %}
+  <dl class="stats">
+    <div><dt>Total sales</dt><dd>{{ totals.sales|cedis }}</dd><dd>{% if change %}{% include "orders/change.html" with change=change.sales %}{% endif %}</dd>{% include "includes/icon.html" with name="money" %}</div>
+    <div><dt>Total orders</dt><dd>{{ totals.orders }}</dd><dd>{% if change %}{% include "orders/change.html" with change=change.orders plain=True %}{% endif %}</dd>{% include "includes/icon.html" with name="customers" %}</div>
+    <div><dt>Conversion rate</dt><dd>{% if visits.rate is None %}<span class="soon">Needs 50 views</span>{% else %}{{ visits.rate }}%{% endif %}</dd><dd>{% if visits.rate_change %}{% include "orders/change.html" with change=visits.rate_change plain=True unit=" points" %}{% endif %}</dd>{% include "includes/icon.html" with name="swap" %}</div>
+    <div><dt>Item views</dt><dd>{{ visits.views|commas }}</dd><dd>{% if visits.views_change %}{% include "orders/change.html" with change=visits.views_change plain=True %}{% endif %}</dd>{% include "includes/icon.html" with name="eye" %}</div>
+  </dl>
+
+  <section class="over">
+    <div class="line"><h2>Total sales over time</h2><a class="report" href="#report">View full report{% include "includes/icon.html" with name="down" %}</a></div>
+    {% include "includes/chart.html" %}
+    <p class="key"><span>{% if period.key == "today" %}Today{% else %}This period{% endif %}</span>{% if chart.line_before %}<span class="then">{% if period.key == "today" %}Yesterday{% else %}The {{ change.days }} day{{ change.days|pluralize }} before{% endif %}</span>{% elif compares_from %}<small>From {{ compares_from|date:"j F" }}, we'll show if you're up or down.</small>{% endif %}</p>
   </section>
 
-  <dl class="tiles">
-    <div><dt>Sales</dt><dd>{{ totals.sales|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.sales %}</dd>{% endif %}</div>
-    <div><dt>Orders</dt><dd>{{ totals.orders }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.orders plain=True %}</dd>{% else %}<dd class="mute">{{ totals.sold }} item{{ totals.sold|pluralize }}</dd>{% endif %}</div>
-    <div><dt>Average order</dt><dd>{{ totals.average|cedis }}</dd>{% if change %}<dd>{% include "orders/change.html" with change=change.average %}</dd>{% endif %}</div>
-    <div><dt>Not paid yet</dt><dd>{{ owed.total|cedis }}</dd><dd class="mute"><a href="{% url 'owing' %}">{{ owed.orders }} order{{ owed.orders|pluralize }}, any time</a></dd></div>
-  </dl>
+  <ul class="jumps">
+    <li><a href="#best">{% include "includes/icon.html" with name="sales" %}<span><b {% if totals.profit < 0 %}class="loss"{% endif %}>{{ totals.profit|cedis }}</b>{% if totals.profit < 0 %}Lost{% else %}Profit{% endif %}{% if change %}{% include "orders/change.html" with change=change.profit %}{% endif %}</span>{% include "includes/icon.html" with name="next" %}</a></li>
+    <li><a href="{% url 'orders' %}">{% include "includes/icon.html" with name="orders" %}<span><b>{{ totals.average|cedis }}</b>Average order<small>{{ totals.sold }} item{{ totals.sold|pluralize }} sold</small>{% if change %}{% include "orders/change.html" with change=change.average %}{% endif %}</span>{% include "includes/icon.html" with name="next" %}</a></li>
+    <li><a href="{% url 'customers' %}">{% include "includes/icon.html" with name="customers" %}<span><b>{{ buyers.total }}</b>{{ buyers.total|pluralize:"Customer,Customers" }}{% if buyers.again %}<small>{{ buyers.again }} came back</small>{% endif %}</span>{% include "includes/icon.html" with name="next" %}</a></li>
+    <li><a href="{% url 'owing' %}">{% include "includes/icon.html" with name="pay" %}<span><b>{{ owed.total|cedis }}</b>Not paid yet<small>{{ owed.orders }} order{{ owed.orders|pluralize }}, any time</small></span>{% include "includes/icon.html" with name="next" %}</a></li>
+  </ul>
+
+  {% with new=request.store.new_order_count first=advice.0 %}
+    <section class="nudge">
+      {% if new %}{% include "includes/icon.html" with name="orders" %}<div><b>{{ new }} new order{{ new|pluralize:" isn't,s aren't" }} counted here yet</b><p>An order counts once you confirm it.</p></div><a class="btn gold" href="{% url 'orders' %}?show=new">Confirm {{ new|pluralize:"it,them" }}</a>
+      {% elif first %}{% if first.item %}<img src="{{ first.item.photo.url }}" alt="">{% else %}{% include "includes/icon.html" with name="bell" %}{% endif %}<div><b>{{ first.title }}</b><p>{{ first.text }}</p></div><a class="btn gold" href="{{ first.url }}">{{ first.link }}</a>
+      {% else %}{% include "includes/icon.html" with name="link" %}<div><b>Share an item today</b><p>Each app has its own link, so the sale shows up here with the app that brought it.</p></div><a class="btn gold" href="{% url 'items' %}">Choose an item</a>{% endif %}
+    </section>
+  {% endwith %}
+
+  <div id="report">
+  {% if change %}<p>Your profit is {% if change.profit.way == "same" %}the same as{% else %}{{ change.profit.by|cedis }} {% if change.profit.way == "up" %}more{% else %}less{% endif %} than{% endif %} the {% if change.days == 1 %}day{% else %}{{ change.days }} days{% endif %} before.</p>{% endif %}
   {% if owed.total %}<p class="mute small">Sales and profit count from the day you sell, so {{ owed.total|cedis }} of the money is still to come.</p>{% endif %}
   {% if totals.by_hand %}<p class="mute small">{{ totals.by_hand_sales|cedis }} is from {{ totals.by_hand }} order{{ totals.by_hand|pluralize }} you added yourself.</p>{% endif %}
   {% if totals.came_back %}<p class="mute small">{{ totals.came_back }} item{{ totals.came_back|pluralize }} came back, worth {{ totals.came_back_value|cedis }}. That's already taken off{% if totals.lost %}, along with {{ totals.lost|cedis }} for what can't be sold again{% endif %}.</p>{% endif %}
-  {% with new=request.store.new_order_count %}{% if new %}<p class="notice warning">{{ new }} new order{{ new|pluralize:" isn't,s aren't" }} counted here yet. <a href="{% url 'orders' %}?show=new">Confirm {{ new|pluralize:"it,them" }}</a></p>{% endif %}{% endwith %}
 
   {% if advice %}
     <section class="box"><h2>What to do next</h2>
@@ -58,7 +64,7 @@
   {% endif %}
 
   {% if not items %}<section class="box"><p>No sales {% if period.key == "all" %}yet{% else %}in this period{% endif %}. An order counts here once you confirm it.</p></section>{% endif %}
-  <div class="halves">
+  <div class="halves" id="best">
     {% if items %}
       <section class="box">
         <div class="line"><h2>Your best items</h2>
@@ -95,6 +101,6 @@
       </section>
     {% endif %}
   </div>
-  {% if totals.orders or totals.came_back or request.store.new_order_count %}<p><a href="{% url 'order_download' %}?{% if period.key == 'dates' %}from={{ period.first|date:'Y-m-d' }}&amp;to={{ period.last|date:'Y-m-d' }}{% else %}period={{ period.key }}{% endif %}" data-download>Download {% if period.key == "all" %}all orders{% else %}these orders{% endif %}</a> <span class="mute">to open in Excel or Google Sheets.</span></p>{% endif %}
-  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed. Sales leave out delivery fees. Returns are taken off the day of the sale.</p>
+  <p class="mute">Profit is the price paid minus what the item cost you. It uses the cost you had saved when the order was placed. Sales leave out delivery fees. Returns are taken off the day of the sale. Conversion rate is how many of every 100 item views became an order. Orders you added yourself aren't in it.</p>
+  </div>
 {% endblock %}

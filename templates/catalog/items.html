@@ -4,7 +4,7 @@
 {% block title %}My items{% endblock %}
 
 {% block content %}
-  <h1>My items</h1>
+  <div class="line heading"><h1>My items</h1><a class="btn" href="{% url 'item_add' %}">{% include "includes/icon.html" with name="plus" %}Post an item</a></div>
   <section class="box">
     <ul class="rows">
       {% for item in page %}

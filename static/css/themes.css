@@ -341,3 +341,15 @@
   .glass { width: 100%; border-radius: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .slides { scroll-behavior: auto; } .shot img, .demo iframe { transition: none; } }
+
+/* Item page: the message when no size is chosen, and the order bar on phones. */
+.shop .miss { margin: 0 0 var(--s2); color: var(--bad); font-weight: 600; }
+.stick { display: none; }
+@media (max-width: 760px) {
+  .stick:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 6; display: flex; align-items: center; gap: var(--s3); padding: 10px 16px calc(10px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: var(--white); color: var(--ink); text-align: left; animation: rise-in .22s var(--out); }
+  .stick span { flex: 1; min-width: 0; font-variant-numeric: tabular-nums; }
+  .stick b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  body:has(.stick:not([hidden])) { padding-bottom: 80px; }
+}
+@keyframes rise-in { from { transform: translateY(100%); } }
+@media (prefers-reduced-motion: reduce) { .stick { animation: none !important; } }

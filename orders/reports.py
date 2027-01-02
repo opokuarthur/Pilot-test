@@ -14,7 +14,7 @@ from dataclasses import replace
 from datetime import timedelta
 
 from django.db.models import Case, Count, F, Max, Q, Sum, Value, When
-from django.db.models.functions import TruncDate
+from django.db.models.functions import ExtractHour, TruncDate
 from django.utils import timezone
 
 from catalog.models import Item, LinkTap
@@ -74,6 +74,28 @@ def compare(store, period, now):
     return {"days": period.length, **changes}
 
 
+def visits(store, period, change=None):
+    """
+    How many times people opened an item, and how many of every 100 became an order. Orders the vendor
+    added by hand are left out, because nobody opened a link for those.
+    """
+    now = _visits(store, period)
+    found = {"views": now["views"], "rate": now["rate"], "views_change": None, "rate_change": None}
+    if change:
+        then = _visits(store, period.before)
+        found["views_change"] = _change(now["views"], then["views"], ENOUGH_ORDERS if then["views"] >= ENOUGH_VIEWS else 0)
+        if now["rate"] is not None and then["rate"] is not None:
+            by = round(now["rate"] - then["rate"], 1)
+            found["rate_change"] = {"by": abs(by), "way": "up" if by > 0 else "down" if by < 0 else "same"}
+    return found
+
+
+def _visits(store, period):
+    views = LinkTap.objects.filter(period.filter_days("day"), item__store=store).aggregate(n=Sum("count", default=0))["n"]
+    bought = _orders(store, period).filter(by_hand=False).exclude(status=Order.Status.RETURNED).count()
+    return {"views": views, "rate": round(bought * 100 / views, 1) if views >= ENOUGH_VIEWS and bought <= views else None}
+
+
 def compares_from(store, period):
     """The day a young shop first gets a comparison. Only for periods that move along with today."""
     if period.key not in ("today", "week", "month"):
@@ -115,15 +137,15 @@ def late():
 
 def chart(store, period, with_before=False):
     """
-    Sales along the period, quiet days included, ready to draw. Long periods are drawn by week or by
-    month. None if there would be only one point.
+    Sales along the period, quiet days included, ready to draw. One day is drawn by the hour, and long
+    periods by week or by month.
     """
     first = period.first or _began(store)
     days = (period.last - first).days + 1
+    if days == 1:
+        return _hours(store, period, with_before)
     each = "day" if days <= 62 else "week" if days <= 190 else "month"
     starts = _starts(first, period.last, each)
-    if len(starts) < 2:
-        return None
     sales = _place(store, period, first, each, len(starts))
     before = _place(store, period.before, period.before.first, each, len(starts)) if with_before else None
     top = _round_up(max([*sales, *(before or [])]))
@@ -138,8 +160,45 @@ def chart(store, period, with_before=False):
         })  # fmt: skip
     return {
         "each": each, "top": top, "middle": top / 2, "days": points, "first": first, "last": period.last,
-        "line": _line(sales, top), "line_before": _line(before, top) if before else "",
+        "ticks": _ticks([f"{start:%-d %b}" for start in starts]),
+        "line": _line(sales, top), "area": _area(_line(sales, top)), "line_before": _line(before, top) if before else "",
     }  # fmt: skip
+
+
+def _hours(store, period, with_before):
+    """One day, from midnight to midnight. Today's line stops at this hour, because the rest hasn't happened."""
+    now = timezone.localtime()
+    until = now.hour + 1 if period.last == now.date() else 24
+    sales = _by_hour(store, period)
+    # Yesterday is drawn to its end, so the vendor can see what usually comes later in the day.
+    before = _by_hour(store, replace(period.before, until=None)) if with_before else None
+    top = _round_up(max([*sales, *(before or [])]))
+    points = [
+        {"label": f"{_clock(n)} to {_clock(n + 1)}", "sales": sales[n], "height": _height(sales[n], top),
+         "before": before[n] if before else None, "ahead": n >= until}
+        for n in range(24)
+    ]  # fmt: skip
+    return {
+        "each": "hour", "top": top, "middle": top / 2, "days": points, "first": period.last, "last": period.last,
+        "ticks": _ticks([_clock(n) for n in range(24)]),
+        "line": _line(sales, top, until), "area": _area(_line(sales, top, until)), "line_before": _line(before, top) if before else "",
+    }  # fmt: skip
+
+
+def _by_hour(store, period):
+    lines = OrderItem.objects.filter(order__in=_orders(store, period))
+    hours = dict(lines.annotate(hour=ExtractHour("order__created_at")).values_list("hour").annotate(sales=SALES))
+    return [hours.get(n, 0) for n in range(24)]
+
+
+def _clock(hour):
+    return f"{hour % 12 or 12} {'AM' if hour % 24 < 12 else 'PM'}"
+
+
+def _ticks(names):
+    """Up to four names for the line under the chart, each with how far along it goes."""
+    step = max(1, -(-len(names) // 4))
+    return [(names[n], round((n + 0.5) * 100 / len(names), 2)) for n in range(0, len(names), step)]
 
 
 def _starts(first, last, each):
@@ -167,10 +226,34 @@ def _height(sales, top):
     return round(float(sales) * 100 / top, 1)
 
 
-def _line(amounts, top):
-    """The points of an SVG line, in a box of 100 by 100. Each one is in the middle of its part."""
+def _line(amounts, top, until=None):
+    """
+    A smooth SVG path in a box of 100 by 100, with each amount in the middle of its part. The curve is
+    flat at every high and low, so it never draws more or less than what was really sold.
+    """
     wide = 100 / len(amounts)
-    return " ".join(f"{(n + 0.5) * wide:.2f},{100 - _height(each, top):.1f}" for n, each in enumerate(amounts))
+    dots = [((n + 0.5) * wide, 100 - _height(each, top)) for n, each in enumerate(amounts)][:until]
+    path = f"M0,{dots[0][1]:.1f}H{dots[0][0]:.2f}"
+    slopes = [_slope(dots, n) for n in range(len(dots))]
+    for n in range(1, len(dots)):
+        (x0, y0), (x1, y1) = dots[n - 1], dots[n]
+        third = (x1 - x0) / 3
+        path += f"C{x0 + third:.2f},{y0 + slopes[n - 1] * third:.1f} {x1 - third:.2f},{y1 - slopes[n] * third:.1f} {x1:.2f},{y1:.1f}"
+    return path if until and until < len(amounts) else f"{path}H100"
+
+
+def _area(path):
+    """The same path, closed along the bottom."""
+    return f"{path}V100H0Z"
+
+
+def _slope(dots, n):
+    """How steep the curve is at a dot. The mean that keeps it between its neighbours (Fritsch and Carlson)."""
+    if n in (0, len(dots) - 1):
+        return 0
+    (x0, y0), (x1, y1), (x2, y2) = dots[n - 1 : n + 2]
+    before, after = (y1 - y0) / (x1 - x0), (y2 - y1) / (x2 - x1)
+    return 2 * before * after / (before + after) if before * after > 0 else 0
 
 
 def _round_up(amount):

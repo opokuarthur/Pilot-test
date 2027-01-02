@@ -29,7 +29,7 @@
   {% if latest %}
     {% include "orders/figures.html" with totals=month label="30 days" %}
     <section class="box">
-      <div class="line"><h2>Sales each day</h2><a href="{% url 'sales' %}">See more</a></div>
+      <div class="line"><h2>Sales each day, last 30 days</h2><a href="{% url 'sales' %}">See more</a></div>
       {% include "includes/chart.html" %}
     </section>
     <div class="halves">
@@ -50,7 +50,7 @@
   {% if items %}
     <section class="box">
       <div class="line"><h2>Share again</h2><a href="{% url 'items' %}">See all {{ item_count }} item{{ item_count|pluralize }}</a></div>
-      <p class="mute">{{ tap_count }} item view{{ tap_count|pluralize }} this week</p>
+      <p class="mute">{{ tap_count|commas }} item view{{ tap_count|pluralize }} this week</p>
       <div class="shelf">{% for item in items %}<a class="card" href="{% url 'item_share' item.pk %}"><span class="photo"><img src="{{ item.photo.url }}" alt="" loading="lazy"></span><b>{{ item.name }}</b><span>{{ item.price|cedis }}</span></a>{% endfor %}</div>
     </section>
   {% endif %}
