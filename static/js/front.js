@@ -16,6 +16,7 @@
   const show = (index) => {
     looks.forEach((look, place) => look.classList.toggle("on", place === index));
     names.forEach((name, place) => name.setAttribute("aria-pressed", place === index));
+    document.dispatchEvent(new CustomEvent("look", { detail: looks[index] }));
   };
   const play = (on) => {
     playing = on;
@@ -41,6 +42,7 @@
     waiting.hidden = true;
     order.hidden = false;
     order.scrollIntoView({ block: "nearest" });
+    document.dispatchEvent(new Event("ordered"));
   });
   form.addEventListener("reset", () => {
     waiting.hidden = false;

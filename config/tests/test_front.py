@@ -24,6 +24,12 @@ class FrontPageTests(TestCase):
         for kind in ["mp4", "webp", "vtt"]:
             self.assertTrue(finders.find(f"video/how-it-works.{kind}"), kind)
 
+    def test_movement_is_only_on_the_front_page(self):
+        self.assertContains(self.client.get("/"), "js/vendor/gsap.min.js")
+        self.assertTrue(finders.find("js/vendor/gsap.min.js"))
+        for page in ["/login/", "/help/", "/themes/"]:
+            self.assertNotContains(self.client.get(page), "gsap")
+
     def test_email_typed_on_the_front_page_is_filled_in(self):
         # The customer site is another address, so the usual form check can't apply.
         response = Client(enforce_csrf_checks=True).post("/start/", {"email": 'ama@example.com"><script>'})
