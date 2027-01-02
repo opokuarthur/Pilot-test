@@ -31,6 +31,7 @@ class Migration(migrations.Migration):
                     ("hair", "Hair and wigs"),
                     ("phones", "Phones and gadgets"),
                     ("home", "Home and kitchen"),
+                    ("lights", "Lights and room decor"),
                     ("food", "Food and drinks"),
                     ("other", "Something else"),
                 ],

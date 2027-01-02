@@ -32,14 +32,14 @@ class KindsListTests(SimpleTestCase):
     def test_saying_a_size(self):
         for size, words in {
             "M": "Size M", "xxl": "Size xxl", "3XL": "Size 3XL", "42": "Size 42", "45.5": "Size 45.5", "UK 10": "Size UK 10",
-            "50ml": "50ml", "12 inches": "12 inches", "Small": "Small", "Waist 32": "Waist 32", ONE_SIZE: "",
+            "50ml": "50ml", "12 inches": "12 inches", "5m": "5m", "xs": "Size xs", "Small": "Small", "Waist 32": "Waist 32", ONE_SIZE: "",
         }.items():  # fmt: skip
             self.assertEqual(size_words(size), words)
 
     def test_sizes_go_from_small_to_big(self):
         for right in [
             ["S", "XL", "41", "42", "45.5", "30ml", "100ml", "Red"], ["Small", "Medium", "Large"], ["500g", "1kg"],
-            ["3-6 months", "1-2 years", "11-12 years"], ["8 inches", "12 inches"], ["Waist 30", "Waist 32"], ["500ml", "1 litre"],
+            ["3-6 months", "1-2 years", "11-12 years"], ["8 inches", "12 inches"], ["5m", "10m"], ["9W", "12W"], ["Waist 30", "Waist 32"], ["500ml", "1 litre"],
         ]:  # fmt: skip
             self.assertEqual(in_order(right[::-1]), right)
         self.assertEqual(in_order(["Red", "Blue", "M"]), ["M", "Red", "Blue"])

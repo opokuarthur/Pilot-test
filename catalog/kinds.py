@@ -88,6 +88,14 @@ KINDS = {
         "hint": "No sizes? Just enter how many you have.",
         "about": "What it's made of, how big it is, and what comes with it.",
     },
+    "lights": {
+        "example": "LED strip lights", "one": "How many", "ask": "Choose one", "split": True,
+        "sizes": [("Strip length", _each("{}m", 1, 2, 3, 5, 10, 15, 20, 30)),
+                  ("Colour", ["Warm white", "White", "Blue", "Red", "Green", "Pink", "Purple", "Changes colour"]),
+                  ("Ring lights", _each("{} inches", 8, 10, 12, 14, 18)), ("Bulbs", _each("{}W", 5, 7, 9, 12, 15, 18))],
+        "hint": "For strip lights, tap the length. For lights in different colours, tap Colour. No sizes? Just enter how many.",
+        "about": "The colours, how it plugs in, whether it has a remote or app, and if it can go outside.",
+    },
     "food": {
         "example": "Homemade shito", "one": "How many", "ask": "Choose a size", "split": True,
         "sizes": [("Packs", BY_EYE[1]), ("Weight", ["100g", "250g", "500g", "1kg", "2kg", "5kg"]),
@@ -104,7 +112,7 @@ KINDS = {
 
 OTHER = "other"
 LETTER_ORDER = [size.lower() for size in ["XS", "S", "M", "L", "XL", "XXL", "3XL", "XXXL", "4XL", "Small", "Medium", "Large"]]
-UNITS = ["", "month", "year", "inche", "ml", "litre", "g", "kg", "gb", "tb"]
+UNITS = ["", "month", "year", "inche", "w", "m", "ml", "litre", "g", "kg", "gb", "tb"]
 
 
 def in_order(sizes):
@@ -123,10 +131,10 @@ def in_order(sizes):
 
 
 def size_words(size):
-    """How to say a size in a sentence: "Size 42", but "50ml" and "12 inches" speak for themselves."""
+    """How to say a size in a sentence: "Size 42", but "50ml", "5m" and "12 inches" speak for themselves."""
     if size == ONE_SIZE:
         return ""
-    return f"Size {size}" if re.fullmatch(r"(UK |US |EU )?[\d./-]+|\d?X*[SML]", size, re.I) else size
+    return f"Size {size}" if re.fullmatch(r"(UK |US |EU )?[\d./-]+|\d?X+[SL]|[SML]", size, re.I) else size
 
 
 def size_ask(kind):

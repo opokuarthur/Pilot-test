@@ -23,6 +23,7 @@ class EarlySeller(models.Model):
         THRIFT = "thrift", "Thrift"
         PHONES = "phones", "Phones and gadgets"
         HOME = "home", "Home and kitchen"
+        LIGHTS = "lights", "Lights and room decor"
         FOOD = "food", "Food and drinks"
         OTHER = "other", "Something else"
 
