@@ -1,0 +1,28 @@
+/* The proposed TapnBuy tokens. docs/design/TAPNBUY_DESIGN_SYSTEM.md explains them. */
+@font-face { font-family: "Familjen Grotesk"; src: url("fonts/familjen.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 400 700; font-display: swap; }
+:root {
+  color-scheme: light;
+  --forest: #153d30; --forest-hover: #1f5443; --deep: #0d261e; --sage: #a8b8aa;
+  --gold: #f0a11b; --gold-soft: #fdf0d8;
+  --ink: #161a17; --mute: #5b615c; --line: #e2e6e1; --edge: #868d87; --ground: #f4f6f3; --white: #fff;
+  --good: #1f6b47; --good-soft: #e3f0e8; --wait: #7d5200; --wait-soft: #fbf0d9; --bad: #b3261e; --bad-soft: #fbe9e7; --info: #2c5282; --info-soft: #e6edf5;
+  --focus: #1d5fd6;
+  --head: "Familjen Grotesk", "Inter", Arial, sans-serif; --body: "Inter", "Helvetica Neue", Arial, sans-serif;
+  --r1: 4px; --r2: 8px; --out: cubic-bezier(.23, 1, .32, 1); --gutter: clamp(16px, 4vw, 56px);
+}
+* { box-sizing: border-box; min-width: 0; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--white); color: var(--ink); font: 400 1rem/1.5 var(--body); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; overflow-x: clip; }
+[hidden] { display: none !important; }
+img { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; }
+ul, ol { list-style: none; }
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sample { padding: 8px 12px; background: var(--ink); color: #fff; font-size: .8125rem; text-align: center; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } html { scroll-behavior: auto; } }

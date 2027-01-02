@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adwoa Serwaa shop prototype</title>
+<link rel="stylesheet" href="shared.css">
+<style>
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-wide.woff2") format("woff2"); font-weight: 400 800; font-display: swap; }
+:root { --shop: #a3120a; --name: "Archivo", Arial, sans-serif; }
+body { font-size: .9375rem; }
+.bar { position: sticky; top: 0; z-index: 5; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 56px; padding: 0 var(--gutter); background: #fff; }
+.bar nav { display: flex; gap: 24px; } .bar nav button, .bar .r button, .link { min-height: 44px; padding: 0; border: 0; background: none; }
+.bar nav button:hover, .link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.bar .name { min-height: 44px; border: 0; background: none; font: 700 1.125rem/1 var(--name); letter-spacing: -.02em; }
+.bar .r { display: flex; justify-content: flex-end; gap: 20px; }
+.hero { position: relative; display: block; width: 100%; height: min(86vh, 900px); min-height: 520px; padding: 0; border: 0; overflow: hidden; background: #c1130d; color: #fff; text-align: left; }
+.hero img { width: 100%; height: 100%; object-fit: cover; object-position: 42% 8%; }
+.hero h1 { position: absolute; left: var(--gutter); right: var(--gutter); bottom: calc(var(--gutter) * .6 + 44px); font: 700 clamp(3rem, 11.6vw, 11.5rem)/.82 var(--name); letter-spacing: -.055em; }
+.hero p { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 20px; display: flex; justify-content: space-between; gap: 16px; font-size: 1rem; }
+.hero u { text-underline-offset: 4px; }
+.tools { scroll-margin-top: 40px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 28px var(--gutter) 14px; }
+.tools div { display: flex; gap: 20px; overflow-x: auto; scrollbar-width: none; }
+.tools button { flex: none; min-height: 44px; padding: 0; border: 0; border-bottom: 1px solid transparent; background: none; color: var(--mute); }
+.tools [aria-pressed=true] { border-color: var(--ink); color: var(--ink); }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px 4px; padding: 0 4px 64px; }
+.it { position: relative; display: flex; flex-direction: column; justify-content: flex-start; padding: 0; border: 0; background: none; text-align: left; }
+.it .ph { overflow: hidden; background: #eee; aspect-ratio: 4 / 5; }
+.it img { width: 100%; height: 100%; object-fit: cover; transition: transform .7s var(--out); }
+@media (hover: hover) { .it:hover img { transform: scale(1.025); } .it:hover b { text-decoration: underline; text-underline-offset: 4px; } }
+.it .w { display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px 0; }
+.it b { font-weight: 400; } .it s { color: var(--mute); } .it small { display: block; padding: 2px 12px 0; color: var(--mute); font-size: .8125rem; }
+.it.big { grid-column: span 2; grid-row: span 2; } .it.big .ph { flex: 1; aspect-ratio: auto; }
+.band { display: grid; grid-template-columns: 1fr 1fr; background: #b36f04; color: #fff; }
+.band img { width: 100%; height: 100%; max-height: 820px; object-fit: cover; object-position: 50% 20%; }
+.band div { align-self: end; padding: var(--gutter); }
+.band p { max-width: 14em; font: 600 clamp(1.5rem, 3vw, 2.75rem)/1.08 var(--name); letter-spacing: -.035em; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px; border: 1px solid var(--ink); background: var(--ink); color: #fff; font-weight: 500; transition: transform .16s var(--out), background-color .2s; }
+.btn:active { transform: scale(.98); } .btn.line { background: #fff; color: var(--ink); } .btn:disabled { border-color: #d6d9d6; background: #eceeec; color: var(--mute); cursor: not-allowed; }
+footer { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 32px; padding: 64px var(--gutter) 40px; } footer b { display: block; margin-bottom: 8px; font-weight: 500; } footer p { color: var(--mute); } footer .made { grid-column: 1 / -1; padding-top: 20px; border-top: 1px solid var(--line); font-size: .8125rem; }
+.pdp { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(340px, 1fr); }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; } .shots img { width: 100%; height: 100%; object-fit: cover; } .shots .f { grid-column: 1 / -1; aspect-ratio: 1 / 1.08; } .shots .c { overflow: hidden; aspect-ratio: 4 / 5; } .shots .c img { transform: scale(2.1); transform-origin: 48% 32%; } .shots .c + .c img { transform-origin: 50% 88%; }
+.buy { position: sticky; top: 56px; align-self: start; padding: 40px var(--gutter) 40px clamp(20px, 3.4vw, 56px); }
+.buy h1 { font: 600 clamp(1.5rem, 2.3vw, 2.125rem)/1.08 var(--name); letter-spacing: -.035em; } .buy .price { margin: 10px 0 28px; font-size: 1.125rem; } .buy s { color: var(--mute); }
+.sizes { display: flex; gap: 6px; margin: 10px 0 6px; padding: 0; border: 0; } .sizes label { flex: 1; } .sizes input { position: absolute; opacity: 0; } .sizes span { display: grid; place-items: center; height: 48px; border: 1px solid #cfd3cf; cursor: pointer; transition: background-color .15s, color .15s; } .sizes input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; } .sizes input:focus-visible + span { outline: 2px solid var(--focus); outline-offset: 2px; } .sizes input:disabled + span { color: #6f7570; text-decoration: line-through; cursor: not-allowed; }
+.hint { min-height: 22px; color: var(--mute); font-size: .875rem; } .hint.no { color: var(--bad); }
+.acts { display: grid; gap: 8px; margin: 14px 0 6px; }
+.facts { margin-top: 24px; border-top: 1px solid var(--line); } .facts details { border-bottom: 1px solid var(--line); } .facts summary { display: flex; justify-content: space-between; align-items: center; min-height: 52px; cursor: pointer; list-style: none; } .facts summary::-webkit-details-marker { display: none; } .facts summary::after { content: "+"; font-size: 1.25rem; font-weight: 300; } .facts [open] summary::after { content: "–"; } .facts p { padding-bottom: 18px; color: var(--mute); }
+.back { display: inline-flex; align-items: center; min-height: 44px; }
+.flow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 420px); gap: clamp(32px, 6vw, 96px); max-width: 1120px; margin: auto; padding: 48px var(--gutter) 96px; } .flow h1 { margin-bottom: 28px; font: 600 2rem/1.1 var(--name); letter-spacing: -.035em; } .flow h2 { margin: 32px 0 12px; font-size: 1rem; font-weight: 600; }
+.f { display: grid; gap: 6px; margin-bottom: 16px; } .f input, .f select { width: 100%; height: 52px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 0; background: #fff; font-size: 1rem; } .f em { color: var(--bad); font-style: normal; font-size: .875rem; } .f .bad { border-color: var(--bad); }
+.pay { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .pay label { display: flex; gap: 10px; padding: 14px; border: 1px solid #cfd3cf; cursor: pointer; } .pay label:has(:checked) { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); } .pay small { display: block; color: var(--mute); } .pay input { accent-color: var(--ink); }
+.sum { align-self: start; padding: 24px; background: #f5f5f3; } .ln { display: grid; grid-template-columns: 72px 1fr auto; gap: 14px; margin-bottom: 16px; } .ln img { width: 72px; height: 90px; object-fit: cover; } .ln small { display: block; color: var(--mute); } .ln .link { min-height: 32px; text-decoration: underline; text-underline-offset: 3px; font-size: .8125rem; }
+.sum dl div { display: flex; justify-content: space-between; padding: 8px 0; } .sum dl .t { margin-top: 6px; padding-top: 14px; border-top: 1px solid #d9dbd8; font-size: 1.125rem; font-weight: 600; }
+.steps li { position: relative; padding: 0 0 26px 30px; color: var(--mute); } .steps li::before { content: ""; position: absolute; left: 0; top: 5px; width: 11px; height: 11px; border: 1.5px solid currentColor; border-radius: 50%; background: #fff; } .steps li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: -4px; border-left: 1.5px dashed #c5cac5; } .steps .on { color: var(--ink); } .steps .on::before { background: var(--ink); } .steps b { display: block; font-weight: 500; }
+dialog { width: min(420px, 100vw); max-width: none; height: 100dvh; max-height: none; margin: 0 0 0 auto; padding: 0; border: 0; } dialog::backdrop { background: rgb(0 0 0 / 35%); } dialog[open] { display: flex; flex-direction: column; animation: in .32s var(--out); } @keyframes in { from { transform: translateX(40px); opacity: 0; } } dialog header { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; } dialog header h2 { font-size: 1.0625rem; } dialog .ic { display: grid; place-items: center; width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; } dialog .list { flex: 1; overflow: auto; padding: 12px 20px; } dialog .end { padding: 16px 20px max(20px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); } dialog .end div { display: flex; justify-content: space-between; margin-bottom: 12px; } dialog .btn { width: 100%; }
+#stick { display: none; }
+@media (max-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } .pdp { grid-template-columns: 1fr 1fr; } .shots { grid-template-columns: 1fr; } .shots .c + .c { display: none; } footer { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 700px) {
+  .bar { grid-template-columns: 1fr auto; } .bar nav { display: none; } .bar .name { text-align: left; } .bar .r .t { display: none; }
+  .hero { height: calc(100svh - 92px); max-height: 720px; } .hero img { object-position: 38% 0; } .hero h1 { font-size: 21vw; } 
+  .grid { grid-template-columns: 1fr 1fr; gap: 24px 2px; padding: 0 2px 48px; } .it.big .ph { aspect-ratio: 4 / 5; } .it .w { display: block; } .it .w span { display: block; }
+  .band, .pdp, .flow { grid-template-columns: 1fr; } .band img { max-height: 130vw; } .shots { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 2px; } .shots > * { flex: 0 0 92%; scroll-snap-align: start; } .shots .f, .shots .c, .shots .c + .c { display: block; aspect-ratio: 4 / 5; }
+  .buy { position: static; padding: 24px 16px 32px; } .flow { padding-top: 28px; } .flow .sum { order: -1; } footer { padding-bottom: 110px; }
+  #stick:not([hidden]) { position: fixed; inset: auto 0 0; z-index: 6; display: flex; gap: 8px; padding: 10px 12px max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line); background: #fff; transition: transform .3s var(--out); } #stick.off { transform: translateY(110%); } #stick .btn { flex: 1; }
+}
+</style>
+</head>
+<body>
+<p class="sample">Prototype. Made-up shop, prices and orders.</p>
+<div class="bar"><nav><button data-go="shop">Shop</button><button data-sale>On sale</button><button data-contact>Contact</button></nav><button class="name" data-go="shop">Adwoa Serwaa</button><div class="r"><button class="t" data-contact>Message</button><button id="bag">Basket <span id="n"></span></button></div></div>
+<main id="page"></main>
+<footer id="contact"><p>Dresses and tailoring, made in Accra.</p><p><b>Message</b>WhatsApp<br>Instagram</p><p><b>Delivery</b>From GH₵20<br>Osu, East Legon, Tema</p><p><b>Returns</b>Within 3 days, unworn</p><p class="made">Made with TapnBuy</p></footer>
+<div id="stick" hidden></div>
+<dialog id="basket" aria-label="Basket"></dialog>
+<script src="shared.js"></script>
+<script>
+{
+const S = ["S", "M", "L", "XL"];
+// slug: name, photo, price, old price, sold-out sizes, words
+const items = [
+  ["tie-back-tunic", "Tie-back tunic", "tunic", 480, 0, "S", "A long tunic with a loose tie at the back. Wear it over trousers or alone."],
+  ["marigold-suit", "Marigold suit", "gold", 1150, 0, "", "A relaxed two-piece in marigold, with a matching high-neck top."],
+  ["marigold-kaftan", "Embroidered kaftan", "gown", 540, 0, "XL", "Hand-finished embroidery down the front. Loose fit."],
+  ["red-suit", "Red trouser suit", "red-suit", 980, 0, "M", "Single button, straight leg."],
+  ["striped-blouse", "Striped tie blouse", "stripe", 320, 390, "", "Sheer stripe with a tie neck. The belt is not included."],
+  ["belted-dress", "Red belted dress", "belted", 420, 495, "L", "Gathered skirt and a soft belt."],
+  ["plum-shirt-dress", "Plum shirt dress", "plum", 380, 0, "M", "Button front, long sleeves and side pockets."],
+  ["violet-dress", "Violet evening dress", "violet", 690, 0, "", "Off the shoulder, fully lined."],
+  ["wrap-gown", "Powder blue wrap gown", "sea", 460, 0, "S XL", "A light wrap that moves when you do."],
+  ["tapered-trousers", "Rose tapered trousers", "rose", 230, 0, "", "High waist, elastic at the back."],
+].map(([slug, name, photo, price, old, gone, words]) => ({ slug, name, photo, price, old, gone: gone.split(" "), words }));
+const areas = { "Osu": 20, "East Legon": 25, "Tema": 40 };
+const page = document.getElementById("page"), stick = document.getElementById("stick"), basket = document.getElementById("basket"), $ = (q, at = document) => at.querySelector(q);
+let bag = [], show = "All", area = "East Legon", watcher;
+const price = (it) => `${it.old ? `<s>${cedis(it.old)}</s> ` : ""}${cedis(it.price)}`;
+const sum = () => bag.reduce((t, b) => t + b.item.price * b.q, 0);
+const line = (b, i) => `<div class="ln"><img src="img/${b.item.photo}.webp" alt=""><div>${b.item.name}<small>Size ${b.size}${b.q > 1 ? `, ${b.q} of them` : ""}</small><button class="link" data-drop="${i}">Remove</button></div><span>${cedis(b.item.price * b.q)}</span></div>`;
+const count = () => { const n = bag.reduce((t, b) => t + b.q, 0); document.getElementById("n").textContent = n ? `(${n})` : ""; };
+
+function shop() {
+  const list = items.filter((it) => show === "All" || (show === "On sale" ? it.old : !it.gone.includes(show)));
+  page.innerHTML = `<button class="hero" data-item="red-suit"><img src="img/red.webp" alt="A model in a red trouser suit, sitting against a red wall" width="1900" height="1267" fetchpriority="high"><h1>Adwoa<br>Serwaa</h1><p><span>The dry season collection</span><u>See the red suit</u></p></button>
+  <div class="tools" id="all"><div>${["All", "On sale", ...S].map((w) => `<button data-show="${w}" aria-pressed="${w === show}">${S.includes(w) ? `Size ${w}` : w}</button>`).join("")}</div><span>${list.length} items</span></div>
+  <div class="grid">${list.map((it, i) => `<button class="it ${!i && show === "All" ? "big" : ""}" data-item="${it.slug}"><span class="ph" style="display:block"><img src="img/${it.photo}.webp" alt="${it.name}" width="900" height="1125" ${i > 4 ? 'loading="lazy"' : ""}></span><span class="w"><b>${it.name}</b><span>${price(it)}</span></span>${it.gone[0] ? `<small>${S.filter((s) => !it.gone.includes(s)).join(", ")} left</small>` : ""}</button>`).join("")}</div>
+  <section class="band"><img src="img/gold.webp" alt="A model in a marigold suit" loading="lazy" width="1000" height="1250"><div><p>Cut in Osu. One colour at a time.</p><br><button class="btn line" data-item="marigold-suit">See the marigold suit</button></div></section>`;
+}
+function item(slug) {
+  const it = items.find((x) => x.slug === slug) || items[0];
+  page.innerHTML = `<div class="pdp"><div class="shots"><img class="f" src="img/${it.photo}.webp" alt="${it.name}" width="900" height="1125"><div class="c"><img src="img/${it.photo}.webp" alt="Closer view of the top"></div><div class="c"><img src="img/${it.photo}.webp" alt="Closer view of the lower part"></div></div>
+  <form class="buy" novalidate><button type="button" class="link back" data-go="shop">Back to the shop</button><h1>${it.name}</h1><p class="price">${price(it)}</p>
+  <fieldset class="sizes"><legend>Size</legend>${S.map((s) => `<label><input type="radio" name="size" value="${s}" ${it.gone.includes(s) ? "disabled" : ""}><span>${s}</span></label>`).join("")}</fieldset><p class="hint" role="status">${it.gone[0] ? `${it.gone.join(" and ")} sold out` : ""}</p>
+  <div class="acts"><button class="btn" name="do" value="order">Order now</button><button class="btn line" name="do" value="add">Add to basket</button></div><button type="button" class="link" data-ask><u>Ask for a better price</u></button>
+  <div class="facts"><details open><summary>About it</summary><p>${it.words}</p></details><details><summary>Delivery</summary><p>Osu GH₵20, East Legon GH₵25, Tema GH₵40. You see the total before you order.</p></details><details><summary>Paying</summary><p>Mobile Money or cash, straight to Adwoa Serwaa.</p></details><details><summary>Returns</summary><p>Within 3 days, if it is unworn.</p></details></div></form></div>
+  <div class="tools"><div><span>More from Adwoa Serwaa</span></div></div><div class="grid">${items.filter((x) => x !== it).slice(0, 4).map((x) => `<button class="it" data-item="${x.slug}"><span class="ph" style="display:block"><img src="img/${x.photo}.webp" alt="${x.name}" loading="lazy" width="900" height="1125"></span><span class="w"><b>${x.name}</b><span>${price(x)}</span></span></button>`).join("")}</div>`;
+  const form = $(".buy"), hint = $(".hint");
+  form.addEventListener("change", () => { hint.textContent = ""; hint.className = "hint"; });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault(); const size = new FormData(form).get("size");
+    if (!size) { hint.textContent = "Choose a size first."; hint.className = "hint no"; $("input:not(:disabled)", form).focus({ preventScroll: true }); $(".sizes").scrollIntoView({ block: "center" }); return; }
+    const same = bag.find((b) => b.item === it && b.size === size); if (same) same.q++; else bag.push({ item: it, size, q: 1 }); count();
+    if (e.submitter?.value === "add") openBag(); else location.hash = "order";
+  });
+  stick.hidden = false; stick.innerHTML = `<button class="btn">Order now, ${cedis(it.price)}</button>`; stick.firstChild.onclick = () => form.requestSubmit($("[value=order]", form));
+  watcher = new IntersectionObserver(([x]) => stick.classList.toggle("off", x.isIntersecting)); watcher.observe($(".acts"));
+}
+function order() {
+  if (!bag.length) { page.innerHTML = `<div class="flow"><div><h1>Your basket is empty</h1><p>Choose something you like first.</p><br><button class="btn" data-go="shop">See the shop</button></div></div>`; return; }
+  page.innerHTML = `<form class="flow" novalidate><div><h1>Your order</h1>
+  <div class="f"><label for="who">Your name</label><input id="who" name="who" autocomplete="name" required></div><div class="f"><label for="tel">Phone number</label><input id="tel" name="tel" type="tel" inputmode="tel" autocomplete="tel" required></div>
+  <div class="f"><label for="area">Delivery area</label><select id="area" name="area">${Object.entries(areas).map(([a, f]) => `<option ${a === area ? "selected" : ""} value="${a}">${a}, ${cedis(f)}</option>`).join("")}</select></div><div class="f"><label for="place">Address or landmark</label><input id="place" name="place" required></div>
+  <h2>How will you pay?</h2><div class="pay"><label><input type="radio" name="pay" value="momo" checked><span>Mobile Money<small>You see the number next</small></span></label><label><input type="radio" name="pay" value="cash"><span>Cash<small>When it arrives</small></span></label></div><br><button class="btn" style="width:100%">Place order</button></div>
+  <aside class="sum">${bag.map(line).join("")}<dl></dl></aside></form>`;
+  const form = $("form.flow"), total = () => { area = form.area.value; $("dl", form).innerHTML = `<div><dt>Items</dt><dd>${cedis(sum())}</dd></div><div><dt>Delivery to ${area}</dt><dd>${cedis(areas[area])}</dd></div><div class="t"><dt>You pay</dt><dd>${cedis(sum() + areas[area])}</dd></div>`; };
+  total(); form.area.addEventListener("change", total);
+  form.addEventListener("input", (e) => { if (e.target.matches(".bad") && e.target.value.trim()) { e.target.classList.remove("bad"); e.target.parentElement.querySelector("em")?.remove(); } });
+  form.addEventListener("submit", (e) => {
+    e.preventDefault(); form.querySelectorAll("em").forEach((x) => x.remove()); let first;
+    for (const [id, says] of [["who", "Add your name."], ["tel", "Add a phone number, so the seller can reach you."], ["place", "Add an address or a landmark."]]) { const box = document.getElementById(id), ok = box.value.trim(); box.classList.toggle("bad", !ok); if (!ok) { box.insertAdjacentHTML("afterend", `<em>${says}</em>`); first ||= box; } }
+    if (first) { first.focus(); return; }
+    done(form.pay.value, sum() + areas[area]);
+  });
+}
+function done(pay, total) {
+  const got = bag; bag = []; count();
+  page.innerHTML = `<div class="flow"><div><h1>Order placed</h1><p>${pay === "momo" ? `Send ${cedis(total)} to <b>024 000 0000</b> (MTN MoMo, Adwoa Serwaa), then tap "I've paid" here.` : `Have ${cedis(total)} ready when it arrives.`}</p><h2>What happens next</h2><ol class="steps"><li class="on"><b>Order received</b>Adwoa Serwaa has your order.</li><li><b>Confirmed</b>They check it's in stock and get it ready.</li><li><b>On its way</b>To ${area}.</li><li><b>Delivered</b></li></ol><button class="btn line" data-go="shop">Back to the shop</button></div><aside class="sum">${got.map(line).join("").replace(/<button.*?<\/button>/g, "")}<dl><div class="t"><dt>You pay</dt><dd>${cedis(total)}</dd></div></dl></aside></div>`; scrollTo(0, 0);
+}
+function openBag() {
+  basket.innerHTML = `<header><h2>Basket</h2><button class="ic" data-shut aria-label="Close">${icon("close")}</button></header><div class="list">${bag.length ? bag.map(line).join("") : "<p>Your basket is empty.</p>"}</div>${bag.length ? `<div class="end"><div><span>Items</span><b>${cedis(sum())}</b></div><button class="btn" data-go="order">Order, delivery is added next</button></div>` : ""}`;
+  if (!basket.open) basket.showModal();
+}
+function route() {
+  const at = location.hash.slice(1); watcher?.disconnect(); stick.hidden = true; if (basket.open) basket.close();
+  if (items.some((x) => x.slug === at)) item(at); else if (at === "order") order(); else shop(); scrollTo({ top: 0, behavior: "instant" });
+}
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("button"); if (!t) { if (e.target === basket) basket.close(); return; } const d = t.dataset;
+  if (d.item) location.hash = d.item;
+  else if (d.go) { if (basket.open) basket.close(); if (location.hash.slice(1) === d.go || (d.go === "shop" && !location.hash)) route(); else location.hash = d.go; }
+  else if (d.show || "sale" in d) { show = d.show || "On sale"; if (location.hash && location.hash !== "#shop") { location.hash = "shop"; return; } const y = scrollY; shop(); d.show ? scrollTo({ top: y, behavior: "instant" }) : document.getElementById("all").scrollIntoView(); }
+  else if (d.drop) { bag.splice(+d.drop, 1); count(); basket.open ? openBag() : order(); }
+  else if ("shut" in d) basket.close(); else if (t.id === "bag") openBag();
+  else if ("contact" in d) document.getElementById("contact").scrollIntoView(); else if ("ask" in d) { const h = $(".hint"); h.className = "hint"; h.textContent = "In the real shop, you type your price here and the seller answers."; }
+});
+addEventListener("hashchange", route); route();
+}
+</script>
+</body></html>
