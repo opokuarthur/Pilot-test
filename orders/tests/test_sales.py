@@ -1,5 +1,6 @@
 import uuid
 from datetime import timedelta
+from unittest import mock
 
 from django.urls import reverse
 from django.utils import timezone
@@ -137,6 +138,10 @@ class ComparingTests(OrderTestCase):
     """Three sales in the last 7 days, and what came before them."""
 
     def setUp(self):
+        # Always noon, or "five minutes ago" is yesterday when the tests run around midnight.
+        clock = mock.patch("django.utils.timezone.now", return_value=timezone.localtime().replace(hour=12, minute=0))
+        clock.start()
+        self.addCleanup(clock.stop)
         super().setUp()
         self.size.stock = 100
         self.size.save()
