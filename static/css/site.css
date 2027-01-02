@@ -142,6 +142,11 @@ summary { padding: var(--s3) 0; font-weight: 600; cursor: pointer; }
 .page > .narrow { max-width: 440px; }
 .narrow form { margin-bottom: var(--s5); }
 .after { margin-top: var(--s5); }
+/* Google's own rules for its button: these colours, and the logo on white. */
+.google, .google:hover { border-color: #747775; background: #fff; color: #1f1f1f; }
+.google:hover { background: #f7f8f8; }
+.or { display: flex; align-items: center; gap: var(--s3); margin: var(--s5) 0; color: var(--mute); font-size: .875rem; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 .total { padding: var(--s4) 0; border-top: 1px solid var(--line); font-size: 1.1875rem; }
 .box { min-width: 0; margin-bottom: var(--s4); padding: var(--s5); border: 1px solid var(--line); border-radius: var(--r2); background: var(--white); }
 .box > :last-child { margin-bottom: 0; }
@@ -246,9 +251,9 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 
 /* Pages of words: help, terms and so on */
 /* Pricing, about, and the photo beside the sign-in forms */
-.pair { display: grid; gap: var(--s6); }
-.pair .narrow { width: 100%; }
-.pair .beside { display: none; }
+.with-photo { display: grid; gap: var(--s6); }
+.with-photo .narrow { width: 100%; }
+.with-photo .beside { display: none; }
 .price, .tale { display: grid; gap: var(--s6); max-width: 1180px; margin: auto; }
 .price h1, .tale h1 { margin: 0; text-wrap: balance; }
 .price-say { align-self: start; padding: clamp(24px, 4vw, 48px); border-radius: 12px; background: var(--gold); color: var(--on-gold); }
@@ -259,9 +264,9 @@ a.mini:hover b { text-decoration: underline; text-underline-offset: 3px; }
 .tale img { width: 100%; height: auto; border-radius: 12px; }
 .tale > div { max-width: 640px; }
 @media (min-width: 1000px) {
-  .pair { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; max-width: 1080px; margin: auto; }
-  .pair .narrow { width: 100%; max-width: 400px; margin: 0 auto; }
-  .pair .beside { display: block; width: 100%; height: min(680px, calc(100svh - 180px)); min-height: 480px; border-radius: 12px; object-fit: cover; object-position: 50% 25%; }
+  .with-photo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; max-width: 1080px; margin: auto; }
+  .with-photo .narrow { width: 100%; max-width: 400px; margin: 0 auto; }
+  .with-photo .beside { display: block; width: 100%; height: min(680px, calc(100svh - 180px)); min-height: 480px; border-radius: 12px; object-fit: cover; object-position: 50% 25%; }
   .price { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s8); }
   .tale h1 { max-width: 15em; }
   .tale { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: end; }

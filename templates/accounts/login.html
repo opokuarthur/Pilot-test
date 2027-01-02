@@ -1,12 +1,14 @@
 {% extends "base.html" %}
-{% load static %}
+{% load google static %}
 
 {% block title %}Log in{% endblock %}
 
 {% block content %}
-  <div class="pair">
+  <div class="with-photo">
   <div class="narrow">
     <h1>Log in</h1>
+    {% include "includes/messages.html" %}
+    {% google_button "Sign in with Google" %}
     <form method="post">
       {% csrf_token %}
       {% include "includes/form.html" %}

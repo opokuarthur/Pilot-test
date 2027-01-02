@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm your email{% endblock %}
+{% block head %}<meta name="robots" content="noindex">{% endblock %}
+
+{% block content %}
+  <div class="narrow">
+    <h1>{% if late %}Confirm your email to carry on{% else %}Confirm your email{% endif %}</h1>
+    {% if late %}<p>Your shop is still open and customers can still order. To get back to your dashboard, show us that <b>{{ request.user.email }}</b> is yours.</p>{% endif %}
+    {% include "includes/messages.html" %}
+    {% if waiting %}
+      <p>We sent 6 numbers to <b>{{ request.user.email }}</b>. They work for {{ minutes }} minutes. If you can't see the email, look in your spam folder.</p>
+      <form method="post">{% csrf_token %}{% include "includes/form.html" %}<button class="btn wide">Confirm</button></form>
+    {% elif not late %}
+      <p>We'll send 6 numbers to <b>{{ request.user.email }}</b>.</p>
+    {% endif %}
+    <form method="post" action="{% url 'email_send' %}">{% csrf_token %}<button class="btn wide{% if waiting %} second{% endif %}">{% if waiting %}Send a new code{% else %}Send me a code{% endif %}</button></form>
+    {% if not late %}
+      <p><a href="{% url 'dashboard' %}">Do this later</a></p>
+      {% if days %}<p class="mute small">You have {{ days }} day{{ days|pluralize }}. After that, you'll need to confirm before you can use your dashboard.</p>{% endif %}
+    {% endif %}
+    <p>Wrong email? <a href="{% url 'email_change' %}">Change it</a></p>
+    {% if late %}<form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn quiet">Log out</button></form>{% endif %}
+  </div>
+{% endblock %}

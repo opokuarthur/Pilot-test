@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login, logout
 from django.contrib.auth import views as auth
@@ -6,13 +7,14 @@ from django.db import IntegrityError, transaction
 from django.http import Http404
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.decorators import method_decorator
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
-from . import confirm, limits
-from .forms import DeleteAccountForm, EmailChangeForm, NewPasswordForm, SignUpForm
+from . import confirm, google, limits
+from .forms import CodeForm, DeleteAccountForm, EmailChangeForm, NewPasswordForm, ResetForm, SignUpForm
 from .models import User, clean_email
 
 
@@ -31,8 +33,8 @@ def signup(request):
             form.add_error("email", form.fields["email"].error_messages["unique"])
         else:
             login(request, user)
-            confirm.send_link(user)
-            return redirect("store_create")
+            confirm.send_code(request, user)
+            return redirect("email_code" if settings.EMAIL_READY else "store_create")
     return render(request, "accounts/signup.html", {"form": form})
 
 
@@ -58,15 +60,70 @@ def email_confirm(request, token):
     return render(request, "accounts/email_confirm.html", {"owner": owner, "done": done})
 
 
+@never_cache
+@login_required
+def email_code(request):
+    """Where they type the 6 numbers. Right after signing up they can leave it for later."""
+    user = request.user
+    if user.email_confirmed_at:
+        return redirect("dashboard")
+    form = CodeForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        if confirm.check_code(request, form.cleaned_data["code"]):
+            messages.success(request, "Your email is confirmed.")
+            return redirect("dashboard")
+        if confirm.is_waiting(request):
+            form.add_error("code", "That isn't the code we sent. Check the newest email.")
+        else:
+            messages.warning(request, "That code no longer works. Ask for a new one.")
+    page = {"form": form, "waiting": confirm.is_waiting(request), "minutes": confirm.CODE_LASTS}
+    return render(request, "accounts/email_code.html", {**page, "late": user.must_confirm, "days": user.days_to_confirm})
+
+
+@never_cache
+def google_start(request):
+    if not google.ready():
+        raise Http404
+    where = request.GET.get("next", "")[:500]
+    safe = url_has_allowed_host_and_scheme(where, allowed_hosts={request.get_host()}, require_https=request.is_secure())
+    return redirect(google.begin(request, where if safe else ""))
+
+
+@never_cache
+def google_back(request):
+    """Google sends them here. Anything wrong puts them back at the log in page, with the reason."""
+    if not google.ready():
+        raise Http404
+    ip = limits.visitor_ip(request)
+    try:
+        if ip and not limits.allow("google from", ip, most=100, within=limits.HOUR):
+            raise google.Problem("Too many tries from your connection. Please wait an hour.")
+        user, where = google.finish(request)
+    except google.Problem as problem:
+        messages.warning(request, str(problem))
+        return redirect("dashboard" if request.user.is_authenticated else "login")
+    login(request, user)
+    if getattr(user, "was_unconfirmed", False):
+        messages.warning(
+            request,
+            "This account was opened with a password, before anyone confirmed the email. We've removed that password. "
+            "If it wasn't you, check your shop's details, above all the Mobile Money number.",
+        )
+    if getattr(user, "is_new", False) and not user.email_confirmed_at and settings.EMAIL_READY:
+        confirm.send_code(request, user)  # Google couldn't speak for this address, so we check it ourselves.
+        return redirect("email_code")
+    return redirect(where or "dashboard")
+
+
 @require_POST
 @login_required
 def email_send(request):
     if not request.user.email_confirmed_at:
-        if confirm.send_link(request.user):
-            messages.success(request, f"We've sent a link to {request.user.email}. Check your spam folder too.")
+        if confirm.send_code(request, request.user):
+            messages.success(request, "We've sent you a new code. Use the newest email.")
         else:
-            messages.warning(request, "We've sent several links already. Check your spam folder, or try again in an hour.")
-    return redirect("dashboard")
+            messages.warning(request, "We've sent several codes already. Check your spam folder, or try again in an hour.")
+    return redirect("email_code")
 
 
 @never_cache
@@ -84,13 +141,14 @@ def email_change(request):
         except IntegrityError:
             form.add_error("email", form.fields["email"].error_messages["unique"])
         else:
-            confirm.send_link(user)
-            messages.success(request, f"Saved. We've sent a link to {user.email}. Open it to confirm.")
-            return redirect("dashboard")
+            confirm.send_code(request, user)
+            messages.success(request, "Saved.")
+            return redirect("email_code")
     return render(request, "accounts/email_change.html", {"form": form, "current": request.user.email})
 
 
 class PasswordReset(auth.PasswordResetView):
+    form_class = ResetForm
     template_name = "accounts/password_reset.html"
     email_template_name = "accounts/password_reset_email.txt"
     subject_template_name = "accounts/password_reset_subject.txt"
@@ -126,6 +184,11 @@ class PasswordChange(auth.PasswordChangeView):
     form_class = NewPasswordForm
     template_name = "accounts/password_change.html"
     success_url = reverse_lazy("login_details")
+
+    def dispatch(self, request, *args, **kwargs):
+        if not request.user.has_usable_password():  # They use Google, so there's no old one to type.
+            return redirect("login_details")
+        return super().dispatch(request, *args, **kwargs)
 
     def form_valid(self, form):
         messages.success(self.request, "Your password is changed. Every other phone and computer is logged out.")

@@ -29,6 +29,11 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      # From Google, for "Sign up with Google". See docs/GOOGLE_SIGN_IN.md.
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
       # Shown on the Contact page, and who hears about a crash or a reported shop.
       - key: CONTACT_EMAIL
         sync: false

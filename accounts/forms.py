@@ -1,8 +1,12 @@
+import re
+
 from django import forms
 from django.contrib.admin.forms import AdminAuthenticationForm
-from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm, PasswordChangeForm
+from django.contrib.auth.forms import AuthenticationForm, BaseUserCreationForm, PasswordChangeForm, PasswordResetForm
+from django.urls import reverse_lazy
+from django.utils.html import format_html
 
-from . import limits
+from . import google, limits
 from .models import User, clean_email
 
 
@@ -50,6 +54,26 @@ class LoginForm(LimitedLogin, AuthenticationForm):
         "invalid_login": "That email and password don't match. Please try again.",
     }
 
+    def get_invalid_login_error(self):
+        """Says it to everyone, so it never reveals which accounts use Google."""
+        error = super().get_invalid_login_error()
+        if google.ready():
+            error.message += " If you signed up with Google, use the Google button."
+        return error
+
+
+class CodeForm(forms.Form):
+    code = forms.CharField(
+        label="the 6 numbers we sent you", max_length=20,
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "one-time-code", "autofocus": True}),
+    )  # fmt: skip
+
+    def clean_code(self):
+        code = re.sub(r"\s", "", self.cleaned_data["code"])
+        if not re.fullmatch(r"[0-9]{6}", code):
+            raise forms.ValidationError("The code is 6 numbers.")
+        return code
+
 
 class PasswordField(forms.CharField):
     """For asking again, before something a stranger with an unlocked phone must not do."""
@@ -57,6 +81,16 @@ class PasswordField(forms.CharField):
     def __init__(self, **kwargs):
         widget = forms.PasswordInput(attrs={"autocomplete": "current-password"})
         super().__init__(**{"label": "your password", "strip": False, "widget": widget, **kwargs})
+
+
+def password_help(user):
+    """Someone who signed up with Google has no password to type, so we point them to where they can choose one."""
+    if user.has_usable_password():
+        return ""
+    return format_html(
+        'You log in with Google, so you don\'t have one yet. <a href="{}">Choose a password</a> first.',
+        reverse_lazy("login_details"),
+    )
 
 
 def check_password(user, typed):
@@ -86,6 +120,13 @@ class EmailChangeForm(forms.ModelForm):
         return ""
 
 
+class ResetForm(PasswordResetForm):
+    """Django leaves out people who signed up with Google. We let them choose a password this way too."""
+
+    def get_users(self, email):
+        return User.objects.filter(email=clean_email(email), is_active=True)
+
+
 class NewPasswordForm(PasswordChangeForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -106,6 +147,7 @@ class DeleteAccountForm(forms.Form):
     def __init__(self, user, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.user = user
+        self.fields["password"].help_text = password_help(user)
 
     def clean_password(self):
         check_password(self.user, self.cleaned_data["password"])

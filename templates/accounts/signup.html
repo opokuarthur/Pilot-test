@@ -1,12 +1,13 @@
 {% extends "base.html" %}
-{% load static %}
+{% load google static %}
 
 {% block title %}Create your account{% endblock %}
 
 {% block content %}
-  <div class="pair">
+  <div class="with-photo">
   <div class="narrow">
     <h1>Create your account</h1>
+    {% google_button "Sign up with Google" %}
     <form method="post" action="{% url 'signup' %}" data-loading="Creating your account">
       {% csrf_token %}
       {% if too_many %}<div class="alert" role="alert">Too many accounts have been opened from your connection. Please try again in an hour.</div>{% endif %}

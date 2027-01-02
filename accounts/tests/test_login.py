@@ -14,7 +14,7 @@ class SignUpTests(TestCase):
         return self.client.post(reverse("signup"), {"email": email, "password1": PASSWORD, "password2": again})
 
     def test_sign_up_logs_in_and_asks_for_the_shop(self):
-        self.assertRedirects(self.sign_up(), reverse("store_create"))
+        self.assertRedirects(self.sign_up(), reverse("email_code"))
         self.assertTrue(User.objects.filter(email="ama@example.com").exists())
 
     def test_email_can_only_be_used_once(self):

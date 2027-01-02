@@ -5,7 +5,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import UploadedFile
 from django.db import transaction
 
-from accounts.forms import PasswordField, check_password
+from accounts.forms import PasswordField, check_password, password_help
 from accounts.limits import HOUR, allow, allow_photo
 from catalog.models import Item
 from catalog.photos import prepare_photo
@@ -129,6 +129,8 @@ class StoreForm(DetailsForm):
         owner, self.paid_to = self.instance.owner, self.instance.momo
         if not self.instance.momo_number:
             del self.fields["password"]  # Nothing to protect yet.
+        elif not owner.has_usable_password():
+            self.fields["password"].help_text = password_help(owner)
         when = "" if owner.email_confirmed_at else " once you've confirmed it"
         self.fields["email_alerts"].label = "Email me new orders, price requests and payments"
         self.fields["email_alerts"].help_text = f"We send them to {owner.email}{when}."

@@ -10,8 +10,8 @@
   </div>
   {% if not request.user.email_confirmed_at %}
     <section class="box"><h2>Confirm your email</h2>
-      <p>Open the link we sent to <b>{{ request.user.email }}</b>. Until then, we can't email you about new orders, and you could lose your account if you forget your password.</p>
-      <div class="actions"><form method="post" action="{% url 'email_send' %}">{% csrf_token %}<button class="btn">Send the link again</button></form><a class="btn second" href="{% url 'email_change' %}">Wrong email?</a></div>
+      <p>{% if request.user.days_to_confirm %}You have <b>{{ request.user.days_to_confirm }} day{{ request.user.days_to_confirm|pluralize }}</b> left. {% endif %}Until you do, we can't email you about new orders, and you could lose your account if you forget your password.</p>
+      <div class="actions"><a class="btn" href="{% url 'email_code' %}">Confirm my email</a><a class="btn second" href="{% url 'email_change' %}">Wrong email?</a></div>
     </section>
   {% endif %}
   {% with new=request.store.new_order_count waiting=request.store.waiting_offer_count processing=request.store.processing_order_count paid=request.store.payments_to_check.count late=request.store.late_credit_count %}

@@ -5,12 +5,12 @@
 {% block content %}
   <div class="narrow">
     <h1>Change your email</h1>
-    <p>It's {{ current }} now. You'll log in with the new one, and we'll send it a link to confirm.</p>
+    <p>It's {{ current }} now. You'll log in with the new one, and we'll send it a code to confirm.</p>
     <form method="post">
       {% csrf_token %}
       {% include "includes/form.html" %}
       <button class="btn wide">Save my new email</button>
     </form>
-    <p><a href="{% url 'dashboard' %}">Back to Home</a></p>
+    <p><a href="{% url 'email_code' %}">Keep this one</a></p>
   </div>
 {% endblock %}

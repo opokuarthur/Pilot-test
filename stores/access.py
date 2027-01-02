@@ -20,6 +20,8 @@ def vendor_page(view):
     @never_cache  # After logging out, the back button must not show private pages.
     @login_required
     def wrapper(request, *args, **kwargs):
+        if request.user.must_confirm:  # Their shop stays open to customers. See accounts/confirm.py.
+            return redirect("email_code")
         request.store = Store.objects.filter(owner=request.user).first()
         if request.store is None:
             return redirect("store_create")

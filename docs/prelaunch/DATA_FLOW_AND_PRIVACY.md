@@ -53,6 +53,7 @@ Vendors may have to register too. Fees: not found. This is an action for the own
 | Render | Everything | Frankfurt, Germany. A US company | NOT VERIFIED |
 | Cloudflare, through Render | Visits | Worldwide | Render's |
 | Brevo | Email addresses and email text, never a customer's name, phone or address | A French company | NOT VERIFIED |
+| Google | Only when a seller uses its button: that they use TapnBuy. It tells us their email address and account number | Used for signing in | NOT VERIFIED |
 | GitHub | Code only. No personal data was found | US | Not needed |
 
 Sending data abroad needs the lawyer's view on Act 843. The privacy page now says it happens.

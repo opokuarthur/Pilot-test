@@ -7,8 +7,11 @@
     {% include "includes/messages.html" %}
     <h1>Your login</h1>
     <section class="box"><h2>Email</h2><p>{{ request.user.email }}{% if not request.user.email_confirmed_at %} <span class="mute">(not confirmed yet)</span>{% endif %}</p>
-      {% if not request.user.email_confirmed_at %}<a class="btn second" href="{% url 'email_change' %}">Change it</a>{% endif %}</section>
-    <section class="box"><h2>Password</h2><p>Changing it logs out every other phone and computer.</p><a class="btn second" href="{% url 'password_change' %}">Change my password</a></section>
+      {% if not request.user.email_confirmed_at %}<div class="actions"><a class="btn" href="{% url 'email_code' %}">Confirm it</a><a class="btn second" href="{% url 'email_change' %}">Change it</a></div>{% endif %}
+      {% if request.user.google_id %}<p class="mute">You can log in with Google.</p>{% endif %}</section>
+    {% if request.user.has_usable_password %}<section class="box"><h2>Password</h2><p>Changing it logs out every other phone and computer.</p><a class="btn second" href="{% url 'password_change' %}">Change my password</a></section>
+    {% else %}<section class="box"><h2>Password</h2><p>You don't have one, because you use Google. Choose one to log in without Google, to change where customers pay you, or to delete your shop.</p>
+      <form method="post" action="{% url 'password_reset' %}">{% csrf_token %}<input type="hidden" name="email" value="{{ request.user.email }}"><button class="btn second">Email me a link to choose one</button></form></section>{% endif %}
     <p><a href="{% url 'dashboard' %}">Back to Home</a></p>
     {% if not request.user.is_staff %}<p><a href="{% url 'account_delete' %}">Delete my account</a></p>{% endif %}
   </div>

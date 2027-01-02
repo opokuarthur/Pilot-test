@@ -184,6 +184,12 @@ if BREVO_API_KEY and EMAIL_FROM:
     DEFAULT_FROM_EMAIL = f"TapnBuy <{EMAIL_FROM}>"
 else:
     EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+# Whether people really get our emails. If not, nobody is made to confirm theirs. On your computer, the Terminal counts.
+EMAIL_READY = DEBUG or bool(BREVO_API_KEY and EMAIL_FROM)
+
+# "Sign up with Google" shows once both are set. See docs/GOOGLE_SIGN_IN.md.
+GOOGLE_CLIENT_ID = os.environ.get("GOOGLE_CLIENT_ID", "").strip()
+GOOGLE_CLIENT_SECRET = os.environ.get("GOOGLE_CLIENT_SECRET", "").strip()
 
 # Without this, Django hides the reason for an error on the live site. This sends it to Render's logs.
 LOGGING = {

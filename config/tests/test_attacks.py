@@ -28,7 +28,7 @@ from stores.tests.test_store import make_store
 # Anyone may open these without a shop.
 OPEN = {
     "signup", "start", "login", "logout", "password_reset", "password_reset_done", "password_reset_confirm",
-    "password_reset_complete", "theme_use", "email_confirm", "join", "join_done",
+    "password_reset_complete", "theme_use", "email_confirm", "join", "join_done", "google_start", "google_back",
 }  # fmt: skip
 SECRET = "Zanzibar"  # In everything the other shop owns, so any leak shows.
 

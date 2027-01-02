@@ -6,10 +6,11 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_POST
 
+from accounts.forms import CodeForm
 from accounts.limits import visitor_ip
 
 from . import signin
-from .forms import CodeForm, DetailsForm, EmailForm
+from .forms import DetailsForm, EmailForm
 
 
 def _where_next(request):
